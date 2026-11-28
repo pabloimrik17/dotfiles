@@ -8,7 +8,7 @@ Manage Matt Pocock's standalone skills for OpenCode and Junie while preserving d
 
 ### Requirement: Selected Matt Pocock skills are installed globally
 
-The installation configuration SHALL manage these skills from `mattpocock/skills`: `ask-matt`, `diagnosing-bugs`, `grill-with-docs`, `triage`, `improve-codebase-architecture`, `setup-matt-pocock-skills`, `tdd`, `to-spec`, `to-tickets`, `wayfinder`, `implement`, `prototype`, `research`, `domain-modeling`, `codebase-design`, `wizard`, `grill-me`, `grilling`, `handoff`, `teach`, `to-questionnaire`, `wait-what`, and `writing-for-agents`.
+The installation configuration SHALL manage these skills from `mattpocock/skills`: `ask-matt`, `code-review`, `diagnosing-bugs`, `grill-with-docs`, `triage`, `improve-codebase-architecture`, `setup-matt-pocock-skills`, `tdd`, `to-spec`, `to-tickets`, `wayfinder`, `implement`, `prototype`, `research`, `domain-modeling`, `codebase-design`, `wizard`, `grill-me`, `grilling`, `handoff`, `teach`, `to-questionnaire`, `wait-what`, and `writing-for-agents`.
 
 #### Scenario: Selected skill is not yet installed
 
@@ -49,22 +49,41 @@ Every managed `mattpocock/skills` standalone installation SHALL explicitly targe
 
 - **WHEN** verification finds a selected Matt Pocock standalone skill already exposed to Claude Code outside the managed configuration
 - **THEN** verification reports the stale exposure without deleting it automatically
-- **AND** remediation excludes the global `code-review` skill
 
-### Requirement: Flat code-review ownership is preserved
+### Requirement: Flat code-review stays out of Claude Code
 
-The standalone Matt Pocock selection SHALL exclude `code-review` so that the existing CodeRabbit skill remains the sole owner of the flat global `code-review` name.
+Matt Pocock's `code-review` SHALL be installed only for OpenCode and Junie, after the old CodeRabbit `code-review` is removed, and only when no `code-review` from another source remains and `~/.claude/skills/code-review` does not exist, not even as a dangling link. When the agent-skills group ends, the installer SHALL warn if `~/.claude/skills/code-review` exists, because any skill there shadows Claude Code's built-in `/code-review`.
 
 #### Scenario: Managed skill selection is inspected
 
 - **WHEN** the rendered package installer and fallback instructions are inspected
-- **THEN** no skills.sh add operation selects `code-review` from `mattpocock/skills`
+- **THEN** every skills.sh add operation that selects `code-review` from `mattpocock/skills` targets only `opencode` and `junie`
 
 #### Scenario: Global code-review is inspected after installation
 
 - **WHEN** the global skills registry is inspected after applying the configuration
-- **THEN** flat `code-review` is sourced from `coderabbitai/skills`
-- **AND** no Matt Pocock installation overwrites it
+- **THEN** flat `code-review` is sourced from `mattpocock/skills` and exposed to OpenCode and Junie
+- **AND** `~/.claude/skills/code-review` does not exist
+
+#### Scenario: Old CodeRabbit copy still present
+
+- **WHEN** the skills list still holds `code-review` from `coderabbitai/skills` after the CodeRabbit step
+- **THEN** Matt Pocock's `code-review` is not installed in this run and the installer says why
+
+#### Scenario: Claude Code link left behind
+
+- **WHEN** `~/.claude/skills/code-review` exists, even as a dangling link, when Matt Pocock's `code-review` is about to be installed
+- **THEN** Matt Pocock's `code-review` is not installed in this run and the installer says why
+
+#### Scenario: Old copy removed in the same run
+
+- **WHEN** the CodeRabbit step removed the old `code-review` earlier in this run
+- **THEN** Matt Pocock's `code-review` is checked against the skills list read after that removal and installed in the same run
+
+#### Scenario: Claude Code link found when the group ends
+
+- **WHEN** `~/.claude/skills/code-review` exists when the agent-skills group ends
+- **THEN** the installer prints a warning naming that path and the built-in it shadows
 
 ### Requirement: Standalone skills use the existing global update path
 
@@ -82,10 +101,10 @@ The managed Matt Pocock standalone skills SHALL remain registered with skills.sh
 
 ### Requirement: Manual fallback preserves selection and scope
 
-The non-macOS fallback SHALL print a non-interactive skills.sh command that selects all 23 managed Matt Pocock skills, targets only OpenCode and Junie, and excludes `code-review`.
+The non-macOS fallback SHALL print a non-interactive skills.sh command that selects all 24 managed Matt Pocock skills and targets only OpenCode and Junie.
 
 #### Scenario: Automatic installation is unavailable
 
 - **WHEN** the package installer renders its non-macOS manual instructions
-- **THEN** the output contains a reproducible skills.sh command for the 23 selected skills with explicit `opencode` and `junie` targets
+- **THEN** the output contains a reproducible skills.sh command for the 24 selected skills with explicit `opencode` and `junie` targets
 - **AND** the output does not select all upstream skills or target Claude Code
