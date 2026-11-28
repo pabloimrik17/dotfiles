@@ -398,6 +398,14 @@ test("a coderabbit-review that stays missing keeps the old copy", async () => {
     expect(result.skills).toContainEqual(oldCodeRabbit);
 });
 
+test("a coderabbit-review from another source keeps the old copy", async () => {
+    const foreign: Skill = { ...migratedCodeRabbit, source: "someone/skills", renamedFrom: null };
+    const result = await runAgentSkills({ skills: [oldCodeRabbit, foreign] });
+    expect(result.calls).not.toContain(renameAdd);
+    expect(result.calls).not.toContain(oldRemove);
+    expect(result.skills).toContainEqual(oldCodeRabbit);
+});
+
 test("a leftover dangling Claude Code link holds back Matt Pocock's code-review", async () => {
     const result = await runAgentSkills({ skills: [], danglingClaudeLink: true });
     expect(result.calls).not.toContain(mattAdd);

@@ -31,7 +31,7 @@ The install script SHALL install the `code-review` skill from `coderabbitai/skil
 
 ### Requirement: Old code-review skill removed from existing machines
 
-After `coderabbit-review` is installed, the installer SHALL run `npx -y skills remove code-review -g -y` when the installed skills list holds a `code-review` entry whose source is `coderabbitai/skills` and that is not renamed. It SHALL leave a `code-review` from any other source alone, and SHALL keep the old copy when `coderabbit-review` failed to install. A `coderabbit-review` entry that skills.sh lists with status `missing` SHALL NOT count as installed.
+After `coderabbit-review` is installed, the installer SHALL run `npx -y skills remove code-review -g -y` when the installed skills list holds a `code-review` entry whose source is `coderabbitai/skills` and that is not renamed. It SHALL leave a `code-review` from any other source alone. It SHALL keep the old copy unless the list holds `coderabbit-review` as `coderabbitai/skills` `code-review` renamed, with a status other than `missing`.
 
 #### Scenario: Old copy after a successful rename
 
@@ -49,6 +49,11 @@ After `coderabbit-review` is installed, the installer SHALL run `npx -y skills r
 - **WHEN** the skills list holds `coderabbit-review` with status `missing` and the old `code-review` from `coderabbitai/skills`
 - **THEN** the installer installs `coderabbit-review` again
 - **AND** it removes the old `code-review` only if that install succeeded
+
+#### Scenario: coderabbit-review from another source
+
+- **WHEN** the skills list holds a `coderabbit-review` that is not `coderabbitai/skills` `code-review` renamed, and the old `code-review` from `coderabbitai/skills`
+- **THEN** the old `code-review` stays installed
 
 #### Scenario: code-review from another source
 
