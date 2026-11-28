@@ -53,7 +53,7 @@ Every managed `mattpocock/skills` standalone installation SHALL explicitly targe
 
 ### Requirement: Flat code-review stays out of Claude Code
 
-Matt Pocock's `code-review` SHALL be installed only for OpenCode and Junie, after the old CodeRabbit `code-review` is removed, and only when no `code-review` from another source remains. When the agent-skills group ends, the installer SHALL warn if `~/.claude/skills/code-review` exists, because any skill there shadows Claude Code's built-in `/code-review`.
+Matt Pocock's `code-review` SHALL be installed only for OpenCode and Junie, after the old CodeRabbit `code-review` is removed, and only when no `code-review` from another source remains and `~/.claude/skills/code-review` does not exist, not even as a dangling link. When the agent-skills group ends, the installer SHALL warn if `~/.claude/skills/code-review` exists, because any skill there shadows Claude Code's built-in `/code-review`.
 
 #### Scenario: Managed skill selection is inspected
 
@@ -69,6 +69,11 @@ Matt Pocock's `code-review` SHALL be installed only for OpenCode and Junie, afte
 #### Scenario: Old CodeRabbit copy still present
 
 - **WHEN** the skills list still holds `code-review` from `coderabbitai/skills` after the CodeRabbit step
+- **THEN** Matt Pocock's `code-review` is not installed in this run and the installer says why
+
+#### Scenario: Claude Code link left behind
+
+- **WHEN** `~/.claude/skills/code-review` exists, even as a dangling link, when Matt Pocock's `code-review` is about to be installed
 - **THEN** Matt Pocock's `code-review` is not installed in this run and the installer says why
 
 #### Scenario: Old copy removed in the same run

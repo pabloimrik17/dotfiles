@@ -43,7 +43,7 @@ See proposal.md for why. Current state:
 
 - [CodeRabbit merges #83 and the source folder becomes `coderabbit-review`] → `skills update` can no longer find `skills/code-review`; beads `agentic-task-8817`, deferred to 2026-12-06, drops `--rename`.
 - [Greptile lives in nvm's current Node] → a new nvm default loses it, as with fallow; the next run of the script reinstalls it because `command -v greptile` fails.
-- [The old `/review-team` command loses its `/code-review:code-review` reviewer] → accepted until the follow-up task deletes the command; its `/code-review` reviewer now reaches the built-in.
+- [The old `/review-team` command loses its `/code-review:code-review` reviewer] → Agent 1 runs `/coderabbit-review` instead, so the command keeps three reviews until the follow-up task deletes it; its `/code-review` reviewer now reaches the built-in.
 - [The `gh-dash-keybindings` spec still names `/code-review:code-review`] → the follow-up task rewrites it with the other review-team specs.
 - [skills.sh's audit rates `coderabbit-review` Critical on Snyk] → same content as the `code-review` it replaces; no new exposure.
 

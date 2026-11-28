@@ -2446,8 +2446,9 @@ if confirm "Install global agent skills via skills.sh?"; then
                 return
             fi
 
+            # skills.sh lists a lock entry whose files are gone as "missing".
             echo "$INSTALLED_SKILLS" | jq -e --arg n "$name" \
-                'any(.[]; .name == $n)' >/dev/null 2>&1 || return 1
+                'any(.[]; .name == $n and .status != "missing")' >/dev/null 2>&1 || return 1
 
             # A cached skill with missing agent targets must not be skipped, or
             # the requested coverage would never be reconciled on a rerun.
@@ -2479,8 +2480,15 @@ if confirm "Install global agent skills via skills.sh?"; then
             fi
         }
 
+        # A failed read keeps the earlier list: an empty one would reinstall
+        # every skill after this point.
         refresh_installed_skills() {
-            INSTALLED_SKILLS="$(npx -y skills list -g --json 2>/dev/null)" || INSTALLED_SKILLS=""
+            local fresh
+            if fresh="$(npx -y skills list -g --json 2>/dev/null)" && [ -n "$fresh" ]; then
+                INSTALLED_SKILLS="$fresh"
+            else
+                warn "Could not re-read the installed global skills — keeping the earlier list"
+            fi
         }
 
         skills_query() {
@@ -2507,7 +2515,7 @@ if confirm "Install global agent skills via skills.sh?"; then
             if echo "$INSTALLED_SKILLS" | grep -q '"name": "code-review"'; then
                 warn "jq is not available to check the source of code-review — skipping removal of the old CodeRabbit copy"
             fi
-        elif skills_query 'any(.[]; .name == "coderabbit-review")' \
+        elif skills_query 'any(.[]; .name == "coderabbit-review" and .status != "missing")' \
             && skills_query 'any(.[]; .name == "code-review" and .source == "coderabbitai/skills" and .renamedFrom == null)'; then
             info "  code-review — removing the old CodeRabbit copy, now coderabbit-review"
             run_claude_step "remove old code-review" npx -y skills remove code-review -g -y
@@ -2532,6 +2540,9 @@ if confirm "Install global agent skills via skills.sh?"; then
             warn "  code-review — skipped: jq is not available to check the source of an installed code-review"
         elif skills_query 'any(.[]; .name == "code-review" and .source != "mattpocock/skills")'; then
             warn "  code-review — skipped: a code-review from another source is still installed; Matt Pocock's would replace it"
+        elif [ -e "$HOME/.claude/skills/code-review" ] || [ -L "$HOME/.claude/skills/code-review" ]; then
+            # Even a dangling link: installing restores the folder it points to.
+            warn "  code-review — skipped: $HOME/.claude/skills/code-review is still there; Matt Pocock's would revive it and shadow the built-in /code-review"
         else
             install_skill "mattpocock/skills" "code-review" "opencode junie"
         fi

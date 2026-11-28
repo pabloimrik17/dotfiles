@@ -1,6 +1,7 @@
 #!/bin/bash
 # Stands in for `npx -y skills` in install-script tests. The global skills list
-# lives in $SKILLS_STATE; installed names listed in $FAIL_ADDS fail to install.
+# lives in $SKILLS_STATE; installed names listed in $FAIL_ADDS fail to install,
+# and list calls from number $FAIL_LISTS_FROM on fail.
 # Like skills.sh, a skill gets one folder under ~/.agents/skills and a Claude
 # Code link under ~/.claude/skills when Claude Code is among its agents.
 printf '%s\n' "$*" >>"$NPX_LOG"
@@ -15,6 +16,10 @@ update() {
 
 case "$command" in
     list)
+        echo x >>"$SKILLS_STATE.lists"
+        if [ -n "$FAIL_LISTS_FROM" ] && [ "$(wc -l <"$SKILLS_STATE.lists")" -ge "$FAIL_LISTS_FROM" ]; then
+            exit 1
+        fi
         cat "$SKILLS_STATE"
         ;;
     add)

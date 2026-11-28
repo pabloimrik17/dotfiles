@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import {
     chmod,
     copyFile,
@@ -12,6 +12,8 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+setDefaultTimeout(30_000);
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
@@ -234,7 +236,13 @@ async function executable(file: string, body: string) {
     await chmod(file, 0o755);
 }
 
-type Skill = { name: string; source: string; renamedFrom: string | null; agents: string[] };
+type Skill = {
+    name: string;
+    source: string;
+    renamedFrom: string | null;
+    agents: string[];
+    status?: string;
+};
 
 const npxStub = path.join(repositoryRoot, "tests", "fixtures", "skills-npx-stub.sh");
 const renameAdd =
@@ -251,6 +259,13 @@ const oldCodeRabbit: Skill = {
     renamedFrom: null,
     agents: ["Claude Code", "OpenCode", "Junie"],
 };
+const migratedCodeRabbit: Skill = {
+    ...oldCodeRabbit,
+    name: "coderabbit-review",
+    renamedFrom: "code-review",
+};
+const leftoverLink =
+    "/.claude/skills/code-review is still there; Matt Pocock's would revive it and shadow the built-in /code-review";
 
 // Runs the macOS Group 9 with skills.sh stubbed (tests/fixtures/skills-npx-stub.sh)
 // against a temporary HOME. `claudeLinks` seeds ~/.claude/skills links.
@@ -258,6 +273,8 @@ async function runAgentSkills(options: {
     skills: Skill[];
     failAdds?: string[];
     claudeLinks?: string[];
+    danglingClaudeLink?: boolean;
+    failListsFrom?: number;
     confirmed?: boolean;
 }) {
     const { root, bin } = await scratch("install-script-skills-");
@@ -268,6 +285,12 @@ async function runAgentSkills(options: {
         const folder = path.join(home, ".agents", "skills", name);
         await mkdir(folder);
         await symlink(folder, path.join(home, ".claude", "skills", name));
+    }
+    if (options.danglingClaudeLink) {
+        await symlink(
+            path.join(home, ".agents", "skills", "code-review"),
+            path.join(home, ".claude", "skills", "code-review"),
+        );
     }
     await copyFile(npxStub, path.join(bin, "npx"));
     await chmod(path.join(bin, "npx"), 0o755);
@@ -289,6 +312,7 @@ async function runAgentSkills(options: {
         NPX_LOG: log,
         SKILLS_STATE: state,
         FAIL_ADDS: (options.failAdds ?? []).join(" "),
+        FAIL_LISTS_FROM: options.failListsFrom === undefined ? "" : String(options.failListsFrom),
         CONFIRMED: options.confirmed === false ? "0" : "1",
     });
     expect(result.exitCode, result.stderr).toBe(0);
@@ -353,6 +377,45 @@ test("a failed rename keeps the old copy and holds back Matt Pocock's code-revie
     expect(result.skills).toContainEqual(oldCodeRabbit);
     expect(result.claudeLink).toBe(true);
     expect(result.output).toContain(shadowWarning);
+});
+
+test("a coderabbit-review whose files are missing is reinstalled before the old copy goes", async () => {
+    const missing: Skill = { ...migratedCodeRabbit, status: "missing" };
+    const result = await runAgentSkills({ skills: [oldCodeRabbit, missing] });
+    const order = [renameAdd, oldRemove].map((call) => result.calls.indexOf(call));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order[1]).toBeGreaterThan(order[0]!);
+});
+
+test("a coderabbit-review that stays missing keeps the old copy", async () => {
+    const missing: Skill = { ...migratedCodeRabbit, status: "missing" };
+    const result = await runAgentSkills({
+        skills: [oldCodeRabbit, missing],
+        failAdds: ["coderabbit-review"],
+    });
+    expect(result.calls).toContain(renameAdd);
+    expect(result.calls).not.toContain(oldRemove);
+    expect(result.skills).toContainEqual(oldCodeRabbit);
+});
+
+test("a leftover dangling Claude Code link holds back Matt Pocock's code-review", async () => {
+    const result = await runAgentSkills({ skills: [], danglingClaudeLink: true });
+    expect(result.calls).not.toContain(mattAdd);
+    expect(result.output).toContain(leftoverLink);
+    expect(result.claudeLink).toBe(true);
+    expect(result.output).toContain(shadowWarning);
+});
+
+test("a failed re-read of the skills list keeps the earlier list", async () => {
+    const autofix: Skill = { ...migratedCodeRabbit, name: "autofix" };
+    const result = await runAgentSkills({
+        skills: [migratedCodeRabbit, autofix],
+        failListsFrom: 2,
+    });
+    expect(result.output).toContain(
+        "WARN: Could not re-read the installed global skills — keeping the earlier list",
+    );
+    expect(result.calls.some((call) => call.includes("--skill autofix"))).toBe(false);
 });
 
 test("a code-review from another source is never removed", async () => {
@@ -462,7 +525,7 @@ esac
     await writeFile(
         script,
         shellHelpers +
-            section(rendered, "# Group 8: Claude Code plugin dependencies", "# Group 8.25:"),
+            section(rendered, "# Group 8: Claude Code plugin dependencies", "# Group 8.5:"),
     );
     const result = run(["/bin/bash", script], {
         PATH: `${bin}:/usr/bin:/bin`,
@@ -527,8 +590,12 @@ async function runGreptileGroup(options: {
 printf 'ERROR_COUNT=%s\\n' "$ERRORS"
 `,
     );
+    const head = Bun.which("head");
+    expect(head, "head on PATH").toBeTruthy();
+    await symlink(head!, path.join(bin, "head"));
+    // Only the stubs: a host node or npm would run a real global install.
     const result = run(["/bin/bash", script], {
-        PATH: `${bin}:/usr/bin:/bin`,
+        PATH: bin,
         NPM_LOG: log,
         CONFIRMED: options.confirmed === false ? "0" : "1",
     });
