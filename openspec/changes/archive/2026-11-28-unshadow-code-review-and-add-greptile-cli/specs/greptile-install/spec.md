@@ -12,8 +12,9 @@ The install script SHALL install the Greptile CLI with `npm install -g greptile`
 
 #### Scenario: Fresh machine install
 
-- **WHEN** the install script runs with Node 22 or newer, `greptile` absent, and the user confirms the group
-- **THEN** `npm install -g greptile` runs and `greptile --version` succeeds afterwards
+- **WHEN** the install script runs with Node 22 or newer and `npm` on PATH, `greptile` absent, and the user confirms the group
+- **THEN** `npm install -g greptile` runs
+- **AND** after a successful install `greptile --version` succeeds
 
 #### Scenario: Already installed
 
