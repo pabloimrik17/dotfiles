@@ -29,7 +29,7 @@ Relevant current state:
 
 ### 1. The pin is one variable above the OS branch
 
-`AGENT_DEVICE_SPEC="agent-device@<version>"` is defined once, before `{{ if eq .chezmoi.os "darwin" }}`. The macOS step installs `"$AGENT_DEVICE_SPEC"` and compares `"${AGENT_DEVICE_SPEC#agent-device@}"` with `agent-device --version`. The non-macOS block prints the same variable.
+`AGENT_DEVICE_SPEC="agent-device@<version>"` is defined once, before `{{ if eq .chezmoi.os "darwin" }}`. The macOS step installs `"$AGENT_DEVICE_SPEC"` and compares `"${AGENT_DEVICE_SPEC##*@}"` with `agent-device --version`. The non-macOS block prints the same variable.
 
 Why: one literal for Renovate to rewrite and for tests to read, and the Linux instructions cannot drift. Alternative: a version-only variable with a `# renovate:` comment. Rejected because the definition names the `agent-device@<version>` shape, and the shape is self-describing.
 
@@ -81,7 +81,7 @@ Appended, not prepended: SDK tools must not shadow Homebrew or nvm binaries. `$H
 - `tests/agent-device.test.ts` (new): renders the install script with `chezmoi execute-template` (same helper shape as `tests/install-script.test.ts`), slices Group 6.6 and 6.7, and runs them with stub `node`, `npm`, `agent-device` and `xcode-select` on PATH and a stub `confirm`. Covers: missing → install, match → skip, drift → reinstall, drift declined, node missing, npm failure counted, CLT path warns, Xcode and Xcode-beta silent, `xcode-select` failing warns, no `sudo` invoked. Static checks: `personal` and `work` renders identical, the skill row and its absence of the other three skills, the Linux lines, no `agent-device` in `update-extra`, no `AGENT_DEVICE_NO_UPDATE_NOTIFIER` and no `agent-device mcp` in the repository's managed files. The Renovate regex from `renovate.json` is applied in JS to the script and must yield exactly the pin, and the existing install-script regex must not match it.
 - The zshrc block: render `dot_zshrc.tmpl` for `darwin` and `linux`, extract the block and source it in `zsh -f` with a temp `HOME`; the JBR check is exercised by pointing the test at a path that does not exist (the real path is asserted literally).
 - `tests/install-script.test.ts`: core cask counts become 23 (`arm64`) and 22 (`amd64`).
-- `renovate-config-validator` runs through the existing `bunx --package renovate@<ver>` pin (lint-staged and CI).
+- `renovate-config-validator` runs through the `bunx --package renovate@<ver>` pin (lint-staged and CI), bumped to `44.239.1` (see Implementation deviations).
 
 ## Assumptions
 
@@ -93,9 +93,19 @@ Made without a human (AFK); each is reversible in review.
 4. The Xcode check is its own group and runs even when the agent-device prompt is declined.
 5. The non-macOS manual block gets the npm and skill lines, matching how every other skill and global tool is listed there.
 6. No Node-version guard beyond "node and npm on PATH".
-7. Docs placement: a new manual section for agent-device and the Android/Xcode steps next to the fallow section, the cask in the manual's app list, a README "What's Included" row and a Setup note for the manual steps. The `update-manual` and `update-readme` skills decide the exact spots.
+7. Docs placement: a new manual section for agent-device and the Android/Xcode steps next to the fallow section, the cask in the manual's app list, a README "What's Included" row and an unnumbered Setup paragraph for the manual steps. The `update-manual` and `update-readme` skills decide the exact spots.
 8. The `classify-tool-updates` skill classifies agent-device as repo-pinned, so it proposes no `update-extra` edit; implementation runs it to confirm.
 9. The `gui-app-install` delta copies the core cask requirement whole and changes only the list and the counts. That requirement's text was already over OpenSpec's 500-character guideline, so `openspec validate --strict` warns on it. OpenSpec's rule is to keep a MODIFIED block whole and split it only in a change made for that, so this change does not split it. CI runs the non-strict form, which passes.
+
+## Implementation deviations
+
+Decided during implementation (AFK); each is reversible in review.
+
+1. The version comparison uses `${AGENT_DEVICE_SPEC##*@}`, not `${AGENT_DEVICE_SPEC#agent-device@}`. The latter's text `agent-device@}"` matches the Renovate regex a second time (`currentValue` `}`), and task 2.1 requires exactly one match.
+2. The Renovate validator pin in `lint-staged.config.ts` and `.github/workflows/renovate-config-validator.yml` moves from `43.227.0` to `44.239.1`. `main` already failed it: Renovate's own config migration (#259) wrote `dependencyDashboard` as an object, which 43.227.0 rejects, and the pre-commit hook blocked any `renovate.json` commit. 44.239.1 is the newest release past the 14-day minimum age and accepts it.
+3. The README manual steps are an unnumbered paragraph after the Setup list, not a fifth step: `tests/claude-swap.test.ts` requires the Setup overview to keep four numbered steps.
+4. Task 1.1 kept the pin at `0.21.44`: on 2026-11-29 it is still npm's `latest`; newer versions are nightlies only.
+5. Task 5.2: `classify-tool-updates` classified agent-device as repo-pinned and proposed no `update-extra` edit.
 
 ## Risks / Trade-offs
 
