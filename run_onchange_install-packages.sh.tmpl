@@ -2651,7 +2651,7 @@ print_linear_cli_guidance
 print_gws_guidance
 print_op_guidance
 info "  - Notion MCP: requires OAuth authentication — run 'claude mcp get notion' or use on first invocation"
-info "  - IBKR MCP (Claude Code only): OAuth authentication — run '/mcp' and authenticate 'ibkr'; complete IBKR login with 2FA, accept its AI agreements and select one account. Revoke access under Client Portal → Settings → Manage Third-Party Consents. Order instruction creation via create_order_instruction and deletion via delete_order_instruction are denied in the managed Claude Code settings; get_account_positions and get_account_orders remain readable."
+info "  - IBKR MCP (Claude Code only): OAuth authentication — run '/mcp' and authenticate 'ibkr'; complete IBKR login with 2FA, accept its AI agreements and select one account. Revoke access under Client Portal → Settings → Manage Third-Party Consents. Tools that change an order when they run (submit_order, modify_order, cancel_order) are denied in the managed Claude Code settings; order instruction drafts and answer_order_question are not on the deny list and still go through the normal permission prompt, and get_account_positions and get_account_orders remain readable."
 info "  - PostHog MCP: requires OAuth authentication — in Claude Code run '/mcp' and authenticate 'plugin:posthog:posthog'; in OpenCode run 'opencode mcp auth'"
 info "  - Sentry MCP: provided by the sentry-mcp plugin from the sentry-mcp marketplace — requires OAuth authentication; run '/mcp' inside Claude Code, or 'opencode mcp auth sentry' in OpenCode"
 info "  - Storybook MCP: requires @storybook/addon-mcp installed in each Storybook project and 'storybook dev' running on port 6006"
