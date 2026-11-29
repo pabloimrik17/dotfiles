@@ -16,9 +16,9 @@ The managed `permissions.deny` array in `dot_claude/modify_settings.json.tmpl` S
 - `mcp__ibkr__cancel_order`
 - `mcp__ibkr__answer_order_question`
 
-The last four can place, change or cancel a real order in the IBKR account; `answer_order_question` confirms the questions IBKR raises before it places an order. No approval inside IBKR's app stands between these calls and the order. The two instruction rules stay so the guard holds if IBKR restores those tools.
+The last four place, change, cancel or confirm real orders, with no approval in IBKR's app in between. The first two stay so the guard holds if IBKR restores those tools.
 
-The managed settings SHALL NOT deny any other `mcp__ibkr__` tool. That includes the reads `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__get_order_instructions`, `mcp__ibkr__get_order_status`, `mcp__ibkr__get_order_rules` and `mcp__ibkr__get_flow_type`, and `mcp__ibkr__preview_order`, which places no order. Applying the settings SHALL remove the obsolete deny for `mcp__ibkr__get_order_instructions`. Alert, watchlist, feedback and saved-screener writes (`create_saved_screener`, `update_saved_screener`, `delete_saved_screener`) are outside these order guards. The managed settings SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: command-specific read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list in the managed settings SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
+The managed settings SHALL NOT deny any other `mcp__ibkr__` tool, and applying them SHALL remove the obsolete deny for `mcp__ibkr__get_order_instructions`. They SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
 
 All six rules SHALL be present on every machine, with no chezmoi template conditional, matching the unconditional registration of the `ibkr` server. They SHALL be added alongside the rules required by "Deny rules block dangerous bash commands", which stay unchanged.
 

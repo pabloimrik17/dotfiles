@@ -7,9 +7,9 @@ The install script SHALL register Interactive Brokers' official MCP server throu
 The name SHALL be exactly `ibkr`. It is a contract with two consumers:
 
 - The read identifiers required by the `stonks` plugin in the `daily-agentic-task-force` marketplace are `mcp__ibkr__get_account_positions` and `mcp__ibkr__get_account_orders`.
-- The deny rules in `claude-user-preferences` target `mcp__ibkr__create_order_instruction`, `mcp__ibkr__delete_order_instruction`, `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order`, `mcp__ibkr__cancel_order` and `mcp__ibkr__answer_order_question`.
+- The deny rules in `claude-user-preferences` target the six IBKR order and order instruction tools.
 
-Under any other name the plugin cannot find its tools, and the deny rules match nothing, which would leave order placement, change and cancellation callable. A change that renames the server SHALL move every IBKR deny rule in the same change.
+Under any other name the plugin cannot find its tools, and the deny rules match nothing, which would leave the order tools callable. A change that renames the server SHALL move every IBKR deny rule in the same change.
 
 #### Scenario: Claude Code has IBKR
 
@@ -30,7 +30,7 @@ Under any other name the plugin cannot find its tools, and the deny rules match 
 #### Scenario: Renaming the server carries both deny rules
 
 - **WHEN** a change replaces the `ibkr` name in `MCP_HTTP_SERVERS`
-- **THEN** the same change SHALL replace all six IBKR rules in `permissions.deny`, listed in the contract above, with their identifiers under the new name
+- **THEN** the same change SHALL replace all six IBKR rules in `permissions.deny`, listed in `claude-user-preferences`, with their identifiers under the new name
 
 ### Requirement: IBKR MCP is not registered in other coding agents
 
@@ -61,7 +61,7 @@ The "Manual Installation Required" section of the install script SHALL include a
 - `/mcp` as the place to authenticate `ibkr`;
 - the login, agreement and account-choice steps;
 - revocation under Client Portal → Settings → Manage Third-Party Consents;
-- the fact that order submission, change, cancellation and question answers, and order instruction creation and deletion, are denied in the managed Claude Code settings.
+- the fact that IBKR's order and order instruction tools are denied in managed Claude Code settings.
 
 #### Scenario: Manual instructions cover IBKR authentication
 
