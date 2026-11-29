@@ -3,7 +3,9 @@
 ## Purpose
 
 Manage worktrunk user configuration via chezmoi, including post-create hooks for automatic package manager detection and dependency installation in new worktrees.
+
 ## Requirements
+
 ### Requirement: Chezmoi-managed user config
 
 A worktrunk user configuration file SHALL be managed by chezmoi at `dot_config/worktrunk/config.toml`, targeting `~/.config/worktrunk/config.toml`.
@@ -80,7 +82,7 @@ The user config SHALL define a `[pre-start]` hook that runs `wt step copy-ignore
 
 ### Requirement: Copy-ignored exclude list for regenerable directories
 
-The user config SHALL define a `[step.copy-ignored]` section with an `exclude` list that prevents `wt step copy-ignored` from copying regenerable or path-sensitive directories into new worktrees. The list SHALL cover Node package directories, framework build outputs and caches, bundler and transpiler caches, generic build outputs, test and coverage artifacts, Python tool caches and virtual environments, and mutation testing artifacts. Entries SHALL use worktrunk's documented directory syntax (trailing `/`).
+The user config SHALL define a `[step.copy-ignored]` section with an `exclude` list that prevents `wt step copy-ignored` from copying regenerable or path-sensitive paths into new worktrees. The list SHALL cover Node packages, framework, Nx, bundler, transpiler and incremental build caches, build outputs, test and coverage artifacts, Python caches and venvs, and mutation testing artifacts. Directory entries SHALL end with `/`; file entries SHALL NOT.
 
 #### Scenario: Exclude block present after chezmoi apply
 
@@ -97,10 +99,20 @@ The user config SHALL define a `[step.copy-ignored]` section with an `exclude` l
 - **WHEN** `wt config show` is executed
 - **THEN** the reported `[step.copy-ignored].exclude` list SHALL include `.next/`, `.nx/`, `.turbo/`, and `.expo/`
 
+#### Scenario: Exclude list covers Nx state subdirectories
+
+- **WHEN** `wt config show` is executed
+- **THEN** the reported `[step.copy-ignored].exclude` list SHALL include `.nx/cache/` and `.nx/workspace-data/` alongside `.nx/`
+
 #### Scenario: Exclude list covers bundler and transpiler caches
 
 - **WHEN** `wt config show` is executed
 - **THEN** the reported `[step.copy-ignored].exclude` list SHALL include `.cache/`, `.parcel-cache/`, `.vite/`, and `.swc/`
+
+#### Scenario: Exclude list covers incremental build caches
+
+- **WHEN** `wt config show` is executed
+- **THEN** the reported `[step.copy-ignored].exclude` list SHALL include `*.tsbuildinfo` and `.eslintcache`
 
 #### Scenario: Exclude list covers generic build outputs
 
@@ -150,6 +162,12 @@ The user config SHALL define a `[step.copy-ignored]` section with an `exclude` l
 - **GIVEN** a project with `.stryker-tmp/` populated in the primary worktree (e.g. monolab after a `nx run-many --target=mutation:test`)
 - **WHEN** the user runs `wt switch --create <branch>`
 - **THEN** the new worktree SHALL NOT contain `.stryker-tmp/` copied from the primary worktree
+
+#### Scenario: Nx daemon state not copied into new worktree
+
+- **GIVEN** an Nx workspace whose `.gitignore` lists `.nx/cache` and `.nx/workspace-data` as separate entries, both populated in the primary worktree
+- **WHEN** the user runs `wt switch --create <branch>`
+- **THEN** the new worktree SHALL NOT contain `.nx/cache/` or `.nx/workspace-data/` copied from the primary worktree
 
 ### Requirement: LLM branch summaries enabled in list view
 
