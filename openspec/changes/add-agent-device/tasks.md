@@ -33,8 +33,8 @@ Load `experiments:writing-comments` before writing or editing any code comment (
 
 ## 6. Documentation
 
-- [ ] 6.1 Run the `update-manual` skill and update `docs/manual.html`: an agent-device section (what it does, `agent-device doctor`, `agent-device help workflow`, repo pin bumped by Renovate, skill only, no MCP), the `android-studio` cask, the Android environment, and the manual steps: Studio's first-run wizard, creating an AVD in Device Manager or with `avdmanager create avd`, `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` plus `sudo xcodebuild -runFirstLaunch` when warned, then `agent-device doctor`. Verify: every command named in this task appears in the manual, and the manual still renders (open the file).
-- [ ] 6.2 Run the `update-readme` skill and update `README.md`: a "What's Included" row for agent-device and the manual steps in Setup. Verify: `README.md` names agent-device, Android Studio and `agent-device doctor`.
+- [x] 6.1 Run the `update-manual` skill and update `docs/manual.html`: an agent-device section (what it does, `agent-device doctor`, `agent-device help workflow`, repo pin bumped by Renovate, skill only, no MCP), the `android-studio` cask, the Android environment, and the manual steps: Studio's first-run wizard, creating an AVD in Device Manager or with `avdmanager create avd`, `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` plus `sudo xcodebuild -runFirstLaunch` when warned, then `agent-device doctor`. Verify: every command named in this task appears in the manual, and the manual still renders (open the file).
+- [x] 6.2 Run the `update-readme` skill and update `README.md`: a "What's Included" row for agent-device and the manual steps in Setup. Verify: `README.md` names agent-device, Android Studio and `agent-device doctor`.
 
 ## 7. Integration
 

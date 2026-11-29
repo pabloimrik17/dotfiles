@@ -1895,6 +1895,62 @@
                         (license, coverage, cloud) is not configured.
                     </p>
 
+                    <h3 id="agent-device">agent-device (mobile device automation)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Command</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>agent-device doctor</code></td>
+                                <td>Check Xcode, Android SDK and device prerequisites</td>
+                            </tr>
+                            <tr>
+                                <td><code>agent-device help workflow</code></td>
+                                <td>Print the agent workflow guide</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p>
+                        Lets coding agents drive the iOS Simulator and the Android emulator. The
+                        installer runs <code>npm install -g "$AGENT_DEVICE_SPEC"</code> at the exact
+                        version pinned in <code>run_onchange_install-packages.sh.tmpl</code>;
+                        Renovate bumps the pin, and a re-run offers to reinstall on drift. It is not
+                        touched by <code>update-extra</code>. Only the
+                        <code>agent-device</code> skill from <code>callstack/agent-device</code> is
+                        installed (Claude Code, OpenCode, Junie, Codex); there is no MCP server.
+                    </p>
+                    <p>
+                        <code>android-studio</code> is a core Dev cask. On macOS the zshrc sets
+                        <code>ANDROID_HOME</code> to <code>~/Library/Android/sdk</code>, appends its
+                        <code>platform-tools</code> and <code>emulator</code> directories to
+                        <code>PATH</code>, and sets <code>JAVA_HOME</code> to Studio's bundled JBR
+                        when it exists. The installer warns, without running anything, when
+                        <code>xcode-select -p</code> does not point at an Xcode app.
+                    </p>
+                    <p><strong>Manual steps after install:</strong></p>
+                    <ol>
+                        <li>
+                            Open Android Studio once and finish the first-run wizard (SDK download).
+                        </li>
+                        <li>
+                            Create an AVD in Device Manager, or with
+                            <code>avdmanager create avd</code>.
+                        </li>
+                        <li>
+                            If the installer warned about Xcode, run
+                            <code
+                                >sudo xcode-select -s
+                                /Applications/Xcode.app/Contents/Developer</code
+                            >
+                            and <code>sudo xcodebuild -runFirstLaunch</code>.
+                        </li>
+                        <li>Run <code>agent-device doctor</code>.</li>
+                    </ol>
+
                     <h3>jq helpers</h3>
                     <table>
                         <thead>
