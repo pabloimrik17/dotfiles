@@ -114,7 +114,8 @@ describe("IBKR MCP registration", () => {
             "denied",
         ])
             expect(line).toContain(text);
-        expect(line).not.toContain("denied: submit_order, modify_order, cancel_order and answer");
+        const denied = line!.match(/\(([^()]*)\) are denied/)?.[1].split(", ");
+        expect(denied).toEqual(["submit_order", "modify_order", "cancel_order"]);
         expect(line).not.toMatch(/answer_order_question[^.]*denied/);
         expect(line).not.toMatch(
             /\b[UF]\d{6,}\b|--header|--client-id|--client-secret|--callback-port/,
