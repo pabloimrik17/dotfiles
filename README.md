@@ -168,10 +168,10 @@ recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted a
     from PATH or `~/.local/bin`; missing/old releases use the official non-interactive installer.
     Plannotator keeps its existing manual update classification and single `update-extra` step.
 
-5. Finish mobile device automation (macOS): open Android Studio once and complete its first-run
-   wizard, create an AVD in Device Manager (or `avdmanager create avd`), and if the installer warned
-   about Xcode run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and
-   `sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`.
+On macOS, finish mobile device automation by hand: open Android Studio once and complete its
+first-run wizard, create an AVD in Device Manager (or `avdmanager create avd`), and if the installer
+warned about Xcode run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and
+`sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`.
 
 ## Daily Workflows
 
