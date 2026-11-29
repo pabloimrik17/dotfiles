@@ -10,6 +10,8 @@ IBKR sets a flow type per OAuth session, `AUTONOMOUS` or `REVIEW_AND_APPROVE` (`
 
 `create_order_instruction` and `delete_order_instruction` require `REVIEW_AND_APPROVE`; their descriptions point to `submit_order` and `cancel_order` for `AUTONOMOUS`.
 
+The table below disagrees with the quote: `preview_order`, `get_order_rules` and `get_order_status` are listed in this `REVIEW_AND_APPROVE` session. None was called, so whether IBKR refuses them here is unknown. The observed listing is the record for this flow type; the `AUTONOMOUS` catalog rests on these descriptions alone.
+
 ## This session (`REVIEW_AND_APPROVE`, inferred from the catalog)
 
 52 tools. Relevant entries:

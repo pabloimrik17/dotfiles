@@ -31,8 +31,8 @@ See proposal.md for the problem. The managed `permissions.deny` is a whole leaf 
 
 **Deviations from the approved proposal** (all the human's decision, 2026-11-29, after task 1.1 read the live catalog):
 
-1. `answer_order_question` is no longer denied. The proposal denied it as the last step before execution and a backstop. With `submit_order` denied it cannot start an order, and the human wants it available.
-2. `create_order_instruction` and `delete_order_instruction` stay in the catalog and stay undenied. IBKR sets a flow type per OAuth session: `AUTONOMOUS` lists `submit_order`, `modify_order`, `cancel_order`, `answer_order_question` and `preview_order`; `REVIEW_AND_APPROVE` lists the two instruction tools instead. The proposal assumed they were gone. They only draft instructions the person approves in IBKR's dashboard, so they fail the principle.
+1. `answer_order_question` is no longer denied. The proposal denied it as the last step before execution and a backstop. It answers IBKR's confirmation question on an order that `submit_order` or `modify_order` sent, and a yes can send that order. Both are denied, so Claude Code cannot raise a question for it to answer. The human wants it available.
+2. `create_order_instruction` and `delete_order_instruction` stay in the catalog and stay undenied. IBKR sets a flow type per OAuth session: `AUTONOMOUS` lists `submit_order`, `modify_order`, `cancel_order` and `answer_order_question`; `REVIEW_AND_APPROVE` lists the two instruction tools instead. `preview_order` was listed in the `REVIEW_AND_APPROVE` session, though `get_flow_type`'s description calls it unavailable there. The proposal assumed they were gone. They only draft instructions the person approves in IBKR's dashboard, so they fail the principle.
 3. Task 1.1 could not see read-only markers or the `AUTONOMOUS`-only tools live. The session was `REVIEW_AND_APPROVE`, and Claude Code shows descriptions, not MCP annotations. Read-only status was judged from tool descriptions. The `AUTONOMOUS` tool names come from `get_flow_type`'s description. See `catalog-observation.md`.
 
 **Leave `preview_order` undenied** (human decision). It returns what an order would do without placing it. A deny would break the rule that every IBKR deny covers a tool that changes the account. The spec names it as undenied, so a reversal is an explicit spec change.
@@ -45,6 +45,7 @@ See proposal.md for the problem. The managed `permissions.deny` is a whole leaf 
 
 - [IBKR adds another submit-like tool under a new name] → It lands behind the normal prompt until someone adds a rule. The `stonks` unknown-tool warning, with the order-capable tier proposed in pabloimrik17/daily-agentic-task-force#31, is the signal. `answer_order_question` is no longer denied, so nothing backstops a missed tool.
 - [A tool judged read-only or draft-only is not] → Read-only status came from tool descriptions, not MCP annotations, and the `AUTONOMOUS` tools were never listed live. If one of `preview_order`, `answer_order_question` or the instruction tools changes an order on its own, amend the spec to deny it.
+- [A question raised outside this guard reaches `answer_order_question`] → A yes would send that order behind the normal prompt. The tool was never listed live, so whether IBKR scopes questions to the session that raised them is unverified.
 - [Tool names change again] → The deny matches nothing, as now. Same mitigation as above.
 - [The instruction tools run behind the normal prompt] → In `REVIEW_AND_APPROVE` they only draft instructions the person approves in IBKR's dashboard. The unknown-tool warning still covers any change to their set.
 

@@ -37,7 +37,7 @@ The managed `permissions.deny` array in `dot_claude/modify_settings.json.tmpl` S
 
 ### Requirement: No other IBKR permission rule is managed
 
-The managed settings SHALL NOT deny any other `mcp__ibkr__` tool: tools that only read, or that draft an instruction the person approves in IBKR's dashboard, stay undenied. They SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
+The managed settings SHALL NOT deny any other `mcp__ibkr__` tool: tools that only read, draft an instruction the person approves in IBKR, or answer a question a denied tool raised, stay undenied. They SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
 
 #### Scenario: Position and order reads are not denied
 
