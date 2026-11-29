@@ -225,7 +225,17 @@ function retirementSection(): string {
     return `${pnpmHome}\n${darwinSection(shimRetirement, fallowGroup)}`;
 }
 
-type Sandbox = { root: string; home: string; bin: string; nvmDir: string; log: string };
+type Sandbox = {
+    root: string;
+    home: string;
+    bin: string;
+    tools: string;
+    nvmDir: string;
+    log: string;
+};
+
+// Not /usr/bin: a host Node there would answer `command -v node`.
+const systemTools = ["cat", "chmod", "mkdir", "mktemp", "readlink", "rm"];
 
 async function toolchainSandbox(): Promise<Sandbox> {
     const root = await mkdtemp(path.join(tmpdir(), "install-script-toolchain-"));
@@ -234,10 +244,16 @@ async function toolchainSandbox(): Promise<Sandbox> {
         root,
         home: path.join(root, "home"),
         bin: path.join(root, "bin"),
+        tools: path.join(root, "tools"),
         nvmDir: path.join(root, "home", ".nvm"),
         log: path.join(root, "calls.log"),
     };
-    await Promise.all([sandbox.home, sandbox.bin].map((dir) => mkdir(dir)));
+    await Promise.all([sandbox.home, sandbox.bin, sandbox.tools].map((dir) => mkdir(dir)));
+    for (const tool of systemTools) {
+        const found = Bun.which(tool);
+        expect(found, `${tool} on PATH`).toBeTruthy();
+        await symlink(found!, path.join(sandbox.tools, tool));
+    }
     return sandbox;
 }
 
@@ -325,7 +341,7 @@ printf 'ERROR_COUNT=%s\\n' "$ERRORS"
     );
     const variables: Record<string, string | null> = {
         HOME: sandbox.home,
-        PATH: `${sandbox.bin}:/usr/bin:/bin`,
+        PATH: `${sandbox.bin}:${sandbox.tools}`,
         NVM_DIR: sandbox.nvmDir,
         // An inherited PNPM_HOME must not decide where pnpm goes.
         PNPM_HOME: path.join(sandbox.root, "inherited-pnpm-home"),
