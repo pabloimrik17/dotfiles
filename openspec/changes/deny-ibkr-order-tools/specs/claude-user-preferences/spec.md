@@ -1,39 +1,16 @@
-## RENAMED Requirements
+## REMOVED Requirements
 
-- FROM: `### Requirement: IBKR order instruction creation and deletion are denied`
-- TO: `### Requirement: IBKR order and order instruction writes are denied`
+### Requirement: IBKR order instruction creation and deletion are denied
 
-## MODIFIED Requirements
+**Reason**: IBKR removed `create_order_instruction` and `delete_order_instruction` and added order tools that place, change, cancel or confirm real orders with no approval in IBKR's app (github:pabloimrik17/dotfiles#228). The two denies match nothing.
 
-### Requirement: IBKR order and order instruction writes are denied
+**Migration**: Drop both rules from the managed `permissions.deny`. "IBKR order tools are denied" and "No other IBKR permission rule is managed" replace this requirement. `deny` is a whole leaf, so `chezmoi apply` removes the old rules on every machine.
 
-The managed `permissions.deny` array in `dot_claude/modify_settings.json.tmpl` SHALL include these six exact rules, in this order:
+## ADDED Requirements
 
-- `mcp__ibkr__create_order_instruction`
-- `mcp__ibkr__delete_order_instruction`
-- `mcp__ibkr__submit_order`
-- `mcp__ibkr__modify_order`
-- `mcp__ibkr__cancel_order`
-- `mcp__ibkr__answer_order_question`
+### Requirement: IBKR order tools are denied
 
-The last four place, change, cancel or confirm real orders, with no approval in IBKR's app in between. The first two stay so the guard holds if IBKR restores those tools.
-
-The managed settings SHALL NOT deny any other `mcp__ibkr__` tool, and applying them SHALL remove the obsolete deny for `mcp__ibkr__get_order_instructions`. They SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
-
-All six rules SHALL be present on every machine, with no chezmoi template conditional, matching the unconditional registration of the `ibkr` server. They SHALL be added alongside the rules required by "Deny rules block dangerous bash commands", which stay unchanged.
-
-#### Scenario: Order drafting is denied
-
-- **WHEN** a Claude Code session attempts to call `mcp__ibkr__create_order_instruction`
-- **THEN** the deny rule SHALL match and the tool call SHALL be denied without prompting the user
-- **AND** in auto mode the call SHALL NOT reach the safety classifier, because a matching deny rule resolves it first
-- **AND** no order instruction SHALL be drafted in the IBKR account
-
-#### Scenario: Order instruction deletion is denied
-
-- **WHEN** a Claude Code session attempts to call `mcp__ibkr__delete_order_instruction`
-- **THEN** the exact deny rule SHALL deny the call without prompting the user
-- **AND** no order instruction SHALL be deleted in the IBKR account
+The managed `permissions.deny` array in `dot_claude/modify_settings.json.tmpl` SHALL include the exact rules `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order`, `mcp__ibkr__cancel_order` and `mcp__ibkr__answer_order_question`, in that order. They SHALL be present on every machine, with no chezmoi template conditional, alongside the rules required by "Deny rules block dangerous bash commands", which stay unchanged.
 
 #### Scenario: Order submission is denied
 
@@ -48,6 +25,20 @@ All six rules SHALL be present on every machine, with no chezmoi template condit
 - **THEN** the exact deny rule for that tool SHALL deny the call without prompting the user
 - **AND** no order SHALL be changed, cancelled or confirmed in the IBKR account
 
+#### Scenario: Bash deny rules are preserved
+
+- **WHEN** the managed `permissions.deny` array is inspected
+- **THEN** it SHALL still contain every rule required by "Deny rules block dangerous bash commands"
+
+#### Scenario: A hand-removed rule is restored on apply
+
+- **WHEN** any of the four IBKR rules, such as `mcp__ibkr__submit_order`, is deleted by hand from `~/.claude/settings.json` and `chezmoi apply` runs
+- **THEN** the managed `permissions.deny` array SHALL be written back with all four exact rules in it
+
+### Requirement: No other IBKR permission rule is managed
+
+The managed settings SHALL NOT deny any other `mcp__ibkr__` tool. They SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
+
 #### Scenario: Position and order reads are not denied
 
 - **WHEN** a Claude Code session calls `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__get_order_instructions`, `mcp__ibkr__get_order_status`, `mcp__ibkr__get_order_rules`, `mcp__ibkr__get_flow_type` or `mcp__ibkr__preview_order`
@@ -61,28 +52,12 @@ All six rules SHALL be present on every machine, with no chezmoi template condit
 #### Scenario: The IBKR rules are exact
 
 - **WHEN** the managed `permissions` object is inspected
-- **THEN** its only `mcp__ibkr__` denies SHALL be the six rules listed above, in that order
+- **THEN** its only `mcp__ibkr__` denies SHALL be the four rules of "IBKR order tools are denied", in that order
 - **AND** no permission list SHALL contain an `mcp__ibkr__*` wildcard
 
-#### Scenario: Bash deny rules are preserved
+#### Scenario: Obsolete IBKR denies are removed on apply
 
-- **WHEN** the managed `permissions.deny` array is inspected
-- **THEN** it SHALL still contain every rule required by "Deny rules block dangerous bash commands"
-
-#### Scenario: A hand-removed rule is restored on apply
-
-- **WHEN** any of the six IBKR rules, such as `mcp__ibkr__submit_order`, is deleted by hand from `~/.claude/settings.json` and `chezmoi apply` runs
-- **THEN** the managed `permissions.deny` array SHALL be written back with all six exact rules in it
-
-#### Scenario: The obsolete read-tool deny is removed on apply
-
-- **WHEN** `~/.claude/settings.json` denies `mcp__ibkr__get_order_instructions` and `chezmoi apply` runs
-- **THEN** the obsolete deny SHALL be replaced by the six exact IBKR denies
+- **WHEN** `~/.claude/settings.json` denies `mcp__ibkr__create_order_instruction`, `mcp__ibkr__delete_order_instruction` or `mcp__ibkr__get_order_instructions` and `chezmoi apply` runs
+- **THEN** the managed `permissions.deny` array SHALL hold the four exact IBKR order denies and none of the obsolete ones
 - **AND** unrelated unmanaged settings SHALL be preserved
-- **AND** a second apply SHALL leave the settings unchanged
-
-#### Scenario: A machine with only the two instruction denies converges
-
-- **WHEN** `~/.claude/settings.json` denies only `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction` and `chezmoi apply` runs
-- **THEN** the managed `permissions.deny` array SHALL hold all six exact IBKR rules
 - **AND** a second apply SHALL leave the settings unchanged
