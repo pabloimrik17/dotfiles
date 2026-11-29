@@ -19,7 +19,7 @@
 ## 4. Integration
 
 - [x] 4.1 Run `openspec validate deny-ibkr-order-tools --strict` and the full `bun test`; verify both pass
-- [ ] 4.2 After `chezmoi apply`, verify `/permissions` in a live session lists the three IBKR denies and that `mcp__ibkr__get_account_positions` still runs; never call an order tool to test the deny, since a miss would place a real order
+- [x] 4.2 After `chezmoi apply`, verify `/permissions` in a live session lists the three IBKR denies and that `mcp__ibkr__get_account_positions` still runs; never call an order tool to test the deny, since a miss would place a real order
 
 ## Workflow follow-up
 
