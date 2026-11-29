@@ -28,8 +28,8 @@ Load `experiments:writing-comments` before writing or editing any code comment (
 
 ## 5. Boundaries
 
-- [ ] 5.1 Add static tests: `update-extra` in `dot_zshrc.tmpl` names no agent-device step; no tracked file outside `openspec/` sets `AGENT_DEVICE_NO_UPDATE_NOTIFIER`; the install script, `.mcp.json`, `opencode.json` and the managed OpenCode, Codex and Junie MCP configs name no `agent-device mcp` server. Verify: `bun test tests/agent-device.test.ts` passes.
-- [ ] 5.2 Run the `classify-tool-updates` skill for agent-device. Verify: it classifies the tool as repo-pinned and proposes no `update-extra` edit; record the outcome in the PR description.
+- [x] 5.1 Add static tests: `update-extra` in `dot_zshrc.tmpl` names no agent-device step; no tracked file outside `openspec/` sets `AGENT_DEVICE_NO_UPDATE_NOTIFIER`; the install script, `.mcp.json`, `opencode.json` and the managed OpenCode, Codex and Junie MCP configs name no `agent-device mcp` server. Verify: `bun test tests/agent-device.test.ts` passes.
+- [x] 5.2 Run the `classify-tool-updates` skill for agent-device. Verify: it classifies the tool as repo-pinned and proposes no `update-extra` edit; record the outcome in the PR description.
 
 ## 6. Documentation
 

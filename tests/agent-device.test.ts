@@ -567,3 +567,45 @@ describe("Android environment in the macOS zshrc", () => {
         expect(rendered).not.toContain("platform-tools");
     });
 });
+
+describe("agent-device stays out of update-extra, the notifier env and MCP config", () => {
+    const mcpConfigFiles = [
+        ".mcp.json",
+        "opencode.json",
+        "dot_config/opencode/opencode.jsonc",
+        "dot_config/opencode/modify_private_cli.json",
+        "dot_junie/mcp/modify_mcp.json.tmpl",
+        "run_onchange_install-packages.sh.tmpl",
+    ];
+
+    test("update-extra names no agent-device step", () => {
+        const source = Bun.file(path.join(repositoryRoot, "dot_zshrc.tmpl"));
+        return source.text().then((text) => {
+            const body = text.match(/^update-extra\(\) \{\n[\s\S]*?^\}$/m)?.[0];
+            expect(body, "update-extra body").toBeDefined();
+            expect(body).not.toMatch(/agent-device/i);
+        });
+    });
+
+    test("no tracked file outside openspec sets the update-notifier variable", () => {
+        const variable = "AGENT_DEVICE_NO_UPDATE_NOTIFIER";
+        const self = path.relative(repositoryRoot, import.meta.path);
+        const tracked = run(["git", "ls-files", "-z"]).stdout.split("\0").filter(Boolean);
+        const offenders: string[] = [];
+        for (const file of tracked) {
+            if (file.startsWith("openspec/") || file === self) continue;
+            const content = Bun.spawnSync(["grep", "-lIF", variable, file], {
+                cwd: repositoryRoot,
+            });
+            if (content.exitCode === 0) offenders.push(file);
+        }
+        expect(offenders).toEqual([]);
+    });
+
+    test.each(mcpConfigFiles)("%s registers no agent-device MCP server", async (file) => {
+        const text = await readFile(path.join(repositoryRoot, file), "utf8");
+        expect(text).not.toMatch(/agent-device["']?\s+mcp/);
+        expect(text).not.toMatch(/["']agent-device["']\s*:/);
+        expect(text).not.toMatch(/mcp\s+add\s+\S*\s*agent-device/);
+    });
+});
