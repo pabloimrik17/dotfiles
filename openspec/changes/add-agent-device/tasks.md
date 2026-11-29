@@ -38,8 +38,8 @@ Load `experiments:writing-comments` before writing or editing any code comment (
 
 ## 7. Integration
 
-- [ ] 7.1 Run `bun test`, `bun run lint:oxfmt`, `bun run lint:fallow` and `openspec validate add-agent-device` (the CI form). Verify: all exit 0. `--strict` reports one warning, the length of the existing `gui-app-install` core cask requirement (design, assumption 9); any other strict finding is fixed.
-- [ ] 7.2 Render the install script for `darwin` `arm64`/`amd64` and `linux`, each with `machineType` `personal` and `work`. Verify: every render passes `bash -n`, and no `chezmoi apply` was run.
+- [x] 7.1 Run `bun test`, `bun run lint:oxfmt`, `bun run lint:fallow` and `openspec validate add-agent-device` (the CI form). Verify: all exit 0. `--strict` reports one warning, the length of the existing `gui-app-install` core cask requirement (design, assumption 9); any other strict finding is fixed.
+- [x] 7.2 Render the install script for `darwin` `arm64`/`amd64` and `linux`, each with `machineType` `personal` and `work`. Verify: every render passes `bash -n`, and no `chezmoi apply` was run.
 
 ## Workflow follow-up
 
