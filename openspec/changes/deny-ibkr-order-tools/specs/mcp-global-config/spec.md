@@ -7,7 +7,7 @@ The install script SHALL register Interactive Brokers' official MCP server throu
 The name SHALL be exactly `ibkr`. It is a contract with two consumers:
 
 - The read identifiers required by the `stonks` plugin in the `daily-agentic-task-force` marketplace are `mcp__ibkr__get_account_positions` and `mcp__ibkr__get_account_orders`.
-- The deny rules in `claude-user-preferences` target the four IBKR order tools.
+- The deny rules in `claude-user-preferences` target the three IBKR order-changing tools.
 
 Under any other name the plugin cannot find its tools, and the deny rules match nothing, which would leave the order tools callable. A change that renames the server SHALL move every IBKR deny rule in the same change.
 
@@ -25,12 +25,12 @@ Under any other name the plugin cannot find its tools, and the deny rules match 
 #### Scenario: Tool identifiers follow the server name
 
 - **WHEN** the server is connected in a Claude Code session
-- **THEN** its tools SHALL be exposed as `mcp__ibkr__<tool>`, including `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order`, `mcp__ibkr__cancel_order` and `mcp__ibkr__answer_order_question`
+- **THEN** its tools SHALL be exposed as `mcp__ibkr__<tool>`, including `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order` and `mcp__ibkr__cancel_order`
 
 #### Scenario: Renaming the server carries both deny rules
 
 - **WHEN** a change replaces the `ibkr` name in `MCP_HTTP_SERVERS`
-- **THEN** the same change SHALL replace all four IBKR rules in `permissions.deny`, listed in `claude-user-preferences`, with their identifiers under the new name
+- **THEN** the same change SHALL replace all three IBKR rules in `permissions.deny`, listed in `claude-user-preferences`, with their identifiers under the new name
 
 ### Requirement: IBKR MCP is not registered in other coding agents
 
@@ -61,13 +61,13 @@ The "Manual Installation Required" section of the install script SHALL include a
 - `/mcp` as the place to authenticate `ibkr`;
 - the login, agreement and account-choice steps;
 - revocation under Client Portal → Settings → Manage Third-Party Consents;
-- the fact that IBKR's order tools are denied in managed Claude Code settings.
+- the fact that IBKR's submit, modify and cancel order tools are denied.
 
 #### Scenario: Manual instructions cover IBKR authentication
 
 - **WHEN** the install script reaches the manual instructions section on macOS
 - **THEN** it SHALL print a line stating that the IBKR MCP requires OAuth authentication through `/mcp`
-- **AND** the line SHALL name IBKR's login and AI agreements, the single-account choice, the Manage Third-Party Consents revocation path, and all four denied IBKR tools
+- **AND** the line SHALL name IBKR's login and AI agreements, the single-account choice, the Manage Third-Party Consents revocation path, and all three denied IBKR tools
 
 #### Scenario: IBKR tools are unavailable until authenticated
 
