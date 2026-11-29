@@ -466,3 +466,104 @@ describe("Renovate pin tracking", () => {
         expect(names.length).toBeGreaterThan(0);
     });
 });
+
+const zshrcTemplate = path.join(repositoryRoot, "dot_zshrc.tmpl");
+const studioJbr = "/Applications/Android Studio.app/Contents/jbr/Contents/Home";
+
+function renderZshrc(os: string): string {
+    const result = run([
+        "chezmoi",
+        "execute-template",
+        "--config",
+        "/dev/null",
+        "--config-format",
+        "toml",
+        "--override-data",
+        JSON.stringify({
+            machineType: "personal",
+            chezmoi: { os, arch: "arm64", homeDir: "/home/test", destDir: "/home/test" },
+        }),
+        "--file",
+        zshrcTemplate,
+    ]);
+    expect(result.exitCode, result.stderr).toBe(0);
+    return result.stdout;
+}
+
+function androidBlock(): string {
+    const block = renderZshrc("darwin").match(
+        /^export ANDROID_HOME=[\s\S]*?^unset _studio_jbr$/m,
+    )?.[0];
+    expect(block, "Android block").toBeDefined();
+    return block as string;
+}
+
+async function sourceAndroidBlock(jbr: string, home: string) {
+    const script = `${androidBlock().replaceAll(studioJbr, jbr)}
+print -r -- "ANDROID_HOME=$ANDROID_HOME"
+print -r -- "PATH=$PATH"
+print -r -- "JAVA_HOME=\${JAVA_HOME-unset}"
+`;
+    const result = run(["/bin/zsh", "-f", "-c", script], { PATH: "/usr/bin:/bin", HOME: home });
+    expect(result.exitCode, result.stderr).toBe(0);
+    const lines = new Map(
+        result.stdout
+            .trim()
+            .split("\n")
+            .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)]),
+    );
+    return { env: lines, stdout: result.stdout };
+}
+
+async function tempDirectory(): Promise<string> {
+    const directory = await mkdtemp(path.join(tmpdir(), "agent-device-zshrc-"));
+    temporaryDirectories.push(directory);
+    return directory;
+}
+
+describe("Android environment in the macOS zshrc", () => {
+    test("the block names the real Android Studio JBR path", () => {
+        expect(androidBlock()).toContain(`"${studioJbr}"`);
+    });
+
+    test("with Android Studio present it sets ANDROID_HOME, appends PATH and sets JAVA_HOME", async () => {
+        const home = await tempDirectory();
+        const jbr = path.join(home, "jbr");
+        await mkdir(jbr);
+        const { env } = await sourceAndroidBlock(jbr, home);
+        const sdk = `${home}/Library/Android/sdk`;
+        expect(env.get("ANDROID_HOME")).toBe(sdk);
+        expect(env.get("PATH")).toBe(`/usr/bin:/bin:${sdk}/platform-tools:${sdk}/emulator`);
+        expect(env.get("JAVA_HOME")).toBe(jbr);
+    });
+
+    test("without Android Studio it still sets the SDK entries and leaves JAVA_HOME unset", async () => {
+        const home = await tempDirectory();
+        const { env } = await sourceAndroidBlock(path.join(home, "missing"), home);
+        const sdk = `${home}/Library/Android/sdk`;
+        expect(env.get("ANDROID_HOME")).toBe(sdk);
+        expect(env.get("PATH")).toBe(`/usr/bin:/bin:${sdk}/platform-tools:${sdk}/emulator`);
+        expect(env.get("JAVA_HOME")).toBe("unset");
+    });
+
+    test("it does not export a pre-existing JAVA_HOME away when Studio is missing", async () => {
+        const home = await tempDirectory();
+        const script = `export JAVA_HOME=/opt/jdk\n${androidBlock().replaceAll(studioJbr, path.join(home, "missing"))}\nprint -r -- $JAVA_HOME`;
+        const result = run(["/bin/zsh", "-f", "-c", script], { PATH: "/usr/bin:/bin", HOME: home });
+        expect(result.stdout.trim()).toBe("/opt/jdk");
+    });
+
+    test("the block comes after the pnpm block", () => {
+        const rendered = renderZshrc("darwin");
+        expect(rendered.indexOf("export ANDROID_HOME=")).toBeGreaterThan(
+            rendered.indexOf("# pnpm end"),
+        );
+    });
+
+    test("the linux render has no Android environment", () => {
+        const rendered = renderZshrc("linux");
+        expect(rendered).not.toContain("ANDROID_HOME");
+        expect(rendered).not.toContain("JAVA_HOME");
+        expect(rendered).not.toContain("platform-tools");
+    });
+});
