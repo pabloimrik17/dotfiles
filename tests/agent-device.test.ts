@@ -1,0 +1,379 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const repositoryRoot = path.resolve(import.meta.dir, "..");
+const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
+const temporaryDirectories: string[] = [];
+
+afterEach(async () => {
+    await Promise.all(
+        temporaryDirectories
+            .splice(0)
+            .map((directory) => rm(directory, { recursive: true, force: true })),
+    );
+});
+
+function run(command: string[], env?: Record<string, string>) {
+    const result = Bun.spawnSync(command, {
+        cwd: repositoryRoot,
+        env,
+        stdout: "pipe",
+        stderr: "pipe",
+    });
+    return {
+        exitCode: result.exitCode,
+        stdout: result.stdout.toString(),
+        stderr: result.stderr.toString(),
+    };
+}
+
+const renders = new Map<string, string>();
+
+function render(os: string, arch = "arm64", machineType = "personal"): string {
+    const key = `${os}|${arch}|${machineType}`;
+    const cached = renders.get(key);
+    if (cached !== undefined) return cached;
+    const result = run(
+        [
+            "chezmoi",
+            "execute-template",
+            "--config",
+            "/dev/null",
+            "--config-format",
+            "toml",
+            "--override-data",
+            JSON.stringify({
+                machineType,
+                chezmoi: { os, arch, destDir: "/home/test" },
+            }),
+            "--file",
+            installerTemplate,
+        ],
+        { ...process.env } as Record<string, string>,
+    );
+    expect(result.exitCode, result.stderr).toBe(0);
+    renders.set(key, result.stdout);
+    return result.stdout;
+}
+
+async function makeRoot(prefix: string): Promise<string> {
+    const root = await mkdtemp(path.join(tmpdir(), prefix));
+    temporaryDirectories.push(root);
+    return root;
+}
+
+function between(rendered: string, from: string, to: string): string {
+    const start = rendered.indexOf(from);
+    const end = rendered.indexOf(to);
+    expect(start, `missing ${from}`).toBeGreaterThan(-1);
+    expect(end, `missing ${to}`).toBeGreaterThan(start);
+    return rendered.slice(start, end);
+}
+
+const specLine = (rendered: string) =>
+    rendered.split("\n").filter((line) => line.startsWith("AGENT_DEVICE_SPEC="));
+
+function pinnedVersion(): string {
+    const [line] = specLine(render("darwin"));
+    const match = /^AGENT_DEVICE_SPEC="agent-device@(\d+\.\d+\.\d+)"$/.exec(line ?? "");
+    expect(match, "AGENT_DEVICE_SPEC must pin an exact version").not.toBeNull();
+    return match![1]!;
+}
+
+async function writeExecutable(file: string, body: string) {
+    await writeFile(file, `#!/bin/sh\n${body}\n`);
+    await chmod(file, 0o755);
+}
+
+interface StepOptions {
+    node?: boolean;
+    npm?: boolean;
+    // A version string, "empty" (prints nothing), "fail" (exits 1), or null (not on PATH).
+    agentDevice?: string | "empty" | "fail" | null;
+    answer?: "yes" | "no";
+    npmExit?: number;
+    // null makes xcode-select exit 1.
+    xcodePath?: string | null;
+}
+
+// Runs Groups 6.6 and 6.7 of the darwin render with the real info/warn/error
+// helpers, a stub confirm, and stub binaries ahead of /usr/bin:/bin on PATH.
+async function runAgentDeviceGroups(options: StepOptions = {}) {
+    const {
+        node = true,
+        npm = true,
+        agentDevice = null,
+        answer = "yes",
+        npmExit = 0,
+        xcodePath = "/Applications/Xcode.app/Contents/Developer",
+    } = options;
+    const rendered = render("darwin");
+    const helpers = between(rendered, "info() {", "run_claude_step() {");
+    const groups = between(rendered, "# Group 6.6:", "# Group 7:");
+    const root = await makeRoot("agent-device-groups-");
+    const bin = path.join(root, "bin");
+    await mkdir(bin);
+    if (node) await writeExecutable(path.join(bin, "node"), "exit 0");
+    if (npm) {
+        await writeExecutable(
+            path.join(bin, "npm"),
+            `echo "$*" >> "$STUB_LOG/npm.log"\nexit "$NPM_EXIT"`,
+        );
+    }
+    if (agentDevice !== null) {
+        await writeExecutable(
+            path.join(bin, "agent-device"),
+            `case "$AD_VERSION" in\n    fail) exit 1 ;;\n    empty) exit 0 ;;\n    *) echo "$AD_VERSION" ;;\nesac`,
+        );
+    }
+    await writeExecutable(
+        path.join(bin, "xcode-select"),
+        `echo "$*" >> "$STUB_LOG/xcode-select.log"\n[ -n "$XCODE_PATH" ] || exit 1\necho "$XCODE_PATH"`,
+    );
+    for (const forbidden of ["sudo", "xcodebuild"]) {
+        await writeExecutable(
+            path.join(bin, forbidden),
+            `echo "$0 $*" >> "$STUB_LOG/forbidden.log"`,
+        );
+    }
+    const script = path.join(root, "groups.sh");
+    await writeFile(
+        script,
+        [
+            "ERRORS=0",
+            specLine(rendered)[0],
+            helpers,
+            'confirm() { printf "CONFIRM: %s\\n" "$1"; [ "$CONFIRM_ANSWER" = yes ]; }',
+            groups,
+            'echo "CONTINUED"',
+            'echo "ERRORS=$ERRORS"',
+        ].join("\n"),
+    );
+    const result = run(["/bin/bash", script], {
+        PATH: `${bin}:/usr/bin:/bin`,
+        STUB_LOG: root,
+        CONFIRM_ANSWER: answer,
+        NPM_EXIT: String(npmExit),
+        AD_VERSION: agentDevice === null ? "" : agentDevice,
+        XCODE_PATH: xcodePath ?? "",
+    });
+    const readLog = async (name: string) => readFile(path.join(root, name), "utf8").catch(() => "");
+    return {
+        ...result,
+        output: result.stdout + result.stderr,
+        npmCalls: (await readLog("npm.log")).split("\n").filter(Boolean),
+        xcodeSelectCalls: (await readLog("xcode-select.log")).split("\n").filter(Boolean),
+        forbiddenCalls: (await readLog("forbidden.log")).split("\n").filter(Boolean),
+        errors: Number(/ERRORS=(\d+)/.exec(result.stdout)?.[1]),
+    };
+}
+
+describe("agent-device install step", () => {
+    test("fresh machine confirmed installs the exact pin", async () => {
+        const pin = pinnedVersion();
+        const result = await runAgentDeviceGroups({ agentDevice: null, answer: "yes" });
+        expect(result.exitCode, result.stderr).toBe(0);
+        expect(result.output).toContain("CONFIRM: Install agent-device");
+        expect(result.output).toContain(pin);
+        expect(result.npmCalls).toEqual([`install -g agent-device@${pin}`]);
+        expect(result.errors).toBe(0);
+    });
+
+    test("fresh machine declined runs no npm and continues", async () => {
+        const result = await runAgentDeviceGroups({ agentDevice: null, answer: "no" });
+        expect(result.npmCalls).toEqual([]);
+        expect(result.output).toContain("CONTINUED");
+        expect(result.errors).toBe(0);
+    });
+
+    test("matching version skips with no prompt and no npm", async () => {
+        const result = await runAgentDeviceGroups({ agentDevice: pinnedVersion() });
+        expect(result.output).not.toContain("CONFIRM: Install agent-device");
+        expect(result.output).not.toContain("CONFIRM: Reinstall agent-device");
+        expect(result.output).toMatch(/agent-device.*already/);
+        expect(result.npmCalls).toEqual([]);
+        expect(result.errors).toBe(0);
+    });
+
+    test("drift names both versions and reinstalls the pin when confirmed", async () => {
+        const pin = pinnedVersion();
+        const result = await runAgentDeviceGroups({ agentDevice: "0.0.1", answer: "yes" });
+        expect(result.output).toMatch(
+            new RegExp(
+                `CONFIRM: Reinstall agent-device ${pin.replaceAll(".", "\\.")} \\(installed: 0\\.0\\.1\\)`,
+            ),
+        );
+        expect(result.npmCalls).toEqual([`install -g agent-device@${pin}`]);
+        expect(result.errors).toBe(0);
+    });
+
+    test("drift declined runs no npm", async () => {
+        const result = await runAgentDeviceGroups({ agentDevice: "0.0.1", answer: "no" });
+        expect(result.output).toContain("CONFIRM: Reinstall agent-device");
+        expect(result.npmCalls).toEqual([]);
+        expect(result.output).toContain("CONTINUED");
+    });
+
+    test.each(["fail", "empty"] as const)(
+        "a --version that is %s counts as drift shown as unknown",
+        async (mode) => {
+            const pin = pinnedVersion();
+            const result = await runAgentDeviceGroups({ agentDevice: mode, answer: "yes" });
+            expect(result.output).toContain("(installed: unknown)");
+            expect(result.npmCalls).toEqual([`install -g agent-device@${pin}`]);
+        },
+    );
+
+    test.each([
+        ["node", { node: false }],
+        ["npm", { npm: false }],
+    ] as const)("missing %s warns, asks nothing and runs no npm", async (_name, missing) => {
+        const result = await runAgentDeviceGroups({ ...missing, agentDevice: null });
+        expect(result.output).toMatch(/WARNING: node\/npm is not available.*agent-device/);
+        expect(result.output).not.toContain("CONFIRM: Install agent-device");
+        expect(result.npmCalls).toEqual([]);
+        expect(result.output).toContain("CONTINUED");
+        expect(result.errors).toBe(0);
+    });
+
+    test.each([null, "0.0.1"])(
+        "a failing npm install is one counted error and the script continues (installed: %p)",
+        async (installed) => {
+            const result = await runAgentDeviceGroups({
+                agentDevice: installed,
+                answer: "yes",
+                npmExit: 1,
+                xcodePath: "/Library/Developer/CommandLineTools",
+            });
+            expect(result.output).toMatch(/ERROR: Failed to install agent-device/);
+            expect(result.errors).toBe(1);
+            expect(result.output).toContain("CONTINUED");
+            expect(result.stderr).toContain("sudo xcode-select -s");
+        },
+    );
+
+    test("personal and work renders hold the same step", () => {
+        const slice = (machineType: string) =>
+            between(render("darwin", "arm64", machineType), "# Group 6.6:", "# Group 7:");
+        expect(slice("work")).toBe(slice("personal"));
+        expect(specLine(render("darwin", "arm64", "work"))).toEqual(
+            specLine(render("darwin", "arm64", "personal")),
+        );
+    });
+
+    test("the pin is defined once, above the OS branch", () => {
+        for (const os of ["darwin", "linux"]) {
+            expect(specLine(render(os))).toHaveLength(1);
+        }
+        const rendered = render("darwin");
+        expect(rendered.indexOf("AGENT_DEVICE_SPEC=")).toBeLessThan(rendered.indexOf("Group 6.6:"));
+        expect(rendered.indexOf("AGENT_DEVICE_SPEC=")).toBeLessThan(
+            rendered.indexOf("# macOS — install via Homebrew"),
+        );
+    });
+
+    test("the group sits after fallow and before Plannotator", () => {
+        const rendered = render("darwin");
+        const fallow = rendered.indexOf("# Group 6.5:");
+        const device = rendered.indexOf("# Group 6.6:");
+        const xcode = rendered.indexOf("# Group 6.7:");
+        const plannotator = rendered.indexOf("# Group 7:");
+        expect(fallow).toBeGreaterThan(-1);
+        expect(device).toBeGreaterThan(fallow);
+        expect(xcode).toBeGreaterThan(device);
+        expect(plannotator).toBeGreaterThan(xcode);
+    });
+});
+
+describe("Xcode selection warning", () => {
+    const sudoCommands = [
+        "sudo xcode-select -s /Applications/Xcode.app/Contents/Developer",
+        "sudo xcodebuild -runFirstLaunch",
+    ];
+
+    test("Command Line Tools path warns with both commands and no error", async () => {
+        const result = await runAgentDeviceGroups({
+            xcodePath: "/Library/Developer/CommandLineTools",
+        });
+        for (const command of sudoCommands) {
+            expect(result.stderr).toContain(command);
+        }
+        expect(result.stderr).toContain("WARNING:");
+        expect(result.errors).toBe(0);
+        expect(result.output).toContain("CONTINUED");
+    });
+
+    test("the warning runs no sudo, xcodebuild or xcode-select -s", async () => {
+        const result = await runAgentDeviceGroups({
+            xcodePath: "/Library/Developer/CommandLineTools",
+        });
+        expect(result.forbiddenCalls).toEqual([]);
+        expect(result.xcodeSelectCalls).toEqual(["-p"]);
+    });
+
+    test.each([
+        "/Applications/Xcode.app/Contents/Developer",
+        "/Applications/Xcode-beta.app/Contents/Developer",
+        "/Applications/Xcode-27.0.app/Contents/Developer",
+    ])("%s prints no warning", async (xcodePath) => {
+        const result = await runAgentDeviceGroups({ xcodePath });
+        expect(result.output).not.toContain("xcode-select -s");
+        expect(result.output).not.toContain("runFirstLaunch");
+        expect(result.errors).toBe(0);
+    });
+
+    test("a failing xcode-select -p prints the same warning and continues", async () => {
+        const result = await runAgentDeviceGroups({ xcodePath: null });
+        for (const command of sudoCommands) {
+            expect(result.stderr).toContain(command);
+        }
+        expect(result.errors).toBe(0);
+        expect(result.output).toContain("CONTINUED");
+    });
+
+    test("a path that merely contains Xcode outside an .app bundle warns", async () => {
+        const result = await runAgentDeviceGroups({ xcodePath: "/Users/dev/Xcode/Developer" });
+        expect(result.stderr).toContain(sudoCommands[0]);
+    });
+
+    test("the check runs when the agent-device prompt is declined or node is missing", async () => {
+        const declined = await runAgentDeviceGroups({
+            agentDevice: null,
+            answer: "no",
+            xcodePath: "/Library/Developer/CommandLineTools",
+        });
+        expect(declined.stderr).toContain(sudoCommands[0]);
+        const noNode = await runAgentDeviceGroups({
+            node: false,
+            xcodePath: "/Library/Developer/CommandLineTools",
+        });
+        expect(noNode.stderr).toContain(sudoCommands[0]);
+    });
+});
+
+describe("non-macOS manual instructions", () => {
+    test("the linux render passes bash -n", async () => {
+        const root = await makeRoot("agent-device-linux-");
+        const script = path.join(root, "install.sh");
+        await writeFile(script, render("linux"));
+        const result = run(["/bin/bash", "-n", script]);
+        expect(result.exitCode, result.stderr).toBe(0);
+    });
+
+    test("prints the pinned npm install line", async () => {
+        const pin = pinnedVersion();
+        const root = await makeRoot("agent-device-linux-");
+        const script = path.join(root, "install.sh");
+        // The script redirects to /dev/tty, which a test run does not have.
+        const runnable = render("linux")
+            .split("\n")
+            .filter((line) => line !== "exec > /dev/tty 2>&1")
+            .join("\n");
+        await writeFile(script, runnable);
+        const result = run(["/bin/bash", script], { PATH: "/usr/bin:/bin" });
+        expect(result.exitCode, result.stderr).toBe(0);
+        expect(result.stdout + result.stderr).toContain(`npm install -g agent-device@${pin}`);
+    });
+});

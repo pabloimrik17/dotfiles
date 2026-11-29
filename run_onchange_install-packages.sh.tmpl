@@ -114,6 +114,8 @@ print_op_guidance() {
     info "      Check: op vault list (the app asks you to authorize the terminal session)"
 }
 
+AGENT_DEVICE_SPEC="agent-device@0.21.44"
+
 {{ if eq .chezmoi.os "darwin" -}}
 # ====================================================================
 # macOS — install via Homebrew
@@ -1664,6 +1666,53 @@ else
 fi
 
 # ------------------------------------------------------------------
+# Group 6.6: agent-device (global npm install at the repository pin)
+# ------------------------------------------------------------------
+if ! command -v node &>/dev/null || ! command -v npm &>/dev/null; then
+    warn "node/npm is not available — skipping agent-device install"
+else
+    AGENT_DEVICE_VERSION="${AGENT_DEVICE_SPEC##*@}"
+    agent_device_prompt=""
+    if ! command -v agent-device &>/dev/null; then
+        agent_device_prompt="Install agent-device $AGENT_DEVICE_VERSION globally via npm?"
+    else
+        agent_device_found=""
+        if agent_device_output="$(agent-device --version 2>/dev/null)"; then
+            agent_device_found="$(printf '%s\n' "$agent_device_output" | head -n1 | tr -d '[:space:]')"
+        fi
+        if [ "$agent_device_found" = "$AGENT_DEVICE_VERSION" ]; then
+            info "agent-device — already at $AGENT_DEVICE_VERSION, skipping"
+        else
+            agent_device_prompt="Reinstall agent-device $AGENT_DEVICE_VERSION (installed: ${agent_device_found:-unknown})?"
+        fi
+    fi
+    if [ -n "$agent_device_prompt" ]; then
+        if confirm "$agent_device_prompt"; then
+            info "  Installing agent-device $AGENT_DEVICE_VERSION..."
+            if ! npm install -g "$AGENT_DEVICE_SPEC"; then
+                error "Failed to install agent-device ($AGENT_DEVICE_VERSION)"
+            fi
+        else
+            info "Skipping agent-device."
+        fi
+    fi
+fi
+
+# ------------------------------------------------------------------
+# Group 6.7: Xcode selection (simctl needs a full Xcode, not the Command Line Tools)
+# ------------------------------------------------------------------
+# Xcode*.app also accepts Xcode-beta.app and versioned names such as Xcode-27.0.app.
+xcode_developer_dir="$(xcode-select -p 2>/dev/null)" || xcode_developer_dir=""
+case "$xcode_developer_dir" in
+    */Xcode*.app/Contents/Developer) ;;
+    *)
+        warn "No Xcode is selected (xcode-select -p: ${xcode_developer_dir:-failed}) — simctl and iOS Simulator automation need a full Xcode"
+        warn "  Select it:  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+        warn "  Then run:   sudo xcodebuild -runFirstLaunch"
+        ;;
+esac
+
+# ------------------------------------------------------------------
 # Group 7: Plannotator CLI (serves OpenCode, Claude Code, and Codex)
 # ------------------------------------------------------------------
 # Keep these helpers available for the later Codex stdio reconciliation.
@@ -2536,6 +2585,7 @@ info "    - CodeRabbit: curl -fsSL https://cli.coderabbit.ai/install.sh | sh  (o
 info "    - Codex: curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh  (official standalone installer; installs to ~/.local/bin)"
 info "      Authenticate on first use: codex"
 info "      Update: codex update  (or rerun the standalone installer)"
+info "    - agent-device: npm install -g $AGENT_DEVICE_SPEC  (needs Node 22.12+; the version is pinned by this repository)"
 print_linear_mcp_guidance
 print_linear_cli_guidance
 print_gws_guidance
