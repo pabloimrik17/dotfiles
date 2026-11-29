@@ -16,8 +16,8 @@ Load `experiments:writing-comments` before writing or editing any code comment (
 
 ## 3. agent-device skill
 
-- [ ] 3.1 Add tests: the `darwin` render calls `install_skill "callstack/agent-device" "agent-device" "claude-code opencode junie codex"`; no render names `android-emulator`, `ios-simulator` or `dogfood`; the `linux` render prints `npx -y skills add callstack/agent-device --skill agent-device -g -y --agent claude-code opencode junie codex`. Verify: they fail first.
-- [ ] 3.2 Add the `install_skill` row after the greptile rows and the matching non-macOS line (design decision 4). Verify: the tests pass.
+- [x] 3.1 Add tests: the `darwin` render calls `install_skill "callstack/agent-device" "agent-device" "claude-code opencode junie codex"`; no render names `android-emulator`, `ios-simulator` or `dogfood`; the `linux` render prints `npx -y skills add callstack/agent-device --skill agent-device -g -y --agent claude-code opencode junie codex`. Verify: they fail first.
+- [x] 3.2 Add the `install_skill` row after the greptile rows and the matching non-macOS line (design decision 4). Verify: the tests pass.
 
 ## 4. Android Studio cask and shell environment
 

@@ -378,6 +378,39 @@ describe("non-macOS manual instructions", () => {
     });
 });
 
+describe("agent-device skill", () => {
+    const agents = "claude-code opencode junie codex";
+
+    test("the darwin render installs the skill for four agents", () => {
+        expect(render("darwin")).toContain(
+            `install_skill "callstack/agent-device" "agent-device" "${agents}"`,
+        );
+    });
+
+    test("the skill row follows the greptile rows", () => {
+        const rendered = render("darwin");
+        const last = rendered.indexOf('install_skill "greptileai/skills" "cli-review"');
+        const row = rendered.indexOf('install_skill "callstack/agent-device"');
+        expect(last).toBeGreaterThan(-1);
+        expect(row).toBeGreaterThan(last);
+    });
+
+    test("no render names the skills agent-device already ships", () => {
+        for (const os of ["darwin", "linux"]) {
+            const rendered = render(os);
+            for (const name of ["android-emulator", "ios-simulator", "dogfood"]) {
+                expect(rendered, `${os} names ${name}`).not.toContain(name);
+            }
+        }
+    });
+
+    test("the linux render prints the npx skill line", () => {
+        expect(render("linux")).toContain(
+            `npx -y skills add callstack/agent-device --skill agent-device -g -y --agent ${agents}`,
+        );
+    });
+});
+
 describe("Renovate pin tracking", () => {
     interface RegexManager {
         customType: string;
