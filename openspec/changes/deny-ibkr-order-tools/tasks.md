@@ -14,7 +14,7 @@
 
 - [x] 3.1 Rewrite the IBKR line in "Manual Installation Required" of `run_onchange_install-packages.sh.tmpl` to name the four denied order tools; update the installer-line assertions in `tests/ibkr-mcp.test.ts` to the new names and verify they pass
 - [x] 3.2 Reword the IBKR MCP note in `.agents/skills/sync-agent-config/parity.md` around the order-placement deny, keeping `only consumer` and `` `stonks` ``; update the parity assertion to `order-placement deny` and verify it passes
-- [ ] 3.3 Update the ibkr row in `docs/manual.html` to list the four denied order tools, and the README MCP table cell to "order placement denied"; verify with `grep -n "submit_order" docs/manual.html` and by reading the README row
+- [x] 3.3 Update the ibkr row in `docs/manual.html` to list the four denied order tools, and the README MCP table cell to "order placement denied"; verify with `grep -n "submit_order" docs/manual.html` and by reading the README row
 
 ## 4. Integration
 
