@@ -377,3 +377,59 @@ describe("non-macOS manual instructions", () => {
         expect(result.stdout + result.stderr).toContain(`npm install -g agent-device@${pin}`);
     });
 });
+
+describe("Renovate pin tracking", () => {
+    interface RegexManager {
+        customType: string;
+        managerFilePatterns: string[];
+        matchStrings: string[];
+        depNameTemplate?: string;
+        datasourceTemplate?: string;
+    }
+
+    const scriptName = path.basename(installerTemplate);
+
+    async function scriptManagers(): Promise<RegexManager[]> {
+        const config = JSON.parse(
+            await readFile(path.join(repositoryRoot, "renovate.json"), "utf8"),
+        );
+        return (config.customManagers as RegexManager[]).filter((manager) =>
+            manager.managerFilePatterns.some((pattern) =>
+                new RegExp(pattern.replace(/^\/|\/$/g, "")).test(scriptName),
+            ),
+        );
+    }
+
+    function extract(manager: RegexManager, source: string) {
+        return manager.matchStrings.flatMap((matchString) =>
+            [...source.matchAll(new RegExp(matchString, "g"))].map((match) => ({
+                depName: match.groups?.depName ?? manager.depNameTemplate,
+                currentValue: match.groups?.currentValue,
+                datasource: manager.datasourceTemplate,
+            })),
+        );
+    }
+
+    test("a manager extracts the pin as the npm package agent-device", async () => {
+        const source = await readFile(installerTemplate, "utf8");
+        const found = (await scriptManagers())
+            .flatMap((manager) => extract(manager, source))
+            .filter((dependency) => dependency.depName === "agent-device");
+        expect(found).toEqual([
+            { depName: "agent-device", currentValue: pinnedVersion(), datasource: "npm" },
+        ]);
+    });
+
+    test("the existing colon-prefixed manager extracts nothing named agent-device", async () => {
+        const source = await readFile(installerTemplate, "utf8");
+        const legacy = (await scriptManagers()).filter((manager) =>
+            manager.matchStrings.some((matchString) => matchString.startsWith(":")),
+        );
+        expect(legacy.length).toBeGreaterThan(0);
+        const names = legacy.flatMap((manager) =>
+            extract(manager, source).map((dependency) => dependency.depName),
+        );
+        expect(names).not.toContain("agent-device");
+        expect(names.length).toBeGreaterThan(0);
+    });
+});

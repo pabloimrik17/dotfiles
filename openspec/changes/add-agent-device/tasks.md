@@ -11,8 +11,8 @@ Load `experiments:writing-comments` before writing or editing any code comment (
 
 ## 2. Renovate pin tracking
 
-- [ ] 2.1 Add a test to `tests/agent-device.test.ts` that reads `renovate.json`, applies the new manager's `matchStrings` to the install script and expects exactly one match with `currentValue` equal to the pin, and that the existing `:<pkg>@<ver>` manager extracts nothing named `agent-device`. Verify: it fails before the manager exists.
-- [ ] 2.2 Add the custom manager to `renovate.json` (design decision 2). Verify: the test passes, and `bunx --package renovate@<version in lint-staged.config.ts> renovate-config-validator renovate.json` exits 0.
+- [x] 2.1 Add a test to `tests/agent-device.test.ts` that reads `renovate.json`, applies the new manager's `matchStrings` to the install script and expects exactly one match with `currentValue` equal to the pin, and that the existing `:<pkg>@<ver>` manager extracts nothing named `agent-device`. Verify: it fails before the manager exists.
+- [x] 2.2 Add the custom manager to `renovate.json` (design decision 2). Verify: the test passes, and `bunx --package renovate@<version in lint-staged.config.ts> renovate-config-validator renovate.json` exits 0.
 
 ## 3. agent-device skill
 
