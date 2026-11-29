@@ -483,7 +483,7 @@ fi
 # Group 1.25: claude-swap (repo-pinned uv tool, macOS only)
 # ------------------------------------------------------------------
 # BEGIN CLAUDE_SWAP_INSTALL_HELPERS
-CLAUDE_SWAP_VERSION="0.29.0"
+CLAUDE_SWAP_VERSION="1.2.0"
 
 claude_swap_installed_version() {
     local output
@@ -1284,6 +1284,7 @@ ALL_CASKS=(
     "iina|IINA|Media|Modern media player"
     "superwhisper|superwhisper|AI|Voice-to-text via Whisper"
     "adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader"
+    "obsidian|Obsidian|Productivity|Knowledge base"
     "telegram|Telegram|Optional|Messaging"
     "whatsapp|WhatsApp.localized/WhatsApp|Optional|Messaging"
     "microsoft-teams|Microsoft Teams|Optional|Video conferencing"
@@ -1412,6 +1413,75 @@ else
         else
             info "  Skipping GUI apps."
         fi
+    fi
+fi
+
+# ------------------------------------------------------------------
+# Group 4.5: Knowledge base (vault checkout + Obsidian CLI check)
+# Clones once and never pulls: Obsidian Git inside the vault owns sync.
+# The owner is fixed because gh would resolve a bare name against whichever
+# account is logged in. Paths are env-overridable for tests only.
+# ------------------------------------------------------------------
+KNOWLEDGE_REPO="pabloimrik17/knowledge"
+KNOWLEDGE_DIR="${KNOWLEDGE_DIR:-$HOME/WebstormProjects/knowledge}"
+OBSIDIAN_APP="${OBSIDIAN_APP:-/Applications/Obsidian.app}"
+OBSIDIAN_CLI_LINK="${OBSIDIAN_CLI_LINK:-/usr/local/bin/obsidian}"
+OBSIDIAN_CONFIG="${OBSIDIAN_CONFIG:-$HOME/Library/Application Support/obsidian/obsidian.json}"
+KNOWLEDGE_CLONE_CMD="gh repo clone $KNOWLEDGE_REPO $KNOWLEDGE_DIR"
+
+if [ -e "$KNOWLEDGE_DIR" ] || [ -L "$KNOWLEDGE_DIR" ]; then
+    if [ -e "$KNOWLEDGE_DIR/.git" ]; then
+        info "Knowledge base: present at $KNOWLEDGE_DIR"
+    else
+        warn "Knowledge base: $KNOWLEDGE_DIR exists but is not a knowledge-base checkout (no .git); leaving it untouched"
+        warn "  To recover: move it aside, run '$KNOWLEDGE_CLONE_CMD', then copy its updates/ back"
+    fi
+elif ! command -v gh &>/dev/null || ! gh auth status --hostname github.com --active &>/dev/null; then
+    warn "Knowledge base not cloned: gh is missing or not authenticated to github.com"
+    warn "  Run 'gh auth login', then: $KNOWLEDGE_CLONE_CMD"
+elif confirm "Clone the knowledge base ($KNOWLEDGE_REPO) to $KNOWLEDGE_DIR?"; then
+    # Staged beside the destination: mv stays a same-filesystem rename, and cleanup
+    # never reaches a path that appeared while the prompt waited.
+    knowledge_parent="$(dirname "$KNOWLEDGE_DIR")"
+    knowledge_stage=""
+    if mkdir -p "$knowledge_parent" \
+        && knowledge_stage="$(mktemp -d "$knowledge_parent/.knowledge-clone.XXXXXX")" \
+        && gh repo clone "$KNOWLEDGE_REPO" "$knowledge_stage/repo" \
+        && [ -e "$knowledge_stage/repo/.git" ]; then
+        if [ -e "$KNOWLEDGE_DIR" ] || [ -L "$KNOWLEDGE_DIR" ]; then
+            warn "Knowledge base: $KNOWLEDGE_DIR appeared during the clone; leaving it untouched"
+        elif mv "$knowledge_stage/repo" "$KNOWLEDGE_DIR"; then
+            info "  Knowledge base cloned to $KNOWLEDGE_DIR"
+        else
+            warn "Knowledge base clone could not be moved into $KNOWLEDGE_DIR"
+            warn "  Retry manually: $KNOWLEDGE_CLONE_CMD"
+        fi
+    else
+        warn "Knowledge base clone failed (the gh account may lack access to $KNOWLEDGE_REPO); nothing was written to $KNOWLEDGE_DIR"
+        warn "  Retry manually: $KNOWLEDGE_CLONE_CMD"
+    fi
+    [ -z "$knowledge_stage" ] || rm -rf "$knowledge_stage"
+else
+    info "  Skipping knowledge base clone."
+fi
+
+# Warn only: the symlink needs sudo and the running app rewrites obsidian.json,
+# while the in-app toggle does both in one admin dialog.
+if [ -d "$OBSIDIAN_APP" ]; then
+    obsidian_cli_problems=()
+    if [ "$(readlink "$OBSIDIAN_CLI_LINK" 2>/dev/null)" != "$OBSIDIAN_APP/Contents/MacOS/obsidian-cli" ]; then
+        obsidian_cli_problems+=("$OBSIDIAN_CLI_LINK does not link to the bundled obsidian-cli")
+    fi
+    # -expect bool rejects a "true" string; plutil exits non-zero on a missing key or file.
+    if ! obsidian_cli_flag="$(plutil -extract cli raw -expect bool -o - "$OBSIDIAN_CONFIG" 2>/dev/null)" \
+        || [ "$obsidian_cli_flag" != "true" ]; then
+        obsidian_cli_problems+=("obsidian.json lacks \"cli\": true")
+    fi
+    if [ "${#obsidian_cli_problems[@]}" -gt 0 ]; then
+        for problem in "${obsidian_cli_problems[@]}"; do
+            warn "Obsidian CLI not registered: $problem"
+        done
+        warn "  Turn it on in Obsidian: Settings → General → Command line interface (approve the admin prompt)"
     fi
 fi
 
@@ -1594,6 +1664,27 @@ else
 fi
 
 # ------------------------------------------------------------------
+# Group 6.6: Greptile CLI (global npm install; updates itself)
+# ------------------------------------------------------------------
+# Not the greptileai/tap formula: it depends on Homebrew's node, a second Node
+# that on the Intel host lands in /usr/local/bin and shadows nvm in
+# non-interactive shells.
+if command -v greptile &>/dev/null; then
+    info "greptile — already installed ($(greptile --version 2>/dev/null | head -n1)), skipping"
+elif ! command -v node &>/dev/null || ! command -v npm &>/dev/null; then
+    warn "node/npm is not available — skipping Greptile CLI install"
+elif ! [ "$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" -ge 22 ] 2>/dev/null; then
+    warn "Greptile CLI needs Node 22 or newer (found $(node --version 2>/dev/null)) — skipping install"
+elif confirm "Install the Greptile CLI globally via npm?"; then
+    info "  Installing greptile..."
+    if ! npm install -g greptile; then
+        error "Failed to install greptile"
+    fi
+else
+    info "Skipping Greptile CLI."
+fi
+
+# ------------------------------------------------------------------
 # Group 7: Plannotator CLI (serves OpenCode, Claude Code, and Codex)
 # ------------------------------------------------------------------
 # Keep these helpers available for the later Codex stdio reconciliation.
@@ -1677,21 +1768,20 @@ CC_MARKETPLACES=(
     "fallow-rs/fallow-skills"
     "getsentry/sentry-mcp"
     "typesafe-ai/skills"
+    "obsidianmd/obsidian-skills"
 )
 
 CC_PLUGINS=(
     "typescript-lsp@claude-plugins-official"
     "frontend-design@claude-plugins-official"
     "mattpocock-skills@mattpocock"
-    "code-review@claude-plugins-official"
     "commit-commands@claude-plugins-official"
     "claude-md-management@claude-plugins-official"
     "plugin-dev@claude-plugins-official"
     "skill-creator@claude-plugins-official"
     "claude-hud@claude-hud"
-    "expo-app-design@expo-plugins"
-    "upgrading-expo@expo-plugins"
-    "expo-deployment@expo-plugins"
+    "expo@expo-plugins"
+    "expo-experiments@expo-plugins"
     "expo-developer@monolab"
     "experiments@monolab"
     "prompt-presets@monolab"
@@ -1714,12 +1804,23 @@ CC_PLUGINS=(
     "posthog@claude-plugins-official"
     "sentry-mcp@sentry-mcp"
     "typesafe@typesafe-ai"
+    "obsidian@obsidian-skills"
 )
 
 # Replaced plugins, as "old:replacement". The old copy is uninstalled only once
 # its replacement is installed, so a declined or failed install keeps it working.
 CC_PLUGINS_RETIRED=(
     "mattpocock-skills@claude-plugins-official:mattpocock-skills@mattpocock"
+    "expo-app-design@expo-plugins:expo@expo-plugins"
+    "upgrading-expo@expo-plugins:expo@expo-plugins"
+    "expo-deployment@expo-plugins:expo@expo-plugins"
+)
+
+# Plugins removed without a replacement, uninstalled whenever installed.
+# code-review@claude-plugins-official repeats the built-in /code-review and
+# stops on draft pull requests.
+CC_PLUGINS_REMOVED=(
+    "code-review@claude-plugins-official"
 )
 
 if command -v claude &>/dev/null; then
@@ -1770,6 +1871,11 @@ if command -v claude &>/dev/null; then
             PENDING_RT=$((PENDING_RT + 1))
         fi
     done
+    for plugin in "${CC_PLUGINS_REMOVED[@]}"; do
+        if plugin_installed "$plugin"; then
+            PENDING_RT=$((PENDING_RT + 1))
+        fi
+    done
 
     if [ "$PENDING_MP" -eq 0 ] && [ "$PENDING_PL" -eq 0 ] && [ "$PENDING_RT" -eq 0 ]; then
         info "CC marketplaces: $TOTAL_MP/$TOTAL_MP registered"
@@ -1803,6 +1909,11 @@ if command -v claude &>/dev/null; then
                     run_claude_step "retire $retired" claude plugin uninstall "$retired"
                 fi
             done
+            for plugin in "${CC_PLUGINS_REMOVED[@]}"; do
+                if plugin_installed "$plugin"; then
+                    run_claude_step "remove $plugin" claude plugin uninstall "$plugin"
+                fi
+            done
         else
             info "Skipping Claude Code plugin dependencies."
         fi
@@ -1811,25 +1922,6 @@ else
     warn "Claude Code is not installed — skipping plugin setup"
 fi
 
-{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}
-# ------------------------------------------------------------------
-# Group 8.25: SuperWhisper Claude Code plugin (Apple Silicon only)
-# ------------------------------------------------------------------
-if ! command -v claude &>/dev/null; then
-    warn "Claude Code is not installed — skipping SuperWhisper plugin install"
-elif [ ! -d "/Applications/superwhisper.app" ]; then
-    warn "SuperWhisper.app not installed — skipping plugin install"
-elif claude plugin list 2>/dev/null | grep -q "superwhisper@superwhisper"; then
-    info "SuperWhisper plugin — already installed, skipping"
-elif confirm "Install SuperWhisper Claude Code plugin via superwhisper.com?"; then
-    info "  Installing SuperWhisper Claude Code plugin via upstream installer..."
-    run_claude_step "superwhisper upstream installer" \
-        bash -lc 'curl -fsSL https://superwhisper.com/install-claude-code.sh | bash'
-else
-    info "Skipping SuperWhisper Claude Code plugin."
-fi
-
-{{ end -}}
 # ------------------------------------------------------------------
 # Group 8.5: Claude Code MCP servers
 # ------------------------------------------------------------------
@@ -2188,6 +2280,14 @@ unset -f configure_codex_mcp_servers reconcile_codex_http_mcp codex_mcp_entry_ma
 # official CLI idempotently, the same way Group 8 drives `claude plugin`.
 CODEX_PLUGINS=(
     "superpowers@openai-curated"
+    "obsidian@obsidian-skills"
+    "expo@openai-curated"
+)
+
+# name|source rows for marketplaces Codex does not ship. A plugin's marketplace
+# is the part after `@`; built-in ones (openai-curated) have no row.
+CODEX_MARKETPLACES=(
+    "obsidian-skills|obsidianmd/obsidian-skills"
 )
 
 if ! command -v codex &>/dev/null; then
@@ -2218,6 +2318,55 @@ else
             >/dev/null 2>&1 <<<"$CODEX_PLUGIN_JSON"
     }
 
+    CODEX_MP_QUERIED=0
+    CODEX_MP_VALID=0
+    CODEX_MP_JSON=""
+    CODEX_MP_OK=" "
+    CODEX_MP_BAD=" "
+
+    # Succeeds when the marketplace needs no registration or is now registered.
+    # The listing is queried once, lazily; verdicts are cached per marketplace
+    # so each failure warns once however many plugins it blocks.
+    codex_marketplace_ready() {
+        local name="$1" row source=""
+        for row in "${CODEX_MARKETPLACES[@]}"; do
+            if [ "${row%%|*}" = "$name" ]; then
+                source="${row#*|}"
+            fi
+        done
+        [ -n "$source" ] || return 0
+        case "$CODEX_MP_OK" in *" $name "*) return 0 ;; esac
+        case "$CODEX_MP_BAD" in *" $name "*) return 1 ;; esac
+
+        if [ "$CODEX_MP_QUERIED" -eq 0 ]; then
+            CODEX_MP_QUERIED=1
+            # An unreadable listing must not look empty: that would re-add a
+            # marketplace that is already registered.
+            if CODEX_MP_JSON="$(codex plugin marketplace list --json 2>/dev/null)" &&
+                jq -e '(.marketplaces | type) == "array"' >/dev/null 2>&1 <<<"$CODEX_MP_JSON"; then
+                CODEX_MP_VALID=1
+            fi
+        fi
+        if [ "$CODEX_MP_VALID" -ne 1 ]; then
+            warn "Could not read Codex marketplaces — skipping plugins from $name"
+            CODEX_MP_BAD="$CODEX_MP_BAD$name "
+            return 1
+        fi
+        if jq -e --arg n "$name" '.marketplaces[]? | select(.name == $n)' \
+            >/dev/null 2>&1 <<<"$CODEX_MP_JSON"; then
+            CODEX_MP_OK="$CODEX_MP_OK$name "
+            return 0
+        fi
+        info "  Registering Codex marketplace $name ($source)..."
+        if codex plugin marketplace add "$source"; then
+            CODEX_MP_OK="$CODEX_MP_OK$name "
+            return 0
+        fi
+        warn "Could not register Codex marketplace $name ($source) — skipping its plugins"
+        CODEX_MP_BAD="$CODEX_MP_BAD$name "
+        return 1
+    }
+
     PENDING_CODEX=0
     TOTAL_CODEX=${#CODEX_PLUGINS[@]}
     for plugin in "${CODEX_PLUGINS[@]}"; do
@@ -2235,6 +2384,8 @@ else
         for plugin in "${CODEX_PLUGINS[@]}"; do
             if codex_plugin_installed "$plugin"; then
                 info "  $plugin — already installed, skipping"
+            elif ! codex_marketplace_ready "${plugin#*@}"; then
+                warn "Skipping Codex plugin $plugin — its marketplace is unavailable"
             else
                 info "  Installing $plugin..."
                 if ! codex plugin add "$plugin"; then
@@ -2295,8 +2446,9 @@ if confirm "Install global agent skills via skills.sh?"; then
                 return
             fi
 
+            # skills.sh lists a lock entry whose files are gone as "missing".
             echo "$INSTALLED_SKILLS" | jq -e --arg n "$name" \
-                'any(.[]; .name == $n)' >/dev/null 2>&1 || return 1
+                'any(.[]; .name == $n and .status != "missing")' >/dev/null 2>&1 || return 1
 
             # A cached skill with missing agent targets must not be skipped, or
             # the requested coverage would never be reconciled on a rerun.
@@ -2309,19 +2461,38 @@ if confirm "Install global agent skills via skills.sh?"; then
             done
         }
 
+        # install_skill <repo> <name> [agents] [installed name]
         install_skill() {
             local repo="$1"
             local name="$2"
             local agents="$3"
-            if skill_installed "$name" "$agents"; then
-                info "  $name — already installed, skipping"
+            local installed="${4:-$2}"
+            local rename=()
+            [ "$installed" = "$name" ] || rename=(--rename "$installed")
+            if skill_installed "$installed" "$agents"; then
+                info "  $installed — already installed, skipping"
             elif [ -n "$agents" ]; then
                 # Intentional word splitting: $agents is a space-separated
                 # list for the variadic --agent flag.
-                run_claude_step "skill $name" npx -y skills add "$repo" --skill "$name" -g -y --agent $agents
+                run_claude_step "skill $installed" npx -y skills add "$repo" --skill "$name" "${rename[@]}" -g -y --agent $agents
             else
-                run_claude_step "skill $name" npx -y skills add "$repo" --skill "$name" -g -y
+                run_claude_step "skill $installed" npx -y skills add "$repo" --skill "$name" "${rename[@]}" -g -y
             fi
+        }
+
+        # A failed read keeps the earlier list: an empty one would reinstall
+        # every skill after this point.
+        refresh_installed_skills() {
+            local fresh
+            if fresh="$(npx -y skills list -g --json 2>/dev/null)" && [ -n "$fresh" ]; then
+                INSTALLED_SKILLS="$fresh"
+            else
+                warn "Could not re-read the installed global skills — keeping the earlier list"
+            fi
+        }
+
+        skills_query() {
+            [ -n "$INSTALLED_SKILLS" ] && echo "$INSTALLED_SKILLS" | jq -e "$1" >/dev/null 2>&1
         }
 
         install_skill "vercel-labs/skills" "find-skills"
@@ -2334,7 +2505,23 @@ if confirm "Install global agent skills via skills.sh?"; then
         install_skill "anthropics/skills" "pptx"
         install_skill "anthropics/skills" "docx"
         install_skill "anthropics/skills" "xlsx"
-        install_skill "coderabbitai/skills" "code-review"
+        # Renamed: a skill with the flat name `code-review` shadows Claude
+        # Code's built-in /code-review (coderabbitai/skills#18).
+        install_skill "coderabbitai/skills" "code-review" "" "coderabbit-review"
+
+        # Drop the old unrenamed copy, only once its replacement is in.
+        refresh_installed_skills
+        if ! command -v jq &>/dev/null; then
+            if echo "$INSTALLED_SKILLS" | grep -q '"name": "code-review"'; then
+                warn "jq is not available to check the source of code-review — skipping removal of the old CodeRabbit copy"
+            fi
+        elif skills_query 'any(.[]; .name == "coderabbit-review" and .source == "coderabbitai/skills" and .renamedFrom == "code-review" and .status != "missing")' \
+            && skills_query 'any(.[]; .name == "code-review" and .source == "coderabbitai/skills" and .renamedFrom == null)'; then
+            info "  code-review — removing the old CodeRabbit copy, now coderabbit-review"
+            run_claude_step "remove old code-review" npx -y skills remove code-review -g -y
+            refresh_installed_skills
+        fi
+
         install_skill "coderabbitai/skills" "autofix"
         install_skill "slidevjs/slidev" "slidev"
         install_skill "gluestack/agent-skills" "gluestack-ui-v5" "claude-code opencode junie codex"
@@ -2343,6 +2530,22 @@ if confirm "Install global agent skills via skills.sh?"; then
         install_skill "greptileai/skills" "check-pr" "claude-code opencode junie codex"
         install_skill "greptileai/skills" "cli-review" "claude-code opencode junie codex"
         install_skill "mattpocock/skills" "ask-matt" "opencode junie"
+        # skills.sh keeps one folder per flat name. Installing over another
+        # source's code-review would hand Claude Code's surviving link to
+        # Matt's skill, and the lock would stop naming CodeRabbit, so the
+        # removal above could never run again.
+        if [ -z "$INSTALLED_SKILLS" ]; then
+            warn "  code-review — skipped: the skills list is unavailable, so a code-review from another source cannot be ruled out"
+        elif ! command -v jq &>/dev/null; then
+            warn "  code-review — skipped: jq is not available to check the source of an installed code-review"
+        elif skills_query 'any(.[]; .name == "code-review" and .source != "mattpocock/skills")'; then
+            warn "  code-review — skipped: a code-review from another source is still installed; Matt Pocock's would replace it"
+        elif [ -e "$HOME/.claude/skills/code-review" ] || [ -L "$HOME/.claude/skills/code-review" ]; then
+            # Even a dangling link: installing restores the folder it points to.
+            warn "  code-review — skipped: $HOME/.claude/skills/code-review is still there; Matt Pocock's would revive it and shadow the built-in /code-review"
+        else
+            install_skill "mattpocock/skills" "code-review" "opencode junie"
+        fi
         install_skill "mattpocock/skills" "diagnosing-bugs" "opencode junie"
         install_skill "mattpocock/skills" "grill-with-docs" "opencode junie"
         install_skill "mattpocock/skills" "triage" "opencode junie"
@@ -2357,7 +2560,6 @@ if confirm "Install global agent skills via skills.sh?"; then
         install_skill "mattpocock/skills" "research" "opencode junie"
         install_skill "mattpocock/skills" "domain-modeling" "opencode junie"
         install_skill "mattpocock/skills" "codebase-design" "opencode junie"
-        install_skill "mattpocock/skills" "resolving-merge-conflicts" "opencode junie"
         install_skill "mattpocock/skills" "wizard" "opencode junie"
         install_skill "mattpocock/skills" "grill-me" "opencode junie"
         install_skill "mattpocock/skills" "grilling" "opencode junie"
@@ -2373,6 +2575,9 @@ if confirm "Install global agent skills via skills.sh?"; then
 else
     info "Skipping agent skills."
 fi
+if [ -e "$HOME/.claude/skills/code-review" ] || [ -L "$HOME/.claude/skills/code-review" ]; then
+    warn "$HOME/.claude/skills/code-review exists and shadows Claude Code's built-in /code-review"
+fi
 # ------------------------------------------------------------------
 # Manual install instructions (always printed)
 # ------------------------------------------------------------------
@@ -2387,6 +2592,7 @@ info "  - 1Password for Safari: install from the Mac App Store (Safari extension
 info "  - CodeRabbit: authenticates on first use; sign in explicitly with 'coderabbit auth login' (browser sign-in also selects your org; 'coderabbit auth org' switches orgs)"
 info "  - CodeRabbit setup check: run 'coderabbit doctor' to verify auth, network, git state, and config"
 info "  - Codex: run 'codex' for first-use authentication; update with 'codex update' or rerun the standalone installer"
+info "  - Greptile CLI: sign in with 'greptile login', or set GREPTILE_API_KEY for non-interactive use; it updates itself with 'greptile update'"
 info "  - Atlassian MCP: requires OAuth authentication — run 'claude mcp get atlassian' or use on first invocation"
 info "  - Figma MCP: requires OAuth authentication — run 'claude mcp get figma' or use on first invocation"
 print_linear_mcp_guidance
@@ -2423,6 +2629,8 @@ info "    - CodeRabbit: curl -fsSL https://cli.coderabbit.ai/install.sh | sh  (o
 info "    - Codex: curl -fsSL https://chatgpt.com/codex/install.sh | CODEX_NON_INTERACTIVE=1 sh  (official standalone installer; installs to ~/.local/bin)"
 info "      Authenticate on first use: codex"
 info "      Update: codex update  (or rerun the standalone installer)"
+info "    - Greptile CLI: npm install -g greptile  (needs Node 22 or newer; updates itself with 'greptile update')"
+info "      Sign in: greptile login  (or set GREPTILE_API_KEY for non-interactive use)"
 print_linear_mcp_guidance
 print_linear_cli_guidance
 print_gws_guidance
@@ -2451,6 +2659,9 @@ info "    - gh extension install github/gh-stack"
 info "  gh agent skills (requires gh 2.90+):"
 info "    - gh skill install cli/cli gh --agent claude-code --scope user --force"
 info "    - gh skill install github/gh-stack gh-stack --agent claude-code --scope user --force"
+info "  Knowledge base (requires an authenticated gh; never pulled afterwards):"
+info "    - gh repo clone pabloimrik17/knowledge ~/WebstormProjects/knowledge"
+info "    - Obsidian CLI: turn on Settings → General → Command line interface in the Obsidian app"
 info "  Bat theme: Catppuccin Mocha"
 info "    mkdir -p \"\$(bat --config-dir)/themes\""
 info "    curl -fsSLo \"\$(bat --config-dir)/themes/Catppuccin Mocha.tmTheme\" https://raw.githubusercontent.com/catppuccin/bat/main/themes/Catppuccin%20Mocha.tmTheme"
@@ -2468,6 +2679,7 @@ info "    - claude plugin marketplace add max-sixty/worktrunk && claude plugin i
 info "    - claude plugin marketplace add getsentry/sentry-mcp && claude plugin install sentry-mcp@sentry-mcp"
 info "    - claude plugin marketplace add mattpocock/skills && claude plugin install mattpocock-skills@mattpocock"
 info "    - claude plugin marketplace add typesafe-ai/skills && claude plugin install typesafe@typesafe-ai"
+info "    - claude plugin marketplace add obsidianmd/obsidian-skills && claude plugin install obsidian@obsidian-skills"
 info "  Agent skills (requires npx/Node.js):"
 info "    npx -y skills add vercel-labs/skills --skill find-skills -g -y"
 info "    npx -y skills add vercel-labs/agent-skills --skill vercel-react-best-practices -g -y"
@@ -2479,7 +2691,7 @@ info "    npx -y skills add anthropics/skills --skill pdf -g -y"
 info "    npx -y skills add anthropics/skills --skill pptx -g -y"
 info "    npx -y skills add anthropics/skills --skill docx -g -y"
 info "    npx -y skills add anthropics/skills --skill xlsx -g -y"
-info "    npx -y skills add coderabbitai/skills --skill code-review -g -y"
+info "    npx -y skills add coderabbitai/skills --skill code-review --rename coderabbit-review -g -y"
 info "    npx -y skills add coderabbitai/skills --skill autofix -g -y"
 info "    npx -y skills add slidevjs/slidev --skill slidev -g -y"
 info "    npx -y skills add gluestack/agent-skills --skill gluestack-ui-v5 -g -y --agent claude-code opencode junie codex"
@@ -2487,7 +2699,7 @@ info "    npx -y skills add agavra/tuicr --skill tuicr -g -y --agent claude-code
 info "    npx -y skills add greptileai/skills --skill greploop -g -y --agent claude-code opencode junie codex"
 info "    npx -y skills add greptileai/skills --skill check-pr -g -y --agent claude-code opencode junie codex"
 info "    npx -y skills add greptileai/skills --skill cli-review -g -y --agent claude-code opencode junie codex"
-info "    npx -y skills add mattpocock/skills --skill ask-matt --skill diagnosing-bugs --skill grill-with-docs --skill triage --skill improve-codebase-architecture --skill setup-matt-pocock-skills --skill tdd --skill to-spec --skill to-tickets --skill wayfinder --skill implement --skill prototype --skill research --skill domain-modeling --skill codebase-design --skill resolving-merge-conflicts --skill wizard --skill grill-me --skill grilling --skill handoff --skill teach --skill to-questionnaire --skill wait-what --skill writing-for-agents -g -y --agent opencode junie"
+info "    npx -y skills add mattpocock/skills --skill ask-matt --skill code-review --skill diagnosing-bugs --skill grill-with-docs --skill triage --skill improve-codebase-architecture --skill setup-matt-pocock-skills --skill tdd --skill to-spec --skill to-tickets --skill wayfinder --skill implement --skill prototype --skill research --skill domain-modeling --skill codebase-design --skill wizard --skill grill-me --skill grilling --skill handoff --skill teach --skill to-questionnaire --skill wait-what --skill writing-for-agents -g -y --agent opencode junie"
 info "    npx -y skills add typesafe-ai/skills --skill typesafe-ai -g -y --agent opencode junie codex"
 info ""
 

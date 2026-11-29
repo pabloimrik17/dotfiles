@@ -69,7 +69,9 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **AI Tooling** | [Agent of Empires](https://github.com/njbrake/agent-of-empires)                 | tmux-native TUI for managing parallel AI agent sessions (`aoe`)                                            |
 | **AI Tooling** | [Plannotator](https://plannotator.ai/)                                          | Local plan/code reviews and an async Inbox for agent questions and files                                   |
 | **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
+| **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
 | **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
+| **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
 
 ## MCP Servers
 
@@ -143,9 +145,13 @@ recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted a
     `chezmoi apply` triggers the interactive package installer. On macOS it may also offer the
     re-runnable `~/.local/bin/claude-swap-setup` account guide when role-specific enrollment is
     incomplete. claude-swap credentials and runtime state remain Keychain/application-owned, and
-    personal machines enable auto-switch once from the menu after the dry-run; see
-    [Section 11 of the manual](docs/manual.html#claude) for the complete account, toggle,
-    validation, and recovery workflow.
+    the setup run that completes the role's required accounts turns auto-switch on after the
+    dry-run; see [Section 11 of the manual](docs/manual.html#claude) for the complete account,
+    rotation, pause, and recovery workflow.
+
+    Run `gh auth login` first: the installer clones the private `pabloimrik17/knowledge` repo to
+    `~/WebstormProjects/knowledge` (never pulled; Obsidian Git owns sync). Then turn on the Obsidian
+    CLI in Obsidian under Settings → General → Command line interface.
 
 4. Open the Plannotator Inbox:
 
@@ -199,7 +205,7 @@ chezmoi add <file>
 
 `gws` uses the `googleworkspace-cli|0.22.5` row of `BREW_VERSIONS`. A fresh install after a newer formula release produces a drift warning. Before upgrading, run the consumer check beside `BREW_PACKAGES` on the candidate, then `brew-upgrade-pinned googleworkspace-cli` and bump the row.
 
-Google setup is one-time-ever: create your own Cloud project with the Sheets API enabled, complete OAuth branding with an app name, support email, public homepage and privacy-policy URL, set the External consent screen **In production** (Testing refresh tokens expire after 7 days), and create a **Desktop app** OAuth client. Encrypt its JSON as `dot_config/gws/encrypted_private_client_secret.json.age`; `chezmoi apply` deploys `~/.config/gws/client_secret.json` with mode `600`. On each machine, only `gws auth login --scopes https://www.googleapis.com/auth/spreadsheets.readonly` remains. Credentials stay encrypted with the key in the macOS Keychain; never commit tokens.
+Google setup is one-time-ever: create your own Cloud project with the Sheets API enabled, complete OAuth branding with an app name, support email, public homepage and privacy-policy URL, set the External consent screen **In production** (Testing refresh tokens expire after 7 days), and create a **Desktop app** OAuth client. Encrypt its JSON as `dot_config/private_gws/encrypted_private_client_secret.json.age`; `chezmoi apply` deploys `~/.config/gws/client_secret.json` with mode `600`. On each machine, only `gws auth login --scopes https://www.googleapis.com/auth/spreadsheets.readonly` remains. Credentials stay encrypted with the key in the macOS Keychain; never commit tokens.
 
 **Edit an encrypted file** (e.g. `~/.ticker.yaml`):
 
@@ -260,6 +266,6 @@ update-extra          # the rest: gh extensions, omz plugins, skills, plannotato
 
 Brew packages are upgraded **per package**, not in bulk: a changelog can carry a behaviour change, a removed flag, or a new key that lands in a chezmoi-managed file — see the `classify-tool-updates` skill. The install script freezes every declared formula, CLI cask and font cask at a pinned version and warns when a host differs from its `BREW_VERSIONS` row. If brew refuses because a pinned dependency is outdated (`aoe` needs `tmux`), upgrade that dependency first with `brew-upgrade-pinned`. A version that is wrong for this repo can also be held with a reason and exit condition; an installed held package is pinned, a missing one is not installed, and `brew-upgrade-pinned` refuses any hold the install script has recorded. The freeze and holds are declared in `run_onchange_install-packages.sh.tmpl`, so they apply on both machines when its rendered content changes.
 
-Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit) use their own update paths.
+Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI) use their own update paths.
 Repo-pinned tools such as claude-swap update through a reviewed pin change followed by
 `chezmoi apply`, never through `update-extra`.

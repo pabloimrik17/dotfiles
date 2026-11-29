@@ -68,6 +68,7 @@ fi
 prog="$work/merge.py"
 cat >"$prog" <<'PYEOF'
 import json
+import re
 import sys
 from collections import OrderedDict
 
@@ -91,7 +92,6 @@ MANAGED = json.loads(r'''
     "claude-hud@claude-hud": true,
     "claude-md-management@claude-plugins-official": true,
     "claude-session-driver@superpowers-marketplace": true,
-    "code-review@claude-plugins-official": true,
     "code-simplifier@claude-plugins-official": true,
     "commander@monolab": true,
     "commit-commands@claude-plugins-official": true,
@@ -102,9 +102,11 @@ MANAGED = json.loads(r'''
     "experiments@monolab": true,
     "expo-developer@monolab": true,
     "expo@expo-plugins": true,
+    "expo-experiments@expo-plugins": true,
     "fallow@fallow-skills": true,
     "frontend-design@claude-plugins-official": true,
     "mattpocock-skills@mattpocock": true,
+    "obsidian@obsidian-skills": true,
     "plannotator@plannotator": true,
     "plugin-dev@claude-plugins-official": true,
     "posthog@claude-plugins-official": true,
@@ -116,9 +118,6 @@ MANAGED = json.loads(r'''
     "superpowers-developing-for-claude-code@superpowers-marketplace": true,
     "superpowers-lab@superpowers-marketplace": true,
     "superpowers@superpowers-marketplace": true,
-{{- if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") }}
-    "superwhisper@superwhisper": true,
-{{- end }}
     "typesafe@typesafe-ai": true,
     "typescript-lsp@claude-plugins-official": true,
     "worktrunk@worktrunk": true
@@ -190,6 +189,13 @@ MANAGED = json.loads(r'''
         "source": "github"
       }
     },
+    "obsidian-skills": {
+      "autoUpdate": true,
+      "source": {
+        "repo": "obsidianmd/obsidian-skills",
+        "source": "github"
+      }
+    },
     "plannotator": {
       "autoUpdate": true,
       "source": {
@@ -211,15 +217,6 @@ MANAGED = json.loads(r'''
         "source": "github"
       }
     },
-{{- if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") }}
-    "superwhisper": {
-      "autoUpdate": true,
-      "source": {
-        "repo": "superultrainc/superwhisper-claude-code",
-        "source": "github"
-      }
-    },
-{{- end }}
     "typesafe-ai": {
       "autoUpdate": true,
       "source": {
@@ -446,6 +443,11 @@ MANAGED = json.loads(r'''
       "options": {
         "instructionFiles": "claude-md-and-agents-md"
       }
+    },
+    "experiments@monolab": {
+      "options": {
+        "knowledge_root": "~/WebstormProjects/knowledge/updates"
+      }
     }
   },
   "skipAutoPermissionPrompt": true,
@@ -464,8 +466,9 @@ MANAGED = json.loads(r'''
 # a plugin enabled outside chezmoi or a hook event we do not manage survives an
 # apply. The document root is always merged key-by-key; every managed path that
 # is not listed here is a leaf and replaces the live value entirely (so
-# `permissions.allow` stays the curated list in git, and each `hooks.<Event>`
-# array is imposed as a whole -- which is the unit AoE itself regenerates).
+# `permissions.allow` stays the curated list in git). Each managed
+# `hooks.<Event>` array is the exception, merged by matcher group in
+# merge_hook_groups below, so a group another tool installs (Rex) survives.
 # `pluginConfigs` descends to `options` so only `instructionFiles` is owned: with
 # the default `claude-md-or-agents-md`, any CLAUDE.md in the cwd or a parent hides
 # every AGENTS.md, and bd init / Claude /init keep recreating one. Claude Code
@@ -480,19 +483,19 @@ MERGE_CONTAINERS = {
     ("pluginConfigs",),
     ("pluginConfigs", "cc-plugin-agents-md@builtin"),
     ("pluginConfigs", "cc-plugin-agents-md@builtin", "options"),
+    ("pluginConfigs", "experiments@monolab"),
+    ("pluginConfigs", "experiments@monolab", "options"),
 }
 
 # Paths deleted from the live file. `hooks.PreCompact` held only the duplicate
-# `bd prime` hook that the beads plugin already declares. The rest are the
-# host-conditional entries, emitted as removals on hosts where the condition is
-# false rather than merely omitted -- otherwise a key added on one host would
-# live forever in another host's file.
+# `bd prime` hook that the beads plugin already declares. Each plugin in the
+# install script's CC_PLUGINS_REMOVED loses its `enabledPlugins` key. A
+# host-conditional managed key also belongs here, under the negated condition:
+# merely omitting it where the condition is false would leave it in that host's
+# file forever.
 REMOVE = [
     ("hooks", "PreCompact"),
-{{- if not (and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64")) }}
-    ("enabledPlugins", "superwhisper@superwhisper"),
-    ("extraKnownMarketplaces", "superwhisper"),
-{{- end }}
+    ("enabledPlugins", "code-review@claude-plugins-official"),
 ]
 
 
@@ -514,7 +517,12 @@ def overlay(live, managed, path):
     """
     for key, value in managed.items():
         child = path + (key,)
-        if child in MERGE_CONTAINERS:
+        if path == ("hooks",):
+            merged = merge_hook_groups(live.get(key), value)
+            # Keep AoE's key order when nothing changed (see the leaf branch).
+            if json.dumps(live.get(key), sort_keys=True) != json.dumps(merged, sort_keys=True):
+                live[key] = merged
+        elif child in MERGE_CONTAINERS:
             node = live.get(key)
             if not isinstance(node, dict):
                 node = OrderedDict()
@@ -529,6 +537,42 @@ def overlay(live, managed, path):
             # plain `!=` would rewrite objects that already hold the managed
             # value just to impose the source's key order.
             live[key] = value
+
+
+# Mirrors AoE v1.14.0's `is_aoe_hook_command` (src/hooks/mod.rs). The trailer is
+# anchored so `# aoe-hooks` inside an echo stays foreign; the path catches legacy
+# AoE commands that carry no trailer.
+AOE_TRAILER = "0 # aoe-hooks"
+AOE_LEGACY_PATH = "aoe-hooks/$AOE_INSTANCE_ID"
+AOE_TRAILING_JUNK = re.compile(r"[\s'\"]+\Z")
+
+
+def aoe_command(command):
+    return isinstance(command, str) and (
+        AOE_TRAILING_JUNK.sub("", command).endswith(AOE_TRAILER) or AOE_LEGACY_PATH in command
+    )
+
+
+def aoe_owned(group):
+    # AoE's own sweep rule: a group is AoE's when every command is. A group
+    # mixing in a foreign command is not AoE's to replace.
+    hooks = group.get("hooks") if isinstance(group, dict) else None
+    return bool(hooks) and all(isinstance(h, dict) and aoe_command(h.get("command")) for h in hooks)
+
+
+def merge_hook_groups(live_groups, managed_groups):
+    """Live groups that are neither AoE's nor a managed copy, in live order,
+    then the managed groups. Converges: the output's managed tail is dropped and
+    re-appended on the next pass, and its foreign head is kept as is."""
+    if not isinstance(live_groups, list):
+        live_groups = []
+    managed_keys = {json.dumps(g, sort_keys=True) for g in managed_groups}
+    kept = [
+        g
+        for g in live_groups
+        if not aoe_owned(g) and json.dumps(g, sort_keys=True) not in managed_keys
+    ]
+    return kept + list(managed_groups)
 
 
 def drop(doc, path):

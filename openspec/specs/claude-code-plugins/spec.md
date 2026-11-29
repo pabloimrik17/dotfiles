@@ -3,6 +3,7 @@
 ## Purpose
 
 Claude Code plugin configuration and installation managed by chezmoi -- plugin enablement in settings and CLI tool installation via setup scripts.
+
 ## Requirements
 
 ### Requirement: Plannotator plugin is enabled by default
@@ -61,6 +62,38 @@ The Claude Code settings dotfile (`dot_claude/modify_settings.json.tmpl`) SHALL 
 
 - **WHEN** `chezmoi apply` is run on a machine with an older version of the managed settings file
 - **THEN** the file is updated to include `expo@expo-plugins` in `enabledPlugins`, and the deprecated entries `expo-app-design@expo-plugins`, `upgrading-expo@expo-plugins`, and `expo-deployment@expo-plugins` are no longer present
+
+### Requirement: The installer provisions the plugins the Expo marketplace publishes
+
+The package installer's Claude Code plugin list SHALL include `expo@expo-plugins` and `expo-experiments@expo-plugins`, and SHALL NOT include `expo-app-design@expo-plugins`, `upgrading-expo@expo-plugins` or `expo-deployment@expo-plugins`, which `expo/skills` no longer publishes.
+
+#### Scenario: Fresh machine setup
+
+- **WHEN** the installer runs on a machine without the Expo plugins and the user confirms
+- **THEN** it installs `expo@expo-plugins` and `expo-experiments@expo-plugins` and none of the removed plugins
+
+### Requirement: The installer retires the removed Expo plugins
+
+The package installer SHALL uninstall `expo-app-design@expo-plugins`, `upgrading-expo@expo-plugins` and `expo-deployment@expo-plugins` once `expo@expo-plugins` is installed.
+
+#### Scenario: Removed plugins are retired
+
+- **WHEN** the confirmed plugin group runs with a removed Expo plugin installed and `expo@expo-plugins` installed by the end of the group
+- **THEN** it uninstalls the removed plugin
+
+#### Scenario: Replacement is not installed
+
+- **WHEN** the plugin group is declined, or installing `expo@expo-plugins` fails, with a removed Expo plugin installed
+- **THEN** the removed plugin stays installed
+
+### Requirement: Expo experiments plugin is enabled by default
+
+The Claude Code settings dotfile (`dot_claude/modify_settings.json.tmpl`) SHALL include `"expo-experiments@expo-plugins": true` in the `enabledPlugins` object.
+
+#### Scenario: Fresh machine setup
+
+- **WHEN** `chezmoi apply` is run on a machine without Claude Code settings
+- **THEN** `~/.claude/settings.json` lists `expo-experiments@expo-plugins` in `enabledPlugins`
 
 ### Requirement: Beads plugin is enabled by default
 
@@ -824,3 +857,77 @@ On a non-macOS machine the install script prints manual instructions instead of 
 - **WHEN** `chezmoi apply` runs the install script on macOS
 - **THEN** the non-macOS fallback SHALL NOT be rendered
 - **AND** the Sentry marketplace and plugin SHALL be installed by the plugin dependencies group instead
+
+### Requirement: Obsidian skills plugin is installed
+
+The managed Claude Code plugin installer SHALL register the `obsidianmd/obsidian-skills` marketplace once and install `obsidian@obsidian-skills`, Obsidian's official agent skills for its Markdown, Bases, JSON Canvas, CLI and Headless.
+
+#### Scenario: Plugin is not yet installed
+
+- **WHEN** the package installer runs on macOS with Claude Code available and `obsidian@obsidian-skills` absent
+- **THEN** it registers `obsidianmd/obsidian-skills` once and installs `obsidian@obsidian-skills`
+
+#### Scenario: Plugin is already installed
+
+- **WHEN** the package installer runs and `obsidian@obsidian-skills` is already installed
+- **THEN** it skips reinstallation
+
+#### Scenario: Claude Code is unavailable
+
+- **WHEN** the package installer runs and the Claude Code CLI is unavailable
+- **THEN** it skips plugin installation without preventing later package groups from running
+
+#### Scenario: Automatic plugin installation is unavailable
+
+- **WHEN** the package installer renders its non-macOS manual instructions
+- **THEN** the output includes the command that adds `obsidianmd/obsidian-skills` and installs `obsidian@obsidian-skills`
+
+### Requirement: Obsidian skills plugin is enabled by default
+
+The managed Claude Code settings SHALL enable `obsidian@obsidian-skills` and register the `obsidian-skills` marketplace from `obsidianmd/obsidian-skills` with automatic updates.
+
+#### Scenario: Settings are rendered for a fresh configuration
+
+- **WHEN** the managed Claude Code settings are rendered
+- **THEN** `enabledPlugins` contains `"obsidian@obsidian-skills": true`
+- **AND** `extraKnownMarketplaces."obsidian-skills"` points to the GitHub repo `obsidianmd/obsidian-skills` with `autoUpdate` enabled and no `ref`
+
+#### Scenario: Settings are merged into an existing configuration
+
+- **WHEN** managed settings are applied to a Claude Code configuration with unrelated enabled plugins and marketplaces
+- **THEN** `obsidian@obsidian-skills` is enabled and the unrelated entries remain
+
+#### Scenario: Plugin skills are available
+
+- **WHEN** the installed plugin is active in a new Claude Code session
+- **THEN** its skills, including `obsidian-cli` and `obsidian-markdown`, are available under the `obsidian` plugin namespace
+
+### Requirement: Plugins removed without a replacement
+
+The install script SHALL keep a list of plugins removed without a replacement, separate from `CC_PLUGINS` and from the replaced-plugin pairs. In the confirmed plugin group it SHALL uninstall each listed plugin that is installed, counting them with the plugins to retire. Managed settings SHALL delete each listed plugin's `enabledPlugins` key. `code-review@claude-plugins-official` is listed.
+
+#### Scenario: Listed plugin is installed
+
+- **WHEN** the confirmed plugin group runs with `code-review@claude-plugins-official` installed
+- **THEN** it runs `claude plugin uninstall code-review@claude-plugins-official`
+- **AND** `claude plugin list` no longer shows it
+
+#### Scenario: Listed plugin is absent
+
+- **WHEN** no listed plugin is installed and nothing else is pending
+- **THEN** the plugin group reports everything installed and asks no confirmation
+
+#### Scenario: Plugin group declined
+
+- **WHEN** the plugin group is declined with `code-review@claude-plugins-official` installed
+- **THEN** the plugin stays installed
+
+#### Scenario: Managed settings applied
+
+- **WHEN** managed settings are applied to a live file holding `"code-review@claude-plugins-official": true` in `enabledPlugins`
+- **THEN** the key is deleted and every other `enabledPlugins` key remains
+
+#### Scenario: Plugin arrays are inspected
+
+- **WHEN** the install script and the managed settings template are rendered
+- **THEN** neither `CC_PLUGINS` nor the managed `enabledPlugins` object names `code-review@claude-plugins-official`
