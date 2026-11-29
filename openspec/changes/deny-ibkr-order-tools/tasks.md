@@ -6,14 +6,14 @@
 
 ## 2. Deny rules
 
-- [ ] 2.1 In `permissions.deny` of `dot_claude/modify_settings.json.tmpl`, replace `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction` with `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order`, `mcp__ibkr__cancel_order` and `mcp__ibkr__answer_order_question`, in that order
-- [ ] 2.2 In `tests/ibkr-mcp.test.ts`, rename the "IBKR order instruction denies" suite to cover order tools: the four-rule exact list, the not-denied reads (`get_order_status`, `get_order_rules`, `get_flow_type`, `preview_order`) and saved-screener writes, and merge cases starting from a hand-removed `submit_order` and from the old two-rule deny (ending with only the four rules); verify `bun test tests/ibkr-mcp.test.ts` passes
+- [x] 2.1 In `permissions.deny` of `dot_claude/modify_settings.json.tmpl`, replace `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction` with `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order`, `mcp__ibkr__cancel_order` and `mcp__ibkr__answer_order_question`, in that order
+- [x] 2.2 In `tests/ibkr-mcp.test.ts`, rename the "IBKR order instruction denies" suite to cover order tools: the four-rule exact list, the not-denied reads (`get_order_status`, `get_order_rules`, `get_flow_type`, `preview_order`) and saved-screener writes, and merge cases starting from a hand-removed `submit_order` and from the old two-rule deny (ending with only the four rules); verify `bun test tests/ibkr-mcp.test.ts` passes
 - [ ] 2.3 Run `chezmoi diff ~/.claude/settings.json` and verify the only change is the two instruction denies replaced by the four order denies
 
 ## 3. Descriptions of the guard
 
-- [ ] 3.1 Rewrite the IBKR line in "Manual Installation Required" of `run_onchange_install-packages.sh.tmpl` to name the four denied order tools; update the installer-line assertions in `tests/ibkr-mcp.test.ts` to the new names and verify they pass
-- [ ] 3.2 Reword the IBKR MCP note in `.agents/skills/sync-agent-config/parity.md` around the order-placement deny, keeping `only consumer` and `` `stonks` ``; update the parity assertion to `order-placement deny` and verify it passes
+- [x] 3.1 Rewrite the IBKR line in "Manual Installation Required" of `run_onchange_install-packages.sh.tmpl` to name the four denied order tools; update the installer-line assertions in `tests/ibkr-mcp.test.ts` to the new names and verify they pass
+- [x] 3.2 Reword the IBKR MCP note in `.agents/skills/sync-agent-config/parity.md` around the order-placement deny, keeping `only consumer` and `` `stonks` ``; update the parity assertion to `order-placement deny` and verify it passes
 - [ ] 3.3 Update the ibkr row in `docs/manual.html` to list the four denied order tools, and the README MCP table cell to "order placement denied"; verify with `grep -n "submit_order" docs/manual.html` and by reading the README row
 
 ## 4. Integration
