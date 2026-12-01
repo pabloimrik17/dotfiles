@@ -6,23 +6,23 @@ Define the account, quota, security, and operator-control contract for global Cl
 
 ### Requirement: Account enrollment follows the immutable machine type
 
-The guided setup SHALL use native claude-swap account aliases. A personal machine SHALL contain the required `personal` and `work`, SHALL permit the optional `personal2`, and SHALL finish its first enrollment with `personal` active. Completeness SHALL depend only on the required aliases, never on which account is active. A work machine SHALL contain only `work` and finish with it active. The guide SHALL warn not to run `/logout` before capturing the current account.
+The guided setup SHALL use native claude-swap account aliases. A personal machine SHALL contain the required `personal`, `work` and `work2`, SHALL permit the optional `personal2`, and SHALL finish its first enrollment with `personal` active. Its completeness SHALL depend only on the required aliases, never on which account is active. A work machine SHALL contain only the required `work` and `work2`, SHALL count as complete only while one of them is the current Claude login, and SHALL finish its first enrollment with `work` active. The guide SHALL warn not to run `/logout` before capturing the current account.
 
 #### Scenario: Personal machine completes enrollment
 
 - **WHEN** guided setup completes a first enrollment on a personal machine
-- **THEN** `cswap list --json` identifies usable aliases `personal` and `work`, plus `personal2` only if the user enrolled it
+- **THEN** `cswap list --json` identifies usable aliases `personal`, `work` and `work2`, plus `personal2` only if the user enrolled it
 - **AND** `cswap status --json` identifies `personal` as the active default account
 
 #### Scenario: Work machine completes enrollment
 
-- **WHEN** guided setup completes on a work machine
-- **THEN** `cswap list --json` identifies `work` as the only managed account
-- **AND** `cswap status --json` identifies it as active
+- **WHEN** guided setup completes a first enrollment on a work machine
+- **THEN** `cswap list --json` identifies `work` and `work2` as the only managed accounts
+- **AND** `cswap status --json` identifies `work` as active
 
 #### Scenario: Unexpected account on work machine
 
-- **WHEN** setup finds any managed account other than `work` on a work machine
+- **WHEN** setup finds any managed account other than `work` and `work2` on a work machine
 - **THEN** it reports the machine as non-compliant and explains how to remove the account explicitly
 - **AND** it does not delete or silently disable the credential
 
@@ -33,9 +33,21 @@ The guided setup SHALL use native claude-swap account aliases. A personal machin
 
 #### Scenario: Setup check with another account active
 
-- **WHEN** `personal` and `work` are enrolled on a personal machine and `work` or `personal2` is active
+- **WHEN** every required account is enrolled and an account other than the first-enrollment default is active
 - **THEN** `claude-swap-setup --check` reports the setup complete
 - **AND** no command switches the active account
+
+#### Scenario: Work machine with an unmanaged login
+
+- **WHEN** a work machine has `work` and `work2` enrolled and the current Claude login is neither
+- **THEN** `claude-swap-setup --check` reports the setup incomplete
+- **AND** the guided setup switches to `work` without capturing anything or adding `--auto-switch`
+
+#### Scenario: Existing machine lacks work2
+
+- **WHEN** a personal or work machine enrolled before `work2` existed has every other required account
+- **THEN** `claude-swap-setup --check` reports the setup incomplete
+- **AND** the guided setup captures only `work2` and leaves the other accounts unchanged
 
 ### Requirement: Public autoswitch policy is declarative
 
@@ -86,29 +98,34 @@ If no account is below its lines, the system SHALL expose the upstream blocked s
 
 ### Requirement: Manual choice and restart preserve the active identity
 
-Manual switches SHALL change the global default identity, not launch an isolated `cswap run` session. While personal-machine autoswitch is on, a manual choice SHALL hold only until a higher tier is usable; to keep a lower-tier account, the user SHALL pause Auto-switch in the menu. Restarting the menu or Mac, or re-running setup, SHALL preserve the current active identity and persisted anti-flap state rather than forcing `personal`.
+Manual switches SHALL change the global default identity, not launch an isolated `cswap run` session. While autoswitch is on, a manual choice SHALL hold only until the engine prefers another account: a usable higher tier, or within a tier a usable account whose weekly window resets sooner. To keep the choice, the user SHALL pause Auto-switch in the menu. Restarting the menu or Mac, or re-running setup, SHALL preserve the current active identity and persisted anti-flap state rather than forcing the first-enrollment default. The exceptions are a run that completes an incomplete setup, which ends on the first-enrollment default, and an unmanaged login on a work machine, which setup replaces with `work`.
 
 #### Scenario: User switches globally to work
 
-- **WHEN** a user runs `cswap switch work` or the corresponding shell alias on a personal machine
+- **WHEN** a user runs `cswap switch work` or the corresponding shell alias
 - **THEN** Claude Code's global active credential changes to `work`
 - **AND** no isolated profile is created
 
 #### Scenario: Mac restarts while work is active
 
-- **WHEN** a personal Mac restarts with `work` active below its lines and `personal2` is not usable
+- **WHEN** a personal Mac restarts with `work` active below its lines, `personal2` not usable, and `work`'s weekly window resetting before `work2`'s
 - **THEN** the menu resumes with `work` active
 - **AND** recovery of `personal` alone does not force a switch
 
 #### Scenario: Manual lower-tier choice while autoswitch is on
 
-- **WHEN** the user switches to `work` while `personal2` is below its lines and Auto-switch is on
+- **WHEN** the user switches a personal Mac to `work` while `personal2` is below its lines and Auto-switch is on
 - **THEN** the engine switches back to `personal2` on a following tick
 
 #### Scenario: Paused autoswitch keeps a manual choice
 
-- **WHEN** the user pauses Auto-switch in the menu and switches to `work`
-- **THEN** `work` stays active until the user switches again or resumes Auto-switch
+- **WHEN** the user pauses Auto-switch in the menu and switches to another account
+- **THEN** that account stays active until the user switches again or resumes Auto-switch
+
+#### Scenario: Manual choice within the work tier
+
+- **WHEN** the user switches a work Mac to the work account whose weekly window resets later while the other is below its lines and Auto-switch is on
+- **THEN** the engine switches back to the account that resets sooner on a following tick
 
 ### Requirement: Credentials and runtime state remain outside Git
 
@@ -131,28 +148,6 @@ Claude account credentials SHALL be owned by claude-swap and Claude Code, prefer
 - **WHEN** a user creates a `cswap export`
 - **THEN** the documentation identifies it as sensitive plaintext
 - **AND** the repository never treats it as a bootstrap artifact
-
-### Requirement: Menubar activation uses the supported UI boundary
-
-Dotfiles SHALL leave `menubar_settings.json` application-owned. After a side-effect-free dry run, personal-machine setup SHALL instruct the user to enable **Settings → Auto-switch accounts** once; work-machine setup SHALL instruct the user to leave it disabled. Pause, notifications, and manual controls SHALL use the upstream menu rather than a second daemon or notification layer.
-
-#### Scenario: Personal activation follows dry-run
-
-- **WHEN** both personal-machine accounts have been enrolled
-- **THEN** setup runs or directs the user through `cswap auto --dry-run` before automatic changes are enabled
-- **AND** activation occurs through the menu toggle rather than an edit to `menubar_settings.json`
-
-#### Scenario: Work menu remains informational
-
-- **WHEN** setup completes on a work machine
-- **THEN** the menubar and login service are available for status and supported controls
-- **AND** **Auto-switch accounts** remains off
-
-#### Scenario: User pauses automatic switching
-
-- **WHEN** the user disables auto-switch from the personal machine's menu
-- **THEN** the menu-hosted engine stops making automatic account changes
-- **AND** no parallel dotfiles-managed engine continues switching
 
 ### Requirement: Known upstream limitations remain visible
 
@@ -181,11 +176,11 @@ The documented operating contract SHALL state that autoswitch is best effort and
 
 ### Requirement: Optional personal2 account
 
-A personal machine SHALL permit, but never require, a `personal2` account. Its presence, absence, lapsed login or held-out state SHALL NOT affect setup completeness or produce setup warnings. In unpaid months it SHALL be held out of rotation with the upstream disable control. A work machine SHALL treat `personal2` like any other non-`work` account.
+A personal machine SHALL permit, but never require, a `personal2` account. Its presence, absence, lapsed login or held-out state SHALL NOT affect setup completeness or produce setup warnings. In unpaid months it SHALL be held out of rotation with the upstream disable control. A work machine SHALL treat `personal2` like any other account outside the work accounts.
 
 #### Scenario: Optional account absent
 
-- **WHEN** a personal machine has `personal` and `work` enrolled and no `personal2`
+- **WHEN** a personal machine has `personal`, `work` and `work2` enrolled and no `personal2`
 - **THEN** `claude-swap-setup --check` reports the setup complete
 
 #### Scenario: Optional account lapsed
@@ -206,9 +201,45 @@ A personal machine SHALL permit, but never require, a `personal2` account. Its p
 - **THEN** it reports the machine as non-compliant and explains how to remove the account explicitly
 - **AND** it does not delete or silently disable the credential
 
-### Requirement: Trial priority rotation orders accounts by tier
+### Requirement: Per-account lines protect shared accounts
 
-On a personal machine, autoswitch SHALL rotate by priority tier: `personal2` 100, `work` 50, `personal` 10. It SHALL keep or move to the highest-tier account that is below all of its lines, returning to a higher tier as soon as that tier is usable again, subject to the 300-second cooldown. Accounts held out of rotation SHALL be skipped. On a work machine automatic switching SHALL remain disabled.
+Each account SHALL carry its own switch line per machine type, applied to both its 5-hour and 7-day windows. On a personal machine the lines SHALL be `personal2` 95, `work` 70, `work2` 70 and `personal` 80. On a work machine they SHALL be `work` 95 and `work2` 95. No account at or above any of its lines SHALL be chosen as an automatic target. Lines SHALL govern only departure and landing: when no account qualifies, the active account SHALL remain active until it is exhausted.
+
+#### Scenario: Work above its line is skipped
+
+- **WHEN** on a personal machine `personal2` is at its line, `work` is at 72 % and `work2` at 75 % on their 7-day windows, and `personal` is at 40 % on both windows
+- **THEN** the engine switches to `personal`, not to a work account
+
+#### Scenario: No account qualifies
+
+- **WHEN** every account in rotation is at or above one of its lines
+- **THEN** the engine stays on the active account and reports the upstream blocked state
+- **AND** the active account keeps serving Claude Code past its line until it is exhausted
+
+#### Scenario: Work machine keeps a safety margin
+
+- **WHEN** on a work machine the active work account reaches 95 % on its 5-hour or 7-day window and the other work account is below 95 % on both
+- **THEN** the engine switches globally to the other work account
+
+### Requirement: Rotation policy is a documented trial
+
+The tiers and lines of both machine types SHALL be marked as a trial policy, chosen from the two-machine simulation recorded in the design of change `add-work2-rotation-policies` and kept in that change's `simulation/` folder. Changes to them SHALL come through a later change informed by real usage, reviewed from the claude-swap log.
+
+#### Scenario: Reader finds the trial status
+
+- **WHEN** a maintainer reads this capability or the manual's claude-swap subsection
+- **THEN** they learn that the tiers and lines of both machine types are a trial
+- **AND** they can follow a reference to the simulation and the design that records its criteria
+
+#### Scenario: Retuning goes through a change
+
+- **WHEN** usage evidence calls for different tiers or lines
+- **THEN** a new OpenSpec change updates the repository values
+- **AND** a runtime-only edit is not treated as the new policy
+
+### Requirement: Personal machine rotation orders accounts by tier
+
+On a personal machine, autoswitch SHALL use `priority-consume-first` with tiers `personal2` 100, `work` 50, `work2` 50 and `personal` 10. It SHALL keep or move to the highest-tier account below all of its lines, returning to a higher tier as soon as one is usable, subject to the 300-second cooldown. Within a tier it SHALL prefer the account whose weekly window resets sooner. Accounts held out of rotation SHALL be skipped.
 
 #### Scenario: Higher tier becomes usable
 
@@ -217,51 +248,98 @@ On a personal machine, autoswitch SHALL rotate by priority tier: `personal2` 100
 
 #### Scenario: Active account reaches its line
 
-- **WHEN** `personal2` is active and reaches 95% on its 5-hour or 7-day window while `work` is below 60% on both
-- **THEN** the engine switches globally to `work`
+- **WHEN** `personal2` is active and reaches 95 % on its 5-hour or 7-day window while a work account is below 70 % on both
+- **THEN** the engine switches globally to that work account
+
+#### Scenario: Sooner reset first within the work tier
+
+- **WHEN** `personal2` is above its line and both work accounts are below 70 % on both windows
+- **THEN** the engine selects the work account whose weekly window resets sooner
 
 #### Scenario: Shared accounts are used in tier order
 
-- **WHEN** `personal2` and `work` are at or above their lines and `personal` is below 80% on both windows
+- **WHEN** `personal2`, `work` and `work2` are at or above their lines and `personal` is below 80 % on both windows
 - **THEN** the engine switches globally to `personal`
 
 #### Scenario: Optional account held out
 
 - **WHEN** `personal2` is disabled or not enrolled
-- **THEN** the rotation uses `work` and then `personal`
+- **THEN** the rotation uses the work accounts and then `personal`
 
-#### Scenario: Work machine has no rotation
+### Requirement: Work machine rotates between the work accounts
 
-- **WHEN** the menubar starts on a work machine
-- **THEN** automatic switching remains off and the active identity remains `work`
+On a work machine, autoswitch SHALL be on and SHALL use `priority-consume-first` with `work` and `work2` at the same tier. It SHALL keep or move to the work account below all of its lines whose weekly window resets sooner, subject to the 300-second cooldown, and SHALL never choose an account above a line.
 
-### Requirement: Per-account lines protect shared accounts
+#### Scenario: Sooner reset is consumed first
 
-On a personal machine each account SHALL carry its own switch line, applied to both its 5-hour and 7-day windows: `personal2` 95, `work` 60, `personal` 80. No account at or above any of its lines SHALL be chosen as an automatic target. Lines SHALL govern only departure and landing: when no account qualifies, the active account SHALL remain active until it is exhausted.
+- **WHEN** both work accounts are below 95 % on both windows and the inactive one's weekly window resets sooner
+- **THEN** the engine switches globally to that account once the cooldown allows it
 
-#### Scenario: Work above its line is skipped
+#### Scenario: Both work accounts above their lines
 
-- **WHEN** `personal2` is at its line, `work` is at 62% on its 7-day window and `personal` is at 40% on both windows
-- **THEN** the engine switches to `personal`, not to `work`
-
-#### Scenario: No account qualifies
-
-- **WHEN** every account in rotation is at or above one of its lines
+- **WHEN** both work accounts are at or above 95 % on one of their windows
 - **THEN** the engine stays on the active account and reports the upstream blocked state
-- **AND** the active account keeps serving Claude Code past its line until it is exhausted
 
-### Requirement: Rotation policy is a documented trial
+#### Scenario: Shared settings serve both machine types
 
-The tiers and lines SHALL be marked as a trial policy chosen from the simulation published at https://claude.ai/artifact/6TgAbxVLuaYbFj3Psick5k (shared by link) and recorded in the design of change `add-optional-claude-account`. Changes to them SHALL come through a later change informed by the user's feedback on real usage.
+- **WHEN** `chezmoi apply` renders the managed `settings.json` on a work machine
+- **THEN** it holds the same strategy and global values as on a personal machine
 
-#### Scenario: Reader finds the trial status
+### Requirement: Heavy work weeks hold the work accounts out on the personal machine
 
-- **WHEN** a maintainer reads this capability or the manual's claude-swap subsection
-- **THEN** they learn that the tiers and lines are a trial
-- **AND** they can follow the link to the simulation and the design that records its criteria
+The documented operating contract SHALL state that the policy keeps the work Mac wall-free up to 1.5 times its measured weekday demand while `personal2` is usable, and up to that demand in a month without it, not beyond. For a week above 1.5 times, the user SHALL hold `work` and `work2` out of the personal machine's rotation with the upstream disable control from the weekend before, and re-enable them afterwards. The setup SHALL NOT re-enable or warn about held-out work accounts.
 
-#### Scenario: Retuning goes through a change
+#### Scenario: Work accounts held out on the personal machine
 
-- **WHEN** user feedback calls for different tiers or lines
-- **THEN** a new OpenSpec change updates the repository values
-- **AND** a runtime-only edit is not treated as the new policy
+- **WHEN** the user runs `cswap disable work` and `cswap disable work2` on a personal machine
+- **THEN** that machine's autoswitch never selects either work account
+- **AND** an explicit `cswap switch work` still activates it
+
+#### Scenario: Setup keeps the hold-out
+
+- **WHEN** the work accounts are held out and `claude-swap-setup`, `--check` or `--apply-policy` runs on the personal machine
+- **THEN** the setup reports completeness as usual and both accounts stay held out
+
+#### Scenario: Month without personal2 accepts walls below 1.5 times
+
+- **WHEN** `personal2` is held out and the user expects a work week between 1 and 1.5 times the measured work-Mac demand
+- **THEN** the work accounts stay in the personal machine's rotation
+- **AND** the work Mac may wall for up to the simulated 97 min
+
+#### Scenario: Reader learns the limit
+
+- **WHEN** a maintainer reads the manual's claude-swap subsection
+- **THEN** it states the 1.5× limit, the 1× limit without `personal2` and the walls accepted between them, and the hold-out step for weeks above 1.5×
+
+### Requirement: Setup activates autoswitch through the upstream service
+
+Dotfiles SHALL leave `menubar_settings.json` application-owned. On both machine types, the setup run that completes a missing required account SHALL run a side-effect-free dry run and then install the service with `cswap menubar --install-service --auto-switch`. Later setup runs SHALL retry it until one succeeds. Other runs SHALL install or refresh the service without the flag. Pause, notifications and manual controls SHALL use the upstream menu, not a second daemon or notification layer.
+
+#### Scenario: Activation follows the dry run
+
+- **WHEN** a guided setup run enrolls the last missing required account on a personal or work machine
+- **THEN** it runs `cswap auto --once --dry-run` before installing the service with `--auto-switch`
+- **AND** it does not edit `menubar_settings.json`
+
+#### Scenario: Failed activation is retried
+
+- **WHEN** the run that captures the last missing required account fails before installing the service, a failed dry run included, and a later setup run starts on the now complete setup
+- **THEN** that later run runs the dry run and installs the service with `--auto-switch`
+- **AND** the run after it uses no flag
+
+#### Scenario: Repair run survives a failed dry run
+
+- **WHEN** `cswap auto --once --dry-run` fails during a repair, `--reauth` or `--enroll personal2` run on a complete setup
+- **THEN** the setup warns and still installs or refreshes the service without `--auto-switch`
+
+#### Scenario: Repair run keeps a pause
+
+- **WHEN** the user has paused Auto-switch in the menu and later runs `claude-swap-setup` or `--reauth` on a complete setup
+- **THEN** the service is installed or refreshed without `--auto-switch`
+- **AND** Auto-switch stays paused
+
+#### Scenario: User pauses automatic switching
+
+- **WHEN** the user disables auto-switch from the menu
+- **THEN** the menu-hosted engine stops making automatic account changes
+- **AND** no parallel dotfiles-managed engine continues switching

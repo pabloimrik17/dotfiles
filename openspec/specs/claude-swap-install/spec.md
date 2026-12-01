@@ -6,12 +6,12 @@ Install and lifecycle-manage a reproducible macOS `claude-swap` menubar deployme
 
 ### Requirement: macOS installs the exact claude-swap tool pin
 
-On macOS, the install workflow SHALL install `claude-swap[menubar]` at the exact repository-declared version using a uv-managed Python. The pin SHALL be `0.29.0`. Non-macOS hosts SHALL skip the tool and state that this dotfiles integration is macOS-only.
+On macOS, the install workflow SHALL install `claude-swap[menubar]` at the exact repository-declared version using a uv-managed Python. The pin SHALL be `1.2.0`. Non-macOS hosts SHALL skip the tool and state that this dotfiles integration is macOS-only.
 
 #### Scenario: Fresh macOS install
 
 - **WHEN** `cswap` is absent and the user accepts the applicable install group
-- **THEN** the installer installs `claude-swap[menubar]==0.29.0` with a uv-managed Python
+- **THEN** the installer installs `claude-swap[menubar]==1.2.0` with a uv-managed Python
 - **AND** `cswap --version` reports the exact pin
 
 #### Scenario: Exact menubar-capable version already installed
@@ -35,9 +35,9 @@ On macOS, the install workflow SHALL install `claude-swap[menubar]` at the exact
 
 #### Scenario: Upgrade from the previous pin
 
-- **WHEN** `chezmoi apply` runs on a Mac with `cswap 0.26.0` installed
-- **THEN** the installer replaces it with `0.29.0`
-- **AND** the existing accounts, aliases and credentials remain usable
+- **WHEN** `chezmoi apply` runs on a Mac with `cswap 0.29.0` installed
+- **THEN** the installer replaces it with `1.2.0`
+- **AND** the existing accounts, aliases, hold-outs, tiers, lines and credentials remain usable
 
 ### Requirement: Installation failures are visible and recoverable
 
@@ -57,7 +57,7 @@ The install workflow SHALL verify the executable, exact version, and menubar run
 
 ### Requirement: Account bootstrap is offered once and remains re-runnable
 
-The dotfiles SHALL install a dedicated guided claude-swap setup command. After a fresh or changed install, an interactive apply SHALL offer it when the required accounts are incomplete; a non-interactive apply SHALL print the command instead. The command SHALL stay safe to re-run, SHALL enroll or reauthenticate the optional `personal2` only on request, and SHALL restore the previously active account after any capture.
+The dotfiles SHALL install a dedicated guided claude-swap setup command. After a fresh or changed install, an interactive apply SHALL offer it when the required accounts are incomplete; a non-interactive apply SHALL print the command instead. The command SHALL stay safe to re-run, SHALL enroll `work2` or the optional `personal2` on request, and SHALL restore the previously active account after any capture, except in a run that completes an incomplete setup, which ends on the first-enrollment default.
 
 #### Scenario: Interactive apply finds incomplete setup
 
@@ -79,7 +79,7 @@ The dotfiles SHALL install a dedicated guided claude-swap setup command. After a
 
 - **WHEN** a stored credential later needs repair or reauthentication
 - **THEN** the same setup command can be invoked directly without reinstalling all dotfiles packages
-- **AND** `--reauth personal`, `--reauth work` and, on a personal machine, `--reauth personal2` recapture that alias in its existing slot
+- **AND** `--reauth work` and `--reauth work2` on both machine types, and `--reauth personal` and `--reauth personal2` on a personal machine, recapture that alias in its existing slot
 
 #### Scenario: Optional account enrollment
 
@@ -89,9 +89,9 @@ The dotfiles SHALL install a dedicated guided claude-swap setup command. After a
 
 #### Scenario: Capture restores the previous account
 
-- **WHEN** `work` is active and the user completes `--enroll personal2` or `--reauth personal2`
+- **WHEN** `work` is active and the user completes `--enroll personal2`, `--reauth personal2` or `--reauth work2`
 - **THEN** the setup switches back to `work` after the capture
-- **AND** it does not force `personal`
+- **AND** it does not force the first-enrollment default
 
 #### Scenario: Current login belongs to another account
 
@@ -108,6 +108,18 @@ The dotfiles SHALL install a dedicated guided claude-swap setup command. After a
 
 - **WHEN** `--reauth` recaptures an account that is held out of rotation or has a tier and line
 - **THEN** after the run the account is still held out and has its declared tier and line
+
+#### Scenario: work2 enrollment on request
+
+- **WHEN** the user runs `claude-swap-setup --enroll work2` on a personal or work machine
+- **THEN** the guide captures the current login as `work2` with the `/logout` warning
+- **AND** an already enrolled `work2` is left unchanged
+
+#### Scenario: Unaliased login adopted as work2
+
+- **WHEN** on a personal machine the current Claude login is an enrolled account without an alias and the setup captures `work2`
+- **THEN** that account receives the `work2` alias in its existing slot
+- **AND** no second record is created
 
 ### Requirement: Upstream owns the menubar LaunchAgent
 
@@ -151,15 +163,21 @@ The documented update path SHALL be a reviewed version-pin change followed by `c
 - **THEN** the repository pin changes first
 - **AND** applying that revision converges each Mac on the same version
 
-### Requirement: Setup applies the runtime rotation policy
+### Requirement: Setup applies each machine type's rotation policy
 
-On a personal machine, every guided setup run SHALL apply the repository-declared priority tiers and per-account lines to each enrolled account through upstream commands, idempotently. It SHALL skip a `personal2` that is not enrolled and SHALL NOT write `sequence.json` directly. A work machine SHALL receive no tiers or lines. A change to the declared values SHALL be applied by the next `chezmoi apply` without prompting.
+Every guided setup run and `--apply-policy` SHALL apply the repository-declared tiers and per-account lines of the machine type to each enrolled account through upstream commands, idempotently. It SHALL skip a declared account that is not enrolled and SHALL NOT write `sequence.json` directly. A change to the declared values SHALL be applied by the next `chezmoi apply` without prompting.
 
-#### Scenario: Policy applied on enrollment
+#### Scenario: Personal policy applied on enrollment
 
-- **WHEN** guided setup finishes on a personal machine with `personal`, `work` and `personal2` enrolled
-- **THEN** upstream reports tiers `personal2` 100, `work` 50, `personal` 10
-- **AND** lines `personal2` 95, `work` 60, `personal` 80
+- **WHEN** guided setup finishes on a personal machine with `personal`, `work`, `work2` and `personal2` enrolled
+- **THEN** upstream reports tiers `personal2` 100, `work` 50, `work2` 50, `personal` 10
+- **AND** lines `personal2` 95, `work` 70, `work2` 70, `personal` 80
+
+#### Scenario: Work policy applied on enrollment
+
+- **WHEN** guided setup finishes on a work machine with `work` and `work2` enrolled
+- **THEN** upstream reports the same tier for `work` and `work2`
+- **AND** lines `work` 95 and `work2` 95
 
 #### Scenario: Re-run converges drift
 
@@ -167,19 +185,14 @@ On a personal machine, every guided setup run SHALL apply the repository-declare
 - **THEN** the repository values are restored
 - **AND** no account is enrolled again
 
-#### Scenario: personal2 not enrolled
+#### Scenario: Declared account not enrolled
 
-- **WHEN** guided setup runs on a personal machine without `personal2`
-- **THEN** it applies tiers and lines to `personal` and `work` only
-- **AND** it does not fail because `personal2` is missing
-
-#### Scenario: Work machine receives no rotation policy
-
-- **WHEN** guided setup runs on a work machine
-- **THEN** it sets no tier or per-account line
+- **WHEN** guided setup runs on a personal machine without `personal2`, or on any machine before `work2` is enrolled
+- **THEN** it applies tiers and lines to the enrolled accounts only
+- **AND** it does not fail because an account is missing
 
 #### Scenario: Declared values change
 
-- **WHEN** the repository changes a tier or line and `chezmoi apply` runs, with or without a TTY
+- **WHEN** the repository changes a tier or line and `chezmoi apply` runs on either machine type, with or without a TTY
 - **THEN** the new values are applied to the enrolled accounts without a prompt
 - **AND** no account is enrolled, reauthenticated or switched

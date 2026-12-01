@@ -22,13 +22,13 @@ The script SHALL install NVM using the official curl installer from `https://raw
 
 ### Requirement: NVM is sourced before pre-scan for idempotency
 
-The script SHALL source `$NVM_DIR/nvm.sh` before the pre-scan that checks whether `node` and `corepack` are available. NVM-managed binaries are not in PATH until nvm.sh is sourced, so without this step the pre-scan would always report them as missing, causing redundant re-installation on every `chezmoi apply`.
+The script SHALL source `$NVM_DIR/nvm.sh` before the pre-scan that checks whether `node` is available. NVM-managed binaries are not in PATH until nvm.sh is sourced, so without this step the pre-scan would always report them as missing, causing redundant re-installation on every `chezmoi apply`.
 
 #### Scenario: NVM already installed, node present
 
 - **WHEN** NVM is installed and Node was previously installed via nvm
-- **THEN** the pre-scan detects `node` and `corepack` as present after sourcing nvm.sh
-- **AND** the group reports "3/3 installed" without prompting
+- **THEN** the pre-scan detects `node` as present after sourcing nvm.sh
+- **AND** the group reports "2/2 installed" without prompting
 
 ### Requirement: Node LTS is installed and set as default
 
@@ -45,44 +45,62 @@ After NVM is installed, the script SHALL source `$NVM_DIR/nvm.sh` to make `nvm` 
 - **THEN** Node installation is skipped with informational message showing the current version
 - **AND** `nvm alias default lts/*` is still executed if nvm is available (to ensure default is set)
 
-### Requirement: Corepack is enabled for pnpm and yarn
-
-After Node is installed, the script SHALL run `corepack enable` to make `pnpm` and `yarn` available globally without separate installation.
-
-#### Scenario: Corepack enabled after Node install
-
-- **WHEN** Node LTS has been installed or was already present
-- **THEN** `corepack enable` is executed
-
-#### Scenario: Corepack already enabled
-
-- **WHEN** `corepack enable` is run on a system where it was previously enabled
-- **THEN** the command succeeds idempotently (no error)
-
 ### Requirement: NVM/Node group has its own confirmation prompt
 
-The entire NVM + Node + corepack sequence SHALL be gated by a single `confirm()` prompt.
+The entire NVM + Node sequence SHALL be gated by a single `confirm()` prompt.
 
 #### Scenario: User confirms Node setup
 
 - **WHEN** the user confirms the NVM/Node group
-- **THEN** NVM, Node LTS, and corepack are all set up
+- **THEN** NVM and Node LTS are set up
 
 #### Scenario: User declines Node setup
 
 - **WHEN** the user declines the NVM/Node confirmation
-- **THEN** NVM, Node, and corepack are all skipped
+- **THEN** NVM and Node are skipped
 
 ### Requirement: NVM/Node group handles failure gracefully
 
-If the NVM curl installer fails, the script SHALL log an error and skip the Node and corepack steps (they depend on NVM). If Node installation fails, corepack SHALL still be attempted if Node was previously available.
+If the NVM curl installer fails, the script SHALL log an error and skip the Node step (it depends on NVM). If Node installation fails, the script SHALL log an error and continue; the corepack shim retirement still runs.
 
 #### Scenario: NVM install fails
 
 - **WHEN** the NVM curl installer returns a non-zero exit code
-- **THEN** an error is logged, and Node/corepack steps are skipped
+- **THEN** an error is logged, and the Node step is skipped
 
 #### Scenario: Node install fails but Node was already present
 
 - **WHEN** `nvm install --lts` fails but `command -v node` succeeds
-- **THEN** corepack enable is still attempted
+- **THEN** an error is logged and the corepack shim retirement still runs
+
+### Requirement: Corepack shims are retired once the standalone pnpm is installed
+
+On every run, whatever the NVM group did, the script SHALL remove the `pnpm`, `pnpx`, `yarn` and `yarnpkg` links that corepack created in each nvm Node version's `bin` directory, once the standalone pnpm (`~/Library/pnpm/bin/pnpm`) is installed. It SHALL remove only links that point into corepack, log each one it removes, and leave the `corepack` executable in place. An active Node version's shim would otherwise outrank the standalone pnpm on `PATH`.
+
+#### Scenario: Shims removed once the standalone pnpm is installed
+
+- **WHEN** `~/Library/pnpm/bin/pnpm` is executable
+- **AND** a Node version under `$NVM_DIR/versions/node` has `pnpm`, `pnpx`, `yarn` and `yarnpkg` links pointing into corepack
+- **THEN** those four links are removed and each removal is logged
+- **AND** that version's `corepack`, `node`, `npm` and `npx` are left in place
+
+#### Scenario: Shims kept while the standalone pnpm is missing
+
+- **WHEN** `~/Library/pnpm/bin/pnpm` does not exist (declined or failed)
+- **THEN** no corepack shim is removed
+
+#### Scenario: A pnpm not created by corepack is left alone
+
+- **WHEN** a Node version's `bin/pnpm` exists but does not point into corepack
+- **THEN** it is not removed
+
+#### Scenario: Retirement runs when the NVM group is skipped
+
+- **WHEN** the NVM group reports `2/2 installed` or the user declines it
+- **AND** the standalone pnpm is installed and a corepack shim exists
+- **THEN** the shim is still removed
+
+#### Scenario: Nothing to retire
+
+- **WHEN** no Node version has a corepack shim, or `$NVM_DIR/versions/node` does not exist
+- **THEN** the step removes nothing, logs nothing and does not fail

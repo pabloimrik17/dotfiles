@@ -27,12 +27,12 @@
 ## 4. Integration
 
 - [x] 4.1 Run `bun test`, the repo's lint/format checks and `openspec validate pnpm-without-corepack --strict`; all pass, and both renders pass `bash -n`.
-- [ ] 4.2 After merge, run `chezmoi update` on this Mac. Check the following, and record the output in the beads ticket:
+- [x] 4.2 After merge, run `chezmoi update` on this Mac. Check the following, and record the output in the beads ticket:
     - the run installs pnpm, retires v24.18.0's shims and reports NVM/Node `2/2`;
     - in a new shell, `command -v pnpm` resolves to `~/Library/pnpm/bin/pnpm`;
     - `pnpm --version` in kinkoi-project (Node 20.12.2) prints `9.0.6`, and in monolab prints `12.21.0`;
-    - after deleting the pnpm 11 leftover (`~/Library/pnpm/bin/openspec` and `~/Library/pnpm/global/v11`, openspec 1.13.0 only), `openspec --version` prints `2.0.0`.
-- [ ] 4.3 After merge, run `chezmoi update` on the work Mac (reachable through Rex). Check the following:
+    - after `pnpm rm -g @fission-ai/openspec` removes the pnpm 11 leftover (openspec 1.13.0: `~/Library/pnpm/bin/openspec` and its `global/v11` package; pnpm 12 also lives in `global/v11`, so the directory stays), `openspec --version` prints the `~/Library/pnpm` copy (2.2.0 on 2026-12-01).
+- [x] 4.3 After merge, run `chezmoi update` on the work Mac (reachable through Rex). Check the following:
     - the NVM group no longer errors, and the run retires the corepack shims of the Node 22 and 24 versions;
     - under Node 26, `npm uninstall -g pnpm` removes the npm-installed pnpm 12.21.0 (which the retirement step leaves alone by design); then `command -v pnpm` prints `~/Library/pnpm/bin/pnpm` and `pnpm --version` works;
     - no older global in `~/Library/pnpm/bin` shadows its copy in `~/Library/pnpm`.
