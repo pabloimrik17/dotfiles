@@ -50,7 +50,7 @@ New Group 6.7, after fallow and the Greptile CLI (Group 6.6); it needs npm:
 
 npm failure: `error` (counted), continue.
 
-Then Group 6.8, the Xcode check, which runs whether or not the user confirmed agent-device: `xcode-select -p`; a non-zero exit, or a path not matching `*/Xcode*.app/Contents/Developer`, prints a `warn` with the two `sudo` commands. `Xcode*.app` accepts `Xcode-beta.app` and versioned names such as `Xcode-27.0.app`.
+Then Group 6.8, the Xcode check, which runs whether or not the user confirmed agent-device: `xcode-select -p`; a non-zero exit, or a path not ending in `/Contents/Developer` inside an `.app` bundle whose own name matches `Xcode*.app`, prints a `warn` with the two `sudo` commands. The bundle name `Xcode*.app` accepts `Xcode-beta.app` and versioned names such as `Xcode-27.0.app`.
 
 Why a separate group: the warning matters for any iOS work, not only agent-device, and keeping it out of the confirm branches makes it testable on its own.
 
@@ -88,7 +88,7 @@ Appended, not prepended: SDK tools must not shadow Homebrew or nvm binaries. `$H
 Made without a human (AFK); each is reversible in review.
 
 1. The pin is `0.21.44`, the newest stable release at proposal time (published 2026-11-26, past the 3-day patch age). Implementation re-checks `npm view agent-device version` and keeps `0.21.44` unless a newer stable release is at least 3 days old.
-2. The Xcode warning accepts any `Xcode*.app` bundle, so Xcode-beta and versioned installs do not warn.
+2. The Xcode warning accepts any bundle named `Xcode*.app`, so Xcode-beta and versioned installs do not warn.
 3. A failing or empty `agent-device --version` is treated as drift, so the user is offered a reinstall instead of a silent skip.
 4. The Xcode check is its own group and runs even when the agent-device prompt is declined.
 5. The non-macOS manual block gets the npm and skill lines, matching how every other skill and global tool is listed there.

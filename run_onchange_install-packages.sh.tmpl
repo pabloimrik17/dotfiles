@@ -1774,10 +1774,12 @@ fi
 # ------------------------------------------------------------------
 # Group 6.8: Xcode selection (simctl needs a full Xcode, not the Command Line Tools)
 # ------------------------------------------------------------------
-# Xcode*.app also accepts Xcode-beta.app and versioned names such as Xcode-27.0.app.
+# The .app bundle's own name must start with Xcode (Xcode-beta.app, Xcode-27.0.app pass);
+# a bare */Xcode*.app glob would also match /opt/Xcode/Tools.app.
 xcode_developer_dir="$(xcode-select -p 2>/dev/null)" || xcode_developer_dir=""
-case "$xcode_developer_dir" in
-    */Xcode*.app/Contents/Developer) ;;
+xcode_bundle_name="$(basename "${xcode_developer_dir%/Contents/Developer}")"
+case "$xcode_developer_dir:$xcode_bundle_name" in
+    */Contents/Developer:Xcode*.app) ;;
     *)
         warn "No Xcode is selected (xcode-select -p: ${xcode_developer_dir:-failed}) — simctl and iOS Simulator automation need a full Xcode"
         warn "  Select it:  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
