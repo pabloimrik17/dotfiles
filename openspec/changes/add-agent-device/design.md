@@ -41,7 +41,7 @@ Alternative: widen the existing `:<pkg>@<ver>` regex. Rejected: it would start m
 
 ### 3. agent-device group after fallow, Xcode check after it
 
-New Group 6.6, after fallow (it needs npm):
+New Group 6.7, after fallow and the Greptile CLI (Group 6.6); it needs npm:
 
 1. No `node`/`npm`: `warn`, skip.
 2. No `agent-device` on PATH: `confirm` "Install agent-device <version> globally via npm?" then `npm install -g "$AGENT_DEVICE_SPEC"`.
@@ -50,7 +50,7 @@ New Group 6.6, after fallow (it needs npm):
 
 npm failure: `error` (counted), continue.
 
-Then Group 6.7, the Xcode check, which runs whether or not the user confirmed agent-device: `xcode-select -p`; a non-zero exit, or a path not matching `*/Xcode*.app/Contents/Developer`, prints a `warn` with the two `sudo` commands. `Xcode*.app` accepts `Xcode-beta.app` and versioned names such as `Xcode-27.0.app`.
+Then Group 6.8, the Xcode check, which runs whether or not the user confirmed agent-device: `xcode-select -p`; a non-zero exit, or a path not matching `*/Xcode*.app/Contents/Developer`, prints a `warn` with the two `sudo` commands. `Xcode*.app` accepts `Xcode-beta.app` and versioned names such as `Xcode-27.0.app`.
 
 Why a separate group: the warning matters for any iOS work, not only agent-device, and keeping it out of the confirm branches makes it testable on its own.
 
@@ -78,7 +78,7 @@ Appended, not prepended: SDK tools must not shadow Homebrew or nvm binaries. `$H
 
 ### 7. Tests
 
-- `tests/agent-device.test.ts` (new): renders the install script with `chezmoi execute-template` (same helper shape as `tests/install-script.test.ts`), slices Group 6.6 and 6.7, and runs them with stub `node`, `npm`, `agent-device` and `xcode-select` on PATH and a stub `confirm`. Covers: missing → install, match → skip, drift → reinstall, drift declined, node missing, npm failure counted, CLT path warns, Xcode and Xcode-beta silent, `xcode-select` failing warns, no `sudo` invoked. Static checks: `personal` and `work` renders identical, the skill row and its absence of the other three skills, the Linux lines, no `agent-device` in `update-extra`, no `AGENT_DEVICE_NO_UPDATE_NOTIFIER` and no `agent-device mcp` in the repository's managed files. The Renovate regex from `renovate.json` is applied in JS to the script and must yield exactly the pin, and the existing install-script regex must not match it.
+- `tests/agent-device.test.ts` (new): renders the install script with `chezmoi execute-template` (same helper shape as `tests/install-script.test.ts`), slices Groups 6.7 and 6.8 by their names, and runs them with stub `node`, `npm`, `agent-device` and `xcode-select` on PATH and a stub `confirm`. Covers: missing → install, match → skip, drift → reinstall, drift declined, node missing, npm failure counted, CLT path warns, Xcode and Xcode-beta silent, `xcode-select` failing warns, no `sudo` invoked. Static checks: `personal` and `work` renders identical, the skill row and its absence of the other three skills, the Linux lines, no `agent-device` in `update-extra`, no `AGENT_DEVICE_NO_UPDATE_NOTIFIER` and no `agent-device mcp` in the repository's managed files. The Renovate regex from `renovate.json` is applied in JS to the script and must yield exactly the pin, and the existing install-script regex must not match it.
 - The zshrc block: render `dot_zshrc.tmpl` for `darwin` and `linux`, extract the block and source it in `zsh -f` with a temp `HOME`; the JBR check is exercised by pointing the test at a path that does not exist (the real path is asserted literally).
 - `tests/install-script.test.ts`: core cask counts become 23 (`arm64`) and 22 (`amd64`).
 - `renovate-config-validator` runs through the `bunx --package renovate@<ver>` pin (lint-staged and CI), bumped to `44.239.1` (see Implementation deviations).
@@ -106,6 +106,7 @@ Decided during implementation (AFK); each is reversible in review.
 3. The README manual steps are an unnumbered paragraph after the Setup list, not a fifth step: `tests/claude-swap.test.ts` requires the Setup overview to keep four numbered steps.
 4. Task 1.1 kept the pin at `0.21.44`: on 2026-11-29 it is still npm's `latest`; newer versions are nightlies only.
 5. Task 5.2: `classify-tool-updates` classified agent-device as repo-pinned and proposed no `update-extra` edit.
+6. The agent-device and Xcode groups are 6.7 and 6.8, not 6.6 and 6.7: `main`'s Greptile CLI took 6.6 while this change was open (merge of `main` during verify). Tests slice on group names, not bare numbers.
 
 ## Risks / Trade-offs
 

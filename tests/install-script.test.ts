@@ -1,7 +1,20 @@
-import { afterEach, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import {
+    chmod,
+    copyFile,
+    lstat,
+    mkdir,
+    mkdtemp,
+    readdir,
+    readFile,
+    rm,
+    symlink,
+    writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+setDefaultTimeout(30_000);
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
@@ -131,9 +144,12 @@ test("an installed CLI cask is counted and not reinstalled", async () => {
     expect(result.log).not.toContain("install");
 });
 
-// Evaluates a rendered top-level array assignment in bash and returns its rows.
+// Evaluates a rendered top-level array assignment (one line or several) in bash
+// and returns its rows.
 function renderedArray(rendered: string, name: string): string[] {
-    const assignment = rendered.match(new RegExp(`^${name}=\\(\\n[\\s\\S]*?^\\)$`, "m"))?.[0];
+    const assignment = rendered.match(
+        new RegExp(`^${name}=\\((?:.*\\)|\\n[\\s\\S]*?^\\))$`, "m"),
+    )?.[0];
     expect(assignment, name).toBeDefined();
     const result = run(["/bin/bash", "-c", `${assignment}\nprintf '%s\\n' "\${${name}[@]}"`]);
     expect(result.exitCode, result.stderr).toBe(0);
@@ -203,4 +219,848 @@ test("the Claude Code plugin arrays and the non-macOS fallback carry obsidian-sk
     const fallback =
         'info "    - claude plugin marketplace add obsidianmd/obsidian-skills && claude plugin install obsidian@obsidian-skills"';
     expect(render("linux").split("\n")).toContain(fallback);
+});
+
+const groupSix = "# Group 6: NVM + Node LTS";
+const pnpmGroup = "# Group 6.25: pnpm";
+const shimRetirement = "# Group 6.3: corepack shim retirement";
+const fallowGroup = "# Group 6.5: fallow";
+
+function darwinSection(from: string, to: string): string {
+    const rendered = render("darwin");
+    const start = rendered.indexOf(from);
+    const end = rendered.indexOf(to, start);
+    expect(start, from).toBeGreaterThan(-1);
+    expect(end, to).toBeGreaterThan(start);
+    return rendered.slice(start, end);
+}
+
+function retirementSection(): string {
+    const pnpmHome = render("darwin").match(/^PNPM_HOME=.*$/m)?.[0];
+    expect(pnpmHome).toBeDefined();
+    return `${pnpmHome}\n${darwinSection(shimRetirement, fallowGroup)}`;
+}
+
+type Sandbox = {
+    root: string;
+    home: string;
+    bin: string;
+    tools: string;
+    nvmDir: string;
+    log: string;
+};
+
+// Not /usr/bin: a host Node there would answer `command -v node`.
+const systemTools = ["cat", "chmod", "mkdir", "mktemp", "readlink", "rm"];
+
+async function toolchainSandbox(): Promise<Sandbox> {
+    const root = await mkdtemp(path.join(tmpdir(), "install-script-toolchain-"));
+    temporaryDirectories.push(root);
+    const sandbox = {
+        root,
+        home: path.join(root, "home"),
+        bin: path.join(root, "bin"),
+        tools: path.join(root, "tools"),
+        nvmDir: path.join(root, "home", ".nvm"),
+        log: path.join(root, "calls.log"),
+    };
+    await Promise.all([sandbox.home, sandbox.bin, sandbox.tools].map((dir) => mkdir(dir)));
+    for (const tool of systemTools) {
+        const found = Bun.which(tool);
+        expect(found, `${tool} on PATH`).toBeTruthy();
+        await symlink(found!, path.join(sandbox.tools, tool));
+    }
+    return sandbox;
+}
+
+async function executable(file: string, body: string) {
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, `#!/bin/sh\n${body}\n`);
+    await chmod(file, 0o755);
+}
+
+const standalonePnpm = (sandbox: Sandbox) => path.join(sandbox.home, "Library/pnpm/bin/pnpm");
+
+async function stubNvm(sandbox: Sandbox) {
+    await mkdir(sandbox.nvmDir, { recursive: true });
+    await writeFile(
+        path.join(sandbox.nvmDir, "nvm.sh"),
+        `nvm() { printf 'nvm %s\\n' "$*" >> "$CALL_LOG"; [ "$1" != install ] || [ "$NVM_INSTALL_FAILS" != 1 ]; }\n`,
+    );
+}
+
+async function stubPnpmInstaller(sandbox: Sandbox) {
+    await executable(
+        path.join(sandbox.bin, "curl"),
+        `printf 'curl %s\\n' "$*" >> "$CALL_LOG"
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out="$2"; shift; done
+echo 'echo installer' > "$out"
+[ "$CURL_FAILS" != 1 ]`,
+    );
+    await executable(
+        path.join(sandbox.bin, "sh"),
+        `printf 'sh %s PNPM_VERSION=%s PNPM_HOME=%s PNPM_NO_MODIFY_PATH=%s\\n' "$*" "$PNPM_VERSION" "$PNPM_HOME" "$PNPM_NO_MODIFY_PATH" >> "$CALL_LOG"
+printf 'ran %s\\n' "$(cat "$1")" >> "$CALL_LOG"
+[ "$INSTALLER_FAILS" != 1 ] || exit 1
+[ "$INSTALLER_LINKS_NOTHING" != 1 ] || exit 0
+mkdir -p "$PNPM_HOME/bin"
+printf '#!/bin/sh\\necho %s\\n' "$PNPM_VERSION" > "$PNPM_HOME/bin/pnpm"
+chmod +x "$PNPM_HOME/bin/pnpm"`,
+    );
+}
+
+async function nodeVersion(sandbox: Sandbox, version: string, links: Record<string, string>) {
+    const bin = path.join(sandbox.nvmDir, "versions/node", version, "bin");
+    await executable(path.join(bin, "node"), `echo ${version}`);
+    await Promise.all(
+        Object.entries(links).map(([name, target]) => symlink(target, path.join(bin, name))),
+    );
+    return bin;
+}
+
+const corepackShims = {
+    pnpm: "../lib/node_modules/corepack/dist/pnpm.js",
+    pnpx: "../lib/node_modules/corepack/dist/pnpx.js",
+    yarn: "../lib/node_modules/corepack/dist/yarn.js",
+    yarnpkg: "../lib/node_modules/corepack/dist/yarnpkg.js",
+};
+
+const nodeV24Links = {
+    ...corepackShims,
+    corepack: "../lib/node_modules/corepack/dist/corepack.js",
+    npm: "../lib/node_modules/npm/bin/npm-cli.js",
+    npx: "../lib/node_modules/npm/bin/npx-cli.js",
+};
+
+const present = (file: string) =>
+    lstat(file).then(
+        () => true,
+        () => false,
+    );
+
+async function runSection(
+    sandbox: Sandbox,
+    section: string,
+    env: Record<string, string | null> = {},
+) {
+    const script = path.join(sandbox.root, "section.sh");
+    await writeFile(
+        script,
+        `ERRORS=0
+info() { printf 'INFO: %s\\n' "$*"; }
+warn() { printf 'WARN: %s\\n' "$*"; }
+error() { printf 'ERROR: %s\\n' "$*"; ERRORS=$((ERRORS + 1)); }
+confirm() { printf 'CONFIRM: %s\\n' "$1"; [ "$CONFIRM_REPLY" = y ]; }
+${section}
+printf 'ERROR_COUNT=%s\\n' "$ERRORS"
+`,
+    );
+    const variables: Record<string, string | null> = {
+        HOME: sandbox.home,
+        PATH: `${sandbox.bin}:${sandbox.tools}`,
+        NVM_DIR: sandbox.nvmDir,
+        // An inherited PNPM_HOME must not decide where pnpm goes.
+        PNPM_HOME: path.join(sandbox.root, "inherited-pnpm-home"),
+        PNPM_VERSION: "",
+        PNPM_NO_MODIFY_PATH: "",
+        CALL_LOG: sandbox.log,
+        CONFIRM_REPLY: "n",
+        ...env,
+    };
+    const unset = Object.keys(variables).filter((name) => variables[name] === null);
+    const result = run(
+        ["/usr/bin/env", ...unset.flatMap((name) => ["-u", name]), "/bin/bash", script],
+        Object.fromEntries(
+            Object.entries(variables).filter(
+                (entry): entry is [string, string] => entry[1] !== null,
+            ),
+        ),
+    );
+    expect(result.exitCode, result.stderr).toBe(0);
+    return {
+        output: result.stdout,
+        calls: await readFile(sandbox.log, "utf8").catch(() => ""),
+    };
+}
+
+test("the NVM group counts NVM and Node without corepack", async () => {
+    expect(darwinSection(groupSix, pnpmGroup).toLowerCase()).not.toContain("corepack");
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    await executable(path.join(sandbox.bin, "node"), "echo v26.13.1");
+    const result = await runSection(sandbox, darwinSection(groupSix, pnpmGroup));
+    expect(result.output).toContain("INFO: NVM/Node: 2/2 installed");
+    expect(result.output).not.toContain("CONFIRM:");
+    expect(result.calls).not.toContain("nvm install");
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("a failed NVM install logs an error and skips Node", async () => {
+    const sandbox = await toolchainSandbox();
+    await executable(path.join(sandbox.bin, "bash"), "exit 1");
+    const result = await runSection(sandbox, darwinSection(groupSix, pnpmGroup), {
+        CONFIRM_REPLY: "y",
+    });
+    expect(result.output).toContain("CONFIRM: Install NVM and Node LTS (2/2 pending)?");
+    expect(result.output).toContain("ERROR: Failed to install NVM — skipping Node");
+    expect(result.output).not.toContain("Installing Node LTS");
+    expect(result.output).toContain("ERROR_COUNT=1");
+});
+
+test("a failed Node install logs an error and shims are still retired", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    await executable(standalonePnpm(sandbox), "echo 12.23.0");
+    const bin = await nodeVersion(sandbox, "v24.18.0", nodeV24Links);
+    const result = await runSection(sandbox, darwinSection(groupSix, fallowGroup), {
+        CONFIRM_REPLY: "y",
+        NVM_INSTALL_FAILS: "1",
+    });
+    expect(result.calls).toContain("nvm install --lts");
+    expect(result.output).toContain("ERROR: Failed to install Node LTS");
+    expect(result.output).toContain(`INFO: Retired corepack shim ${path.join(bin, "pnpm")}`);
+    expect(await present(path.join(bin, "pnpm"))).toBe(false);
+    expect(result.output).toContain("ERROR_COUNT=1");
+});
+
+test.each([
+    ["reports 2/2", true],
+    ["is declined", false],
+])("shims are retired when the NVM group %s", async (_, nodeInstalled) => {
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    if (nodeInstalled) await executable(path.join(sandbox.bin, "node"), "echo v26.13.1");
+    await executable(standalonePnpm(sandbox), "echo 12.23.0");
+    const bin = await nodeVersion(sandbox, "v24.18.0", nodeV24Links);
+    const result = await runSection(sandbox, darwinSection(groupSix, fallowGroup));
+    expect(result.output).toContain(
+        nodeInstalled ? "INFO: NVM/Node: 2/2 installed" : "INFO: Skipping NVM/Node.",
+    );
+    for (const name of Object.keys(corepackShims)) {
+        expect(await present(path.join(bin, name)), name).toBe(false);
+    }
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+// macOS mktemp ignores TMPDIR, so the installer is found through curl's -o argument.
+function downloadedInstaller(calls: string): string {
+    const file = calls.match(/^curl -fsSL https:\/\/get\.pnpm\.io\/install\.sh -o (\S+)$/m)?.[1];
+    expect(file, calls).toBeDefined();
+    temporaryDirectories.push(file!);
+    return file!;
+}
+
+test.each([
+    ["a stale PNPM_HOME is inherited", {}],
+    ["no PNPM_HOME is inherited", { PNPM_HOME: null }],
+])(
+    "a clean pnpm install runs the downloaded installer pinned, without PATH edits, when %s",
+    async (_, env) => {
+        const sandbox = await toolchainSandbox();
+        await stubPnpmInstaller(sandbox);
+        const result = await runSection(sandbox, darwinSection(pnpmGroup, shimRetirement), {
+            CONFIRM_REPLY: "y",
+            ...env,
+        });
+        const installer = downloadedInstaller(result.calls);
+        const pnpmHome = path.join(sandbox.home, "Library/pnpm");
+        expect(result.calls).toContain(
+            `sh ${installer} PNPM_VERSION=12.23.0 PNPM_HOME=${pnpmHome} PNPM_NO_MODIFY_PATH=1\nran echo installer\n`,
+        );
+        expect(result.output).toContain(
+            "CONFIRM: Install pnpm 12.23.0 via its official standalone installer?",
+        );
+        expect(result.output).toContain("INFO: pnpm — ready (12.23.0)");
+        expect(result.output).toContain("ERROR_COUNT=0");
+        expect(await present(installer)).toBe(false);
+        expect(await readdir(sandbox.home)).toEqual(["Library"]);
+    },
+);
+
+test("a declined pnpm install downloads nothing", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubPnpmInstaller(sandbox);
+    const result = await runSection(sandbox, darwinSection(pnpmGroup, shimRetirement));
+    expect(result.output).toContain("INFO: Skipping pnpm.");
+    expect(result.calls).toBe("");
+});
+
+test("an installed standalone pnpm is reported with its version and not prompted", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubPnpmInstaller(sandbox);
+    await executable(standalonePnpm(sandbox), "echo 12.23.0");
+    const result = await runSection(sandbox, darwinSection(pnpmGroup, shimRetirement), {
+        CONFIRM_REPLY: "y",
+    });
+    expect(result.output).toContain("INFO: pnpm — already installed (12.23.0), skipping");
+    expect(result.output).not.toContain("CONFIRM:");
+    expect(result.calls).toBe("");
+});
+
+test("a corepack pnpm shim on PATH alone leaves pnpm pending", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubPnpmInstaller(sandbox);
+    await executable(path.join(sandbox.bin, "pnpm"), "echo 10.27.0");
+    const result = await runSection(sandbox, darwinSection(pnpmGroup, shimRetirement));
+    expect(result.output).toContain(
+        "CONFIRM: Install pnpm 12.23.0 via its official standalone installer?",
+    );
+    expect(result.output).not.toContain("already installed");
+});
+
+test.each([
+    [
+        "download fails",
+        { CURL_FAILS: "1" },
+        "ERROR: Failed to download https://get.pnpm.io/install.sh",
+    ],
+    ["installer fails", { INSTALLER_FAILS: "1" }, "ERROR: Failed to run the pnpm installer"],
+    [
+        "installer links nothing",
+        { INSTALLER_LINKS_NOTHING: "1" },
+        "ERROR: pnpm installer completed but",
+    ],
+])("when the pnpm %s, an error is logged and no temp file is left", async (_, env, message) => {
+    const sandbox = await toolchainSandbox();
+    await stubPnpmInstaller(sandbox);
+    const result = await runSection(sandbox, darwinSection(pnpmGroup, shimRetirement), {
+        CONFIRM_REPLY: "y",
+        ...env,
+    });
+    expect(result.output).toContain(message);
+    expect(result.output).toContain("ERROR_COUNT=1");
+    expect(await present(downloadedInstaller(result.calls))).toBe(false);
+});
+
+test("corepack shims are retired and logged; corepack, node, npm and npx stay", async () => {
+    const sandbox = await toolchainSandbox();
+    await executable(standalonePnpm(sandbox), "echo 12.23.0");
+    const v24 = await nodeVersion(sandbox, "v24.18.0", nodeV24Links);
+    const v26 = await nodeVersion(sandbox, "v26.13.1", {
+        npm: "../lib/node_modules/npm/bin/npm-cli.js",
+        npx: "../lib/node_modules/npm/bin/npx-cli.js",
+    });
+    const result = await runSection(sandbox, retirementSection());
+    for (const name of Object.keys(corepackShims)) {
+        expect(result.output).toContain(`INFO: Retired corepack shim ${path.join(v24, name)}\n`);
+        expect(await present(path.join(v24, name)), name).toBe(false);
+    }
+    for (const file of [
+        ...["corepack", "node", "npm", "npx"].map((name) => path.join(v24, name)),
+        ...["node", "npm", "npx"].map((name) => path.join(v26, name)),
+    ]) {
+        expect(await present(file), file).toBe(true);
+    }
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("a pnpm that corepack did not create is left alone", async () => {
+    const sandbox = await toolchainSandbox();
+    await executable(standalonePnpm(sandbox), "echo 12.23.0");
+    const linked = await nodeVersion(sandbox, "v24.18.0", {
+        pnpm: "../lib/node_modules/pnpm/bin/pnpm.cjs",
+    });
+    const plain = await nodeVersion(sandbox, "v20.12.2", {});
+    await executable(path.join(plain, "pnpm"), "echo 9.0.6");
+    const result = await runSection(sandbox, retirementSection());
+    expect(await present(path.join(linked, "pnpm"))).toBe(true);
+    expect(await present(path.join(plain, "pnpm"))).toBe(true);
+    expect(result.output).toBe("ERROR_COUNT=0\n");
+});
+
+test("without the standalone pnpm, no corepack shim is retired", async () => {
+    const sandbox = await toolchainSandbox();
+    const bin = await nodeVersion(sandbox, "v24.18.0", nodeV24Links);
+    const result = await runSection(sandbox, retirementSection());
+    for (const name of Object.keys(corepackShims)) {
+        expect(await present(path.join(bin, name)), name).toBe(true);
+    }
+    expect(result.output).toBe("ERROR_COUNT=0\n");
+});
+
+test("without nvm Node versions, the shim retirement prints nothing", async () => {
+    const sandbox = await toolchainSandbox();
+    await executable(standalonePnpm(sandbox), "echo 12.23.0");
+    const result = await runSection(sandbox, retirementSection());
+    expect(result.output).toBe("ERROR_COUNT=0\n");
+});
+
+test("the non-macOS instructions name pnpm's official installer", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "install-script-linux-"));
+    temporaryDirectories.push(root);
+    const redirect = "exec > /dev/tty 2>&1";
+    const rendered = render("linux");
+    expect(rendered).toContain(redirect);
+    const script = path.join(root, "install.sh");
+    // Without a TTY the redirect would end the script before it prints.
+    await writeFile(script, rendered.replace(redirect, ""));
+    const result = run(["/bin/bash", script]);
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.stdout).toContain(
+        "- pnpm: curl -fsSL https://get.pnpm.io/install.sh | PNPM_HOME=~/Library/pnpm PNPM_NO_MODIFY_PATH=1 sh -",
+    );
+});
+
+// Slices one group out of a rendered script, from its start marker up to the
+// next marker.
+function section(rendered: string, start: string, end: string): string {
+    const from = rendered.indexOf(start);
+    const to = rendered.indexOf(end, from);
+    expect(from, start).toBeGreaterThan(-1);
+    expect(to, end).toBeGreaterThan(from);
+    return rendered.slice(from, to);
+}
+
+// Logging and confirmation stand-ins for the helpers the script defines at its top.
+const shellHelpers = `ERRORS=0
+info() { printf 'INFO: %s\\n' "$*"; }
+warn() { printf 'WARN: %s\\n' "$*"; }
+error() { printf 'ERROR: %s\\n' "$*"; ERRORS=$((ERRORS + 1)); }
+confirm() { printf 'CONFIRM: %s\\n' "$1"; [ "$CONFIRMED" = 1 ]; }
+run_claude_step() { shift; "$@" || error "step failed: $*"; }
+`;
+
+async function scratch(prefix: string) {
+    const root = await mkdtemp(path.join(tmpdir(), prefix));
+    temporaryDirectories.push(root);
+    const bin = path.join(root, "bin");
+    await mkdir(bin);
+    return { root, bin };
+}
+
+async function writeExecutable(file: string, body: string) {
+    await writeFile(file, body);
+    await chmod(file, 0o755);
+}
+
+type Skill = {
+    name: string;
+    source: string;
+    renamedFrom: string | null;
+    agents: string[];
+    status?: string;
+};
+
+const npxStub = path.join(repositoryRoot, "tests", "fixtures", "skills-npx-stub.sh");
+const renameAdd =
+    "-y skills add coderabbitai/skills --skill code-review --rename coderabbit-review -g -y";
+const oldRemove = "-y skills remove code-review -g -y";
+const mattAdd = "-y skills add mattpocock/skills --skill code-review -g -y --agent opencode junie";
+const shadowWarning =
+    "/.claude/skills/code-review exists and shadows Claude Code's built-in /code-review";
+const heldBack =
+    "code-review — skipped: a code-review from another source is still installed; Matt Pocock's would replace it";
+const oldCodeRabbit: Skill = {
+    name: "code-review",
+    source: "coderabbitai/skills",
+    renamedFrom: null,
+    agents: ["Claude Code", "OpenCode", "Junie"],
+};
+const migratedCodeRabbit: Skill = {
+    ...oldCodeRabbit,
+    name: "coderabbit-review",
+    renamedFrom: "code-review",
+};
+const leftoverLink =
+    "/.claude/skills/code-review is still there; Matt Pocock's would revive it and shadow the built-in /code-review";
+
+// Runs the macOS Group 9 with skills.sh stubbed (tests/fixtures/skills-npx-stub.sh)
+// against a temporary HOME. `claudeLinks` seeds ~/.claude/skills links.
+async function runAgentSkills(options: {
+    skills: Skill[];
+    failAdds?: string[];
+    claudeLinks?: string[];
+    danglingClaudeLink?: boolean;
+    failListsFrom?: number;
+    confirmed?: boolean;
+}) {
+    const { root, bin } = await scratch("install-script-skills-");
+    const home = path.join(root, "home");
+    await mkdir(path.join(home, ".claude", "skills"), { recursive: true });
+    await mkdir(path.join(home, ".agents", "skills"), { recursive: true });
+    for (const name of options.claudeLinks ?? []) {
+        const folder = path.join(home, ".agents", "skills", name);
+        await mkdir(folder);
+        await symlink(folder, path.join(home, ".claude", "skills", name));
+    }
+    if (options.danglingClaudeLink) {
+        await symlink(
+            path.join(home, ".agents", "skills", "code-review"),
+            path.join(home, ".claude", "skills", "code-review"),
+        );
+    }
+    await copyFile(npxStub, path.join(bin, "npx"));
+    await chmod(path.join(bin, "npx"), 0o755);
+    const jq = Bun.which("jq");
+    expect(jq, "jq on PATH").toBeTruthy();
+    await symlink(jq!, path.join(bin, "jq"));
+    const state = path.join(root, "skills.json");
+    const log = path.join(root, "npx.log");
+    await writeFile(state, JSON.stringify(options.skills, null, 2));
+    const script = path.join(root, "agent-skills.sh");
+    await writeFile(
+        script,
+        shellHelpers +
+            section(render("darwin"), "# Group 9: Agent skills", "# Manual install instructions"),
+    );
+    const result = run(["/bin/bash", script], {
+        PATH: `${bin}:/usr/bin:/bin`,
+        HOME: home,
+        NPX_LOG: log,
+        SKILLS_STATE: state,
+        FAIL_ADDS: (options.failAdds ?? []).join(" "),
+        FAIL_LISTS_FROM: options.failListsFrom === undefined ? "" : String(options.failListsFrom),
+        CONFIRMED: options.confirmed === false ? "0" : "1",
+    });
+    expect(result.exitCode, result.stderr).toBe(0);
+    return {
+        output: result.stdout,
+        calls: (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean),
+        skills: JSON.parse(await readFile(state, "utf8")) as Skill[],
+        claudeLink: await lstat(path.join(home, ".claude", "skills", "code-review")).then(
+            () => true,
+            () => false,
+        ),
+    };
+}
+
+test("both renders install CodeRabbit's code-review only as coderabbit-review", () => {
+    expect(render("darwin")).toContain(
+        'install_skill "coderabbitai/skills" "code-review" "" "coderabbit-review"',
+    );
+    expect(render("linux").split("\n")).toContain(`info "    npx ${renameAdd}"`);
+    for (const os of ["darwin", "linux"]) {
+        const installs = render(os)
+            .split("\n")
+            .filter(
+                (line) =>
+                    /install_skill|skills add/.test(line) &&
+                    line.includes("coderabbitai/skills") &&
+                    line.includes("code-review"),
+            );
+        expect(installs.length, os).toBeGreaterThan(0);
+        for (const line of installs) expect(line).toContain("coderabbit-review");
+    }
+});
+
+test("an old CodeRabbit code-review is removed after the rename and Matt Pocock's follows in the same run", async () => {
+    const result = await runAgentSkills({ skills: [oldCodeRabbit], claudeLinks: ["code-review"] });
+    const order = [renameAdd, oldRemove, mattAdd].map((call) => result.calls.indexOf(call));
+    expect(
+        order.every((index) => index > -1),
+        result.calls.join("\n"),
+    ).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(result.skills.find((skill) => skill.name === "coderabbit-review")?.renamedFrom).toBe(
+        "code-review",
+    );
+    const codeReview = result.skills.find((skill) => skill.name === "code-review");
+    expect(codeReview?.source).toBe("mattpocock/skills");
+    expect(codeReview?.agents).not.toContain("Claude Code");
+    expect(result.claudeLink).toBe(false);
+    expect(result.output).not.toContain(shadowWarning);
+});
+
+test("a failed rename keeps the old copy and holds back Matt Pocock's code-review", async () => {
+    const result = await runAgentSkills({
+        skills: [oldCodeRabbit],
+        failAdds: ["coderabbit-review"],
+        claudeLinks: ["code-review"],
+    });
+    expect(result.calls).toContain(renameAdd);
+    expect(result.calls).not.toContain(oldRemove);
+    expect(result.calls).not.toContain(mattAdd);
+    expect(result.output).toContain(`WARN:   ${heldBack}`);
+    expect(result.skills).toContainEqual(oldCodeRabbit);
+    expect(result.claudeLink).toBe(true);
+    expect(result.output).toContain(shadowWarning);
+});
+
+test("a coderabbit-review whose files are missing is reinstalled before the old copy goes", async () => {
+    const missing: Skill = { ...migratedCodeRabbit, status: "missing" };
+    const result = await runAgentSkills({ skills: [oldCodeRabbit, missing] });
+    const order = [renameAdd, oldRemove].map((call) => result.calls.indexOf(call));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order[1]).toBeGreaterThan(order[0]!);
+});
+
+test("a coderabbit-review that stays missing keeps the old copy", async () => {
+    const missing: Skill = { ...migratedCodeRabbit, status: "missing" };
+    const result = await runAgentSkills({
+        skills: [oldCodeRabbit, missing],
+        failAdds: ["coderabbit-review"],
+    });
+    expect(result.calls).toContain(renameAdd);
+    expect(result.calls).not.toContain(oldRemove);
+    expect(result.skills).toContainEqual(oldCodeRabbit);
+});
+
+test("a coderabbit-review from another source keeps the old copy", async () => {
+    const foreign: Skill = { ...migratedCodeRabbit, source: "someone/skills", renamedFrom: null };
+    const result = await runAgentSkills({ skills: [oldCodeRabbit, foreign] });
+    expect(result.calls).not.toContain(renameAdd);
+    expect(result.calls).not.toContain(oldRemove);
+    expect(result.skills).toContainEqual(oldCodeRabbit);
+});
+
+test("a leftover dangling Claude Code link holds back Matt Pocock's code-review", async () => {
+    const result = await runAgentSkills({ skills: [], danglingClaudeLink: true });
+    expect(result.calls).not.toContain(mattAdd);
+    expect(result.output).toContain(leftoverLink);
+    expect(result.claudeLink).toBe(true);
+    expect(result.output).toContain(shadowWarning);
+});
+
+test("a failed re-read of the skills list keeps the earlier list", async () => {
+    const autofix: Skill = { ...migratedCodeRabbit, name: "autofix" };
+    const result = await runAgentSkills({
+        skills: [migratedCodeRabbit, autofix],
+        failListsFrom: 2,
+    });
+    expect(result.output).toContain(
+        "WARN: Could not re-read the installed global skills — keeping the earlier list",
+    );
+    expect(result.calls.some((call) => call.includes("--skill autofix"))).toBe(false);
+});
+
+test("a code-review from another source is never removed", async () => {
+    const foreign: Skill = { ...oldCodeRabbit, source: "someone/skills" };
+    const result = await runAgentSkills({ skills: [foreign] });
+    expect(result.calls).not.toContain(oldRemove);
+    expect(result.calls).not.toContain(mattAdd);
+    expect(result.output).toContain(heldBack);
+    expect(result.skills).toContainEqual(foreign);
+});
+
+test("a renamed CodeRabbit skill holding code-review is never removed", async () => {
+    const renamed: Skill = { ...oldCodeRabbit, renamedFrom: "autofix" };
+    const result = await runAgentSkills({ skills: [renamed] });
+    expect(result.calls).not.toContain(oldRemove);
+    expect(result.skills).toContainEqual(renamed);
+});
+
+test("a fresh machine removes nothing and installs both review skills", async () => {
+    const result = await runAgentSkills({ skills: [] });
+    expect(result.calls).toContain(renameAdd);
+    expect(result.calls).toContain(mattAdd);
+    expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
+    expect(result.claudeLink).toBe(false);
+});
+
+test("a machine already migrated changes nothing for the review skills", async () => {
+    const result = await runAgentSkills({
+        skills: [
+            {
+                name: "coderabbit-review",
+                source: "coderabbitai/skills",
+                renamedFrom: "code-review",
+                agents: ["Claude Code", "OpenCode", "Junie"],
+            },
+            {
+                name: "code-review",
+                source: "mattpocock/skills",
+                renamedFrom: null,
+                agents: ["OpenCode", "Junie"],
+            },
+        ],
+    });
+    expect(result.calls).not.toContain(renameAdd);
+    expect(result.calls).not.toContain(mattAdd);
+    expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
+    expect(result.output).toContain("INFO:   coderabbit-review — already installed, skipping");
+    expect(result.output).toContain("INFO:   code-review — already installed, skipping");
+});
+
+test.each([true, false])(
+    "the agent-skills group warns about ~/.claude/skills/code-review when present (%p)",
+    async (present) => {
+        const result = await runAgentSkills({
+            skills: [],
+            claudeLinks: present ? ["code-review"] : [],
+            confirmed: false,
+        });
+        expect(result.output).toContain("INFO: Skipping agent skills.");
+        expect(result.output.includes(shadowWarning)).toBe(present);
+    },
+);
+
+test("the non-macOS Matt Pocock command selects 24 skills, code-review included, for OpenCode and Junie only", () => {
+    const line = render("linux")
+        .split("\n")
+        .find((entry) => entry.includes("skills add mattpocock/skills"));
+    expect(line).toBeDefined();
+    const skills = [...line!.matchAll(/--skill (\S+)/g)].map((match) => match[1]);
+    expect(skills).toHaveLength(24);
+    expect(skills).toContain("code-review");
+    expect(line).toEndWith('-g -y --agent opencode junie"');
+});
+
+const officialCodeReview = "code-review@claude-plugins-official";
+
+test("the official code-review plugin is listed as removed and no longer installed", () => {
+    const rendered = render("darwin");
+    expect(renderedArray(rendered, "CC_PLUGINS")).not.toContain(officialCodeReview);
+    expect(renderedArray(rendered, "CC_PLUGINS_REMOVED")).toEqual([officialCodeReview]);
+});
+
+// Runs the macOS Group 8 with `claude` stubbed: every marketplace and managed
+// plugin installed, plus `extraPlugins`.
+async function runPluginGroup(options: { extraPlugins: string[]; confirmed: boolean }) {
+    const rendered = render("darwin");
+    const { root, bin } = await scratch("install-script-plugins-");
+    const state = path.join(root, "plugins.txt");
+    const marketplaces = path.join(root, "marketplaces.txt");
+    const log = path.join(root, "claude.log");
+    const installed = [...renderedArray(rendered, "CC_PLUGINS"), ...options.extraPlugins];
+    await writeFile(state, `${installed.join("\n")}\n`);
+    await writeFile(marketplaces, `${renderedArray(rendered, "CC_MARKETPLACES").join("\n")}\n`);
+    await writeExecutable(
+        path.join(bin, "claude"),
+        `#!/bin/bash
+printf '%s\\n' "$*" >> "$CLAUDE_LOG"
+case "$1 $2" in
+    "plugin marketplace") cat "$MARKETPLACES" ;;
+    "plugin list") sed 's/.*/"&"/' "$PLUGIN_STATE" ;;
+    "plugin install") echo "$3" >> "$PLUGIN_STATE" ;;
+    "plugin uninstall") grep -vxF "$3" "$PLUGIN_STATE" > "$PLUGIN_STATE.next"; mv "$PLUGIN_STATE.next" "$PLUGIN_STATE" ;;
+esac
+`,
+    );
+    const script = path.join(root, "plugins.sh");
+    await writeFile(
+        script,
+        shellHelpers +
+            section(rendered, "# Group 8: Claude Code plugin dependencies", "# Group 8.5:"),
+    );
+    const result = run(["/bin/bash", script], {
+        PATH: `${bin}:/usr/bin:/bin`,
+        CLAUDE_LOG: log,
+        PLUGIN_STATE: state,
+        MARKETPLACES: marketplaces,
+        CONFIRMED: options.confirmed ? "1" : "0",
+    });
+    expect(result.exitCode, result.stderr).toBe(0);
+    return {
+        output: result.stdout,
+        log: await readFile(log, "utf8"),
+        plugins: (await readFile(state, "utf8")).split("\n").filter(Boolean),
+        total: installed.length - options.extraPlugins.length,
+    };
+}
+
+test("an installed official code-review plugin is uninstalled once the group is confirmed", async () => {
+    const result = await runPluginGroup({ extraPlugins: [officialCodeReview], confirmed: true });
+    expect(result.output).toContain("0 marketplaces + 0 plugins pending, 1 to retire)?");
+    expect(result.log).toContain(`plugin uninstall ${officialCodeReview}`);
+    expect(result.plugins).not.toContain(officialCodeReview);
+});
+
+test("a declined plugin group keeps the official code-review plugin", async () => {
+    const result = await runPluginGroup({ extraPlugins: [officialCodeReview], confirmed: false });
+    expect(result.output).toContain("INFO: Skipping Claude Code plugin dependencies.");
+    expect(result.log).not.toContain("uninstall");
+    expect(result.plugins).toContain(officialCodeReview);
+});
+
+test("with no removed plugin installed the plugin group asks nothing", async () => {
+    const result = await runPluginGroup({ extraPlugins: [], confirmed: true });
+    expect(result.output).toContain(`INFO: CC plugins: ${result.total}/${result.total} installed`);
+    expect(result.output).not.toContain("CONFIRM:");
+});
+
+// Runs the macOS Greptile group with node, npm and greptile stubbed as asked.
+async function runGreptileGroup(options: {
+    greptile?: boolean;
+    node?: number;
+    npmExit?: number;
+    confirmed?: boolean;
+}) {
+    const { root, bin } = await scratch("install-script-greptile-");
+    const log = path.join(root, "npm.log");
+    if (options.greptile)
+        await writeExecutable(path.join(bin, "greptile"), "#!/bin/sh\necho 3.8.0\n");
+    if (options.node !== undefined) {
+        await writeExecutable(
+            path.join(bin, "node"),
+            `#!/bin/sh\ncase "$1" in -p) echo ${options.node} ;; --version) echo v${options.node}.0.0 ;; esac\n`,
+        );
+        await writeExecutable(
+            path.join(bin, "npm"),
+            `#!/bin/sh\nprintf '%s\\n' "$*" >> "$NPM_LOG"\nexit ${options.npmExit ?? 0}\n`,
+        );
+    }
+    const script = path.join(root, "greptile.sh");
+    await writeFile(
+        script,
+        `${shellHelpers}${section(render("darwin"), "# Group 6.6: Greptile CLI", "# Group 6.7: agent-device")}
+printf 'ERROR_COUNT=%s\\n' "$ERRORS"
+`,
+    );
+    const head = Bun.which("head");
+    expect(head, "head on PATH").toBeTruthy();
+    await symlink(head!, path.join(bin, "head"));
+    // Only the stubs: a host node or npm would run a real global install.
+    const result = run(["/bin/bash", script], {
+        PATH: bin,
+        NPM_LOG: log,
+        CONFIRMED: options.confirmed === false ? "0" : "1",
+    });
+    expect(result.exitCode, result.stderr).toBe(0);
+    return { output: result.stdout, npm: await readFile(log, "utf8").catch(() => "") };
+}
+
+test("the Greptile group installs through npm on Node 22 or newer", async () => {
+    const result = await runGreptileGroup({ node: 22 });
+    expect(result.output).toContain("CONFIRM: Install the Greptile CLI globally via npm?");
+    expect(result.npm).toBe("install -g greptile\n");
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("the Greptile group skips an installed CLI", async () => {
+    const result = await runGreptileGroup({ greptile: true, node: 24 });
+    expect(result.output).toContain("INFO: greptile — already installed (3.8.0), skipping");
+    expect(result.npm).toBe("");
+});
+
+test.each([
+    [undefined, "WARN: node/npm is not available — skipping Greptile CLI install"],
+    [20, "WARN: Greptile CLI needs Node 22 or newer (found v20.0.0) — skipping install"],
+] as const)("the Greptile group skips with Node %p", async (node, message) => {
+    const result = await runGreptileGroup({ node });
+    expect(result.output).toContain(message);
+    expect(result.output).not.toContain("CONFIRM:");
+    expect(result.npm).toBe("");
+});
+
+test("a failed Greptile install is counted and the script continues", async () => {
+    const result = await runGreptileGroup({ node: 24, npmExit: 1 });
+    expect(result.output).toContain("ERROR: Failed to install greptile");
+    expect(result.output).toContain("ERROR_COUNT=1");
+});
+
+test("a declined Greptile group installs nothing", async () => {
+    const result = await runGreptileGroup({ node: 22, confirmed: false });
+    expect(result.output).toContain("INFO: Skipping Greptile CLI.");
+    expect(result.npm).toBe("");
+});
+
+test("Greptile's login and install lines are printed, and nothing pins or brews it", async () => {
+    const darwin = render("darwin");
+    expect(darwin.split("\n")).toContain(
+        `info "  - Greptile CLI: sign in with 'greptile login', or set GREPTILE_API_KEY for non-interactive use; it updates itself with 'greptile update'"`,
+    );
+    expect(render("linux").split("\n")).toContain(
+        `info "    - Greptile CLI: npm install -g greptile  (needs Node 22 or newer; updates itself with 'greptile update')"`,
+    );
+    for (const name of ["BREW_TAPS", "BREW_PACKAGES", "BREW_VERSIONS"]) {
+        const rows = renderedArray(darwin, name);
+        expect(rows.length, name).toBeGreaterThan(0);
+        expect(
+            rows.some((row) => /greptile/i.test(row)),
+            name,
+        ).toBe(false);
+    }
+    for (const file of ["renovate.json", "dot_zshrc.tmpl"]) {
+        expect(await readFile(path.join(repositoryRoot, file), "utf8")).not.toMatch(/greptile/i);
+    }
 });

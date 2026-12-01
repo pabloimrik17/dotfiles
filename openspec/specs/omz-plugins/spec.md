@@ -120,7 +120,8 @@ All manual configuration not superseded by plugins SHALL remain unchanged.
 #### Scenario: PATH and environment exports unchanged
 
 - **WHEN** `dot_zshrc.tmpl` is processed
-- **THEN** `PNPM_HOME`, `BUN_INSTALL`, and their PATH additions SHALL remain unchanged
+- **THEN** `PNPM_HOME`, `BUN_INSTALL`, and their PATH additions SHALL remain in place and SHALL NOT be superseded by a plugin
+- **AND** pnpm's PATH additions SHALL follow the `pnpm-install` capability
 
 ### Requirement: nvm lazy loading pre-seeds PATH with default node binary directory
 

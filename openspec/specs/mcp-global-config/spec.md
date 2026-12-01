@@ -3,6 +3,7 @@
 ## Purpose
 
 Global MCP server configuration managed by chezmoi — defines which MCP servers are available in every Claude Code session across all machines.
+
 ## Requirements
 
 ### Requirement: Global MCP servers are registered via Claude CLI in install script
@@ -349,9 +350,9 @@ The install script SHALL register Interactive Brokers' official MCP server throu
 The name SHALL be exactly `ibkr`. It is a contract with two consumers:
 
 - The read identifiers required by the `stonks` plugin in the `daily-agentic-task-force` marketplace are `mcp__ibkr__get_account_positions` and `mcp__ibkr__get_account_orders`.
-- The deny rules in `claude-user-preferences` target `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction`.
+- The deny rules in `claude-user-preferences` target the three IBKR order-changing tools.
 
-Under any other name the plugin cannot find its tools, and the deny rules match nothing, which would leave instruction creation and deletion callable. A change that renames the server SHALL move both deny rules in the same change.
+Under any other name the plugin cannot find its tools, and the deny rules match nothing, which would leave the order tools callable. A change that renames the server SHALL move every IBKR deny rule in the same change.
 
 #### Scenario: Claude Code has IBKR
 
@@ -367,16 +368,16 @@ Under any other name the plugin cannot find its tools, and the deny rules match 
 #### Scenario: Tool identifiers follow the server name
 
 - **WHEN** the server is connected in a Claude Code session
-- **THEN** its tools SHALL be exposed as `mcp__ibkr__<tool>`, including `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction`
+- **THEN** its tools SHALL be exposed as `mcp__ibkr__<tool>`, including `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order` and `mcp__ibkr__cancel_order`
 
 #### Scenario: Renaming the server carries both deny rules
 
 - **WHEN** a change replaces the `ibkr` name in `MCP_HTTP_SERVERS`
-- **THEN** the same change SHALL replace both `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction` in `permissions.deny` with their identifiers under the new name
+- **THEN** the same change SHALL replace all three IBKR rules in `permissions.deny`, listed in `claude-user-preferences`, with their identifiers under the new name
 
 ### Requirement: IBKR MCP is not registered in other coding agents
 
-The `ibkr` server SHALL be available to Claude Code only. It SHALL NOT be added to `CODEX_HTTP_MCP_SERVERS`, to the `mcp` object of `dot_config/opencode/opencode.jsonc`, or to `~/.junie/mcp/mcp.json`. The guard that stops order drafting is a Claude Code permission rule, and the other three agents would reach the same account without it. The server's only consumer, the `stonks` plugin, is a Claude Code plugin.
+The `ibkr` server SHALL be available to Claude Code only. It SHALL NOT be added to `CODEX_HTTP_MCP_SERVERS`, to the `mcp` object of `dot_config/opencode/opencode.jsonc`, or to `~/.junie/mcp/mcp.json`. The guard that stops order placement is a Claude Code permission rule, and the other three agents would reach the same account without it. The server's only consumer, the `stonks` plugin, is a Claude Code plugin.
 
 #### Scenario: Other agents have no IBKR entry
 
@@ -386,7 +387,7 @@ The `ibkr` server SHALL be available to Claude Code only. It SHALL NOT be added 
 #### Scenario: Parity gap is recorded
 
 - **WHEN** `.agents/skills/sync-agent-config/parity.md` is read
-- **THEN** it SHALL contain an `IBKR MCP` row whose Codex, OpenCode and Junie cells are `none`, with a note giving the missing order-drafting deny as the reason
+- **THEN** it SHALL contain an `IBKR MCP` row whose Codex, OpenCode and Junie cells are `none`, with a note giving the missing order-placement deny as the reason
 
 ### Requirement: IBKR MCP authenticates through OAuth on first use with no stored credential
 
@@ -403,13 +404,13 @@ The "Manual Installation Required" section of the install script SHALL include a
 - `/mcp` as the place to authenticate `ibkr`;
 - the login, agreement and account-choice steps;
 - revocation under Client Portal → Settings → Manage Third-Party Consents;
-- the fact that order instruction creation and deletion are denied in the managed Claude Code settings.
+- the fact that IBKR's submit, modify and cancel order tools are denied.
 
 #### Scenario: Manual instructions cover IBKR authentication
 
 - **WHEN** the install script reaches the manual instructions section on macOS
 - **THEN** it SHALL print a line stating that the IBKR MCP requires OAuth authentication through `/mcp`
-- **AND** the line SHALL name IBKR's login and AI agreements, the single-account choice, the Manage Third-Party Consents revocation path, and both denied order instruction tools
+- **AND** the line SHALL name IBKR's login and AI agreements, the single-account choice, the Manage Third-Party Consents revocation path, and all three denied IBKR tools
 
 #### Scenario: IBKR tools are unavailable until authenticated
 

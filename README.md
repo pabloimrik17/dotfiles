@@ -48,6 +48,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **CLI Tools**  | [mole](https://github.com/tw93/mole)                                            | Deep clean and optimize your Mac — caches, logs, app remnants, `node_modules` (macOS only)                 |
 | **CLI Tools**  | [glow](https://github.com/charmbracelet/glow)                                   | Terminal Markdown viewer — TUI browse + CLI render                                                         |
 | **CLI Tools**  | [mdfried](https://github.com/benjajaja/mdfried)                                 | Markdown viewer with inline images, mermaid diagrams, and Big Headers (graphics terminal)                  |
+| **CLI Tools**  | [pnpm](https://pnpm.io/)                                                        | Standalone install, independent of the active Node; `packageManager` still picks each project's pnpm       |
 | **CLI Tools**  | [fallow](https://fallow.tools/)                                                 | Codebase intelligence for TS/JS — dead code, duplication, complexity (CLI + MCP + skill)                   |
 | **CLI Tools**  | [agent-device](https://github.com/callstack/agent-device)                       | Lets agents drive the iOS Simulator and Android emulator; pinned by Renovate, skill only (no MCP)          |
 | **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                      |
@@ -70,6 +71,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **AI Tooling** | [Agent of Empires](https://github.com/njbrake/agent-of-empires)                 | tmux-native TUI for managing parallel AI agent sessions (`aoe`)                                            |
 | **AI Tooling** | [Plannotator](https://plannotator.ai/)                                          | Local plan/code reviews and an async Inbox for agent questions and files                                   |
 | **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
+| **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
 | **Mobile**     | [Android Studio](https://developer.android.com/studio)                          | Android IDE, SDK and emulator; the zshrc sets `ANDROID_HOME`, SDK `PATH` and `JAVA_HOME` (macOS)           |
 | **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
 | **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
@@ -89,27 +91,27 @@ Claude Code, OpenCode, and Codex support Linear through its official read-write 
 
 The [interactive manual](docs/manual.html) contains the complete acceptance flow for the three supported clients—list Linear projects, find `dotfiles`, create a uniquely titled disposable issue, record its identifier, and close or cancel only that issue—plus the safe Junie revalidation procedure.
 
-| Server                                                               | Transport | Description                                                  | Auth / Setup                                                            |
-| -------------------------------------------------------------------- | --------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| eslint                                                               | stdio     | Lint files on demand                                         | —                                                                       |
-| context7                                                             | stdio     | Fetch up-to-date library docs                                | —                                                                       |
-| knip                                                                 | stdio     | Detect unused code/exports                                   | —                                                                       |
-| memory                                                               | stdio     | Persistent knowledge graph across sessions                   | —                                                                       |
-| playwright                                                           | stdio     | Browser automation and testing                               | —                                                                       |
-| chrome-devtools                                                      | stdio     | Inspect/control browser sessions                             | —                                                                       |
-| expect                                                               | stdio     | Visual testing and accessibility audits                      | —                                                                       |
-| fallow                                                               | stdio     | Codebase intelligence: dead code, dupes                      | Runs the global `fallow-mcp` binary (npm)                               |
-| gh_grep                                                              | http      | Search across GitHub repos                                   | —                                                                       |
-| [deepwiki](https://docs.devin.ai/work-with-devin/deepwiki-mcp)       | http      | Explore repository architecture and internal flows           | Already-indexed public GitHub repositories only                         |
-| atlassian                                                            | http      | Jira & Confluence integration                                | OAuth on first use                                                      |
-| figma                                                                | http      | Figma design context (Dev Mode)                              | OAuth on first use                                                      |
-| linear                                                               | http      | Linear issues & projects                                     | Per-client native OAuth; see the client matrix above                    |
-| notion                                                               | http      | Notion pages & databases                                     | OAuth on first use                                                      |
-| storybook                                                            | http      | Local Storybook component context                            | Needs `@storybook/addon-mcp` in each project + `storybook dev` on :6006 |
-| jetbrains                                                            | http      | JetBrains IDE context & actions on :64542                    | Needs Settings → Tools → MCP Server enabled in the IDE + IDE running    |
-| [ibkr](https://www.ibkrguides.com/releasenotes/connector-v1.1.5.htm) | http      | Positions and orders for `stonks`; instruction writes denied | Claude Code only; OAuth on first use through `/mcp`                     |
-| posthog                                                              | http      | Product analytics, feature flags, errors                     | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
-| sentry                                                               | http      | Issues, traces, and Seer root-cause runs                     | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
+| Server                                                               | Transport | Description                                               | Auth / Setup                                                            |
+| -------------------------------------------------------------------- | --------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| eslint                                                               | stdio     | Lint files on demand                                      | —                                                                       |
+| context7                                                             | stdio     | Fetch up-to-date library docs                             | —                                                                       |
+| knip                                                                 | stdio     | Detect unused code/exports                                | —                                                                       |
+| memory                                                               | stdio     | Persistent knowledge graph across sessions                | —                                                                       |
+| playwright                                                           | stdio     | Browser automation and testing                            | —                                                                       |
+| chrome-devtools                                                      | stdio     | Inspect/control browser sessions                          | —                                                                       |
+| expect                                                               | stdio     | Visual testing and accessibility audits                   | —                                                                       |
+| fallow                                                               | stdio     | Codebase intelligence: dead code, dupes                   | Runs the global `fallow-mcp` binary (npm)                               |
+| gh_grep                                                              | http      | Search across GitHub repos                                | —                                                                       |
+| [deepwiki](https://docs.devin.ai/work-with-devin/deepwiki-mcp)       | http      | Explore repository architecture and internal flows        | Already-indexed public GitHub repositories only                         |
+| atlassian                                                            | http      | Jira & Confluence integration                             | OAuth on first use                                                      |
+| figma                                                                | http      | Figma design context (Dev Mode)                           | OAuth on first use                                                      |
+| linear                                                               | http      | Linear issues & projects                                  | Per-client native OAuth; see the client matrix above                    |
+| notion                                                               | http      | Notion pages & databases                                  | OAuth on first use                                                      |
+| storybook                                                            | http      | Local Storybook component context                         | Needs `@storybook/addon-mcp` in each project + `storybook dev` on :6006 |
+| jetbrains                                                            | http      | JetBrains IDE context & actions on :64542                 | Needs Settings → Tools → MCP Server enabled in the IDE + IDE running    |
+| [ibkr](https://www.ibkrguides.com/releasenotes/connector-v1.1.5.htm) | http      | Positions and orders for `stonks`; order placement denied | Claude Code only; OAuth on first use through `/mcp`                     |
+| posthog                                                              | http      | Product analytics, feature flags, errors                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
+| sentry                                                               | http      | Issues, traces, and Seer root-cause runs                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
 
 DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and Junie. Use Context7 for published API/configuration documentation, DeepWiki for architecture discovery on an already-indexed public repository, and `gh_grep` or direct source for exact paths and revision-sensitive evidence. The public entry cannot access private repositories or select a branch, tag, or commit; if a public repository is missing, visit `https://deepwiki.com/<owner>/<repo>` to request indexing.
 
@@ -272,6 +274,7 @@ update-extra          # the rest: gh extensions, omz plugins, skills, plannotato
 
 Brew packages are upgraded **per package**, not in bulk: a changelog can carry a behaviour change, a removed flag, or a new key that lands in a chezmoi-managed file — see the `classify-tool-updates` skill. The install script freezes every declared formula, CLI cask and font cask at a pinned version and warns when a host differs from its `BREW_VERSIONS` row. If brew refuses because a pinned dependency is outdated (`aoe` needs `tmux`), upgrade that dependency first with `brew-upgrade-pinned`. A version that is wrong for this repo can also be held with a reason and exit condition; an installed held package is pinned, a missing one is not installed, and `brew-upgrade-pinned` refuses any hold the install script has recorded. The freeze and holds are declared in `run_onchange_install-packages.sh.tmpl`, so they apply on both machines when its rendered content changes.
 
-Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit) use their own update paths.
-Repo-pinned tools such as claude-swap update through a reviewed pin change followed by
-`chezmoi apply`, never through `update-extra`.
+Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI, pnpm) use their own update paths.
+Run `pnpm self-update` outside any project: inside one it only bumps that project's
+`packageManager` pin. Repo-pinned tools such as claude-swap update through a reviewed pin change
+followed by `chezmoi apply`, never through `update-extra`.

@@ -92,7 +92,7 @@ describe("IBKR MCP registration", () => {
             );
     });
 
-    test("manual instructions cover authentication, revocation and the drafting deny", () => {
+    test("manual instructions cover authentication, revocation and the order denies", () => {
         const line = render(installer)
             .split("\n")
             .find((line) => line.includes("- IBKR MCP"));
@@ -106,13 +106,17 @@ describe("IBKR MCP registration", () => {
             "AI agreements",
             "one account",
             "Client Portal → Settings → Manage Third-Party Consents",
-            "create_order_instruction",
-            "delete_order_instruction",
+            "submit_order",
+            "modify_order",
+            "cancel_order",
             "get_account_positions",
             "get_account_orders",
             "denied",
         ])
             expect(line).toContain(text);
+        const denied = line!.match(/\(([^()]*)\) are denied/)?.[1].split(", ");
+        expect(denied).toEqual(["submit_order", "modify_order", "cancel_order"]);
+        expect(line).not.toMatch(/answer_order_question[^.]*denied/);
         expect(line).not.toMatch(
             /\b[UF]\d{6,}\b|--header|--client-id|--client-secret|--callback-port/,
         );
@@ -130,7 +134,7 @@ describe("IBKR MCP registration", () => {
             .slice(1, -1)
             .map((cell) => cell.trim());
         expect(cells.slice(2, 5)).toEqual(["none", "none", "none"]);
-        expect(cells[5]).toContain("order-drafting deny");
+        expect(cells[5]).toContain("order-placement deny");
         expect(cells[5]).toContain("only consumer");
         expect(cells[5]).toContain("`stonks`");
     });
@@ -185,13 +189,13 @@ describe("IBKR MCP registration", () => {
     );
 });
 
-describe("IBKR order instruction denies", () => {
+describe("IBKR order tool denies", () => {
     test.each([
         ["darwin", "amd64", "personal"],
         ["darwin", "arm64", "work"],
         ["linux", "amd64", "personal"],
     ])(
-        "%s %s %s denies instruction writes and preserves reads and bash denies",
+        "%s %s %s denies order tools and preserves reads and bash denies",
         async (os, arch, machineType) => {
             const permissions = managedPermissions(render(settings, os, arch, machineType));
             const http = await installerArray("MCP_HTTP_SERVERS");
@@ -200,7 +204,7 @@ describe("IBKR order instruction denies", () => {
             );
             expect(server).toBeDefined();
             const prefix = `mcp__${server!.split(":")[0]}__`;
-            const rules = ["create_order_instruction", "delete_order_instruction"].map(
+            const rules = ["submit_order", "modify_order", "cancel_order"].map(
                 (tool) => `${prefix}${tool}`,
             );
             expect(permissions.deny.filter((entry) => entry.startsWith("mcp__ibkr__"))).toEqual(
@@ -209,7 +213,17 @@ describe("IBKR order instruction denies", () => {
             for (const tool of [
                 "get_account_positions",
                 "get_account_orders",
+                "answer_order_question",
+                "create_order_instruction",
+                "delete_order_instruction",
                 "get_order_instructions",
+                "get_order_status",
+                "get_order_rules",
+                "get_flow_type",
+                "preview_order",
+                "create_saved_screener",
+                "update_saved_screener",
+                "delete_saved_screener",
             ])
                 expect(permissions.deny).not.toContain(`${prefix}${tool}`);
             for (const list of [permissions.allow, permissions.ask])
@@ -233,11 +247,19 @@ describe("IBKR order instruction denies", () => {
 
     test.each([
         [[]],
-        [["mcp__ibkr__create_order_instruction"]],
-        [["mcp__ibkr__delete_order_instruction"]],
+        [["mcp__ibkr__modify_order", "mcp__ibkr__cancel_order"]],
+        [["mcp__ibkr__create_order_instruction", "mcp__ibkr__delete_order_instruction"]],
+        [
+            [
+                "mcp__ibkr__submit_order",
+                "mcp__ibkr__modify_order",
+                "mcp__ibkr__cancel_order",
+                "mcp__ibkr__answer_order_question",
+            ],
+        ],
         [["mcp__ibkr__get_order_instructions"]],
     ])(
-        "the settings merge restores both denies and replaces the obsolete rule (%j)",
+        "the settings merge restores the three order denies and drops obsolete rules (%j)",
         async (deny) => {
             const root = await mkdtemp(path.join(tmpdir(), "ibkr-settings-"));
             temporaryDirectories.push(root);
@@ -252,8 +274,9 @@ describe("IBKR order instruction denies", () => {
             expect(
                 merged.permissions.deny.filter((entry: string) => entry.startsWith("mcp__ibkr__")),
             ).toEqual([
-                "mcp__ibkr__create_order_instruction",
-                "mcp__ibkr__delete_order_instruction",
+                "mcp__ibkr__submit_order",
+                "mcp__ibkr__modify_order",
+                "mcp__ibkr__cancel_order",
             ]);
             expect(merged.fictionalUnmanagedSetting).toBe(true);
             const second = run(["/bin/sh", script], result.stdout);

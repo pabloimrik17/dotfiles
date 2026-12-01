@@ -3,6 +3,7 @@
 ## Purpose
 
 Claude Code user preference flags managed by chezmoi -- behavioral settings that customize the Claude Code experience.
+
 ## Requirements
 
 ### Requirement: Extended thinking is always enabled
@@ -501,55 +502,6 @@ On a supported interactive Claude Code session with these user settings loaded, 
 - **AND** no higher-precedence renderer override or upstream fallback applies
 - **THEN** `/tui` SHALL report the fullscreen renderer
 
-### Requirement: IBKR order instruction creation and deletion are denied
-
-The managed `permissions.deny` array in `dot_claude/modify_settings.json.tmpl` SHALL include the exact rules `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction`. They block creation and deletion of order instructions. IBKR requires manual approval in its own app before an instruction becomes an order; these denies prevent Claude Code from creating or deleting those instructions at all.
-
-The managed settings SHALL NOT deny any other `mcp__ibkr__` tool, including the read-only `mcp__ibkr__get_order_instructions`. Applying the settings SHALL remove the obsolete deny for that read tool. Reading positions (`mcp__ibkr__get_account_positions`) and active orders (`mcp__ibkr__get_account_orders`) stays unblocked. Alert, watchlist and feedback writes are outside these instruction guards. The managed settings SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: command-specific read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list in the managed settings SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
-
-Both rules SHALL be present on every machine, with no chezmoi template conditional, matching the unconditional registration of the `ibkr` server. They SHALL be added alongside the rules required by "Deny rules block dangerous bash commands", which stay unchanged.
-
-#### Scenario: Order drafting is denied
-
-- **WHEN** a Claude Code session attempts to call `mcp__ibkr__create_order_instruction`
-- **THEN** the deny rule SHALL match and the tool call SHALL be denied without prompting the user
-- **AND** in auto mode the call SHALL NOT reach the safety classifier, because a matching deny rule resolves it first
-- **AND** no order instruction SHALL be drafted in the IBKR account
-
-#### Scenario: Order instruction deletion is denied
-
-- **WHEN** a Claude Code session attempts to call `mcp__ibkr__delete_order_instruction`
-- **THEN** the exact deny rule SHALL deny the call without prompting the user
-- **AND** no order instruction SHALL be deleted in the IBKR account
-
-#### Scenario: Position and order reads are not denied
-
-- **WHEN** a Claude Code session calls `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders` or `mcp__ibkr__get_order_instructions`
-- **THEN** no deny rule SHALL match the call
-
-#### Scenario: The IBKR rules are exact
-
-- **WHEN** the managed `permissions` object is inspected
-- **THEN** its only `mcp__ibkr__` denies SHALL be `mcp__ibkr__create_order_instruction` and `mcp__ibkr__delete_order_instruction`
-- **AND** no permission list SHALL contain an `mcp__ibkr__*` wildcard
-
-#### Scenario: Bash deny rules are preserved
-
-- **WHEN** the managed `permissions.deny` array is inspected
-- **THEN** it SHALL still contain every rule required by "Deny rules block dangerous bash commands"
-
-#### Scenario: A hand-removed rule is restored on apply
-
-- **WHEN** either instruction-write rule is deleted by hand from `~/.claude/settings.json` and `chezmoi apply` runs
-- **THEN** the managed `permissions.deny` array SHALL be written back with both exact rules in it
-
-#### Scenario: The obsolete read-tool deny is removed on apply
-
-- **WHEN** `~/.claude/settings.json` denies `mcp__ibkr__get_order_instructions` and `chezmoi apply` runs
-- **THEN** the obsolete deny SHALL be replaced by both exact instruction-write denies
-- **AND** unrelated unmanaged settings SHALL be preserved
-- **AND** a second apply SHALL leave the settings unchanged
-
 ### Requirement: Claude Code loads CLAUDE.md and AGENTS.md together
 
 The managed key set SHALL include `pluginConfigs."cc-plugin-agents-md@builtin".options.instructionFiles` set to `"claude-md-and-agents-md"` in `dot_claude/modify_settings.json.tmpl`. Claude Code honours this key only in user settings, a `--settings` file or managed settings, so it MUST live in the user-scope source. The `cc-plugin-agents-md@builtin` ID is read only from Claude Code v2.1.285; earlier builds used `agents-md@builtin` and ignore an entry under the new ID. The merge SHALL descend through `pluginConfigs`, the plugin entry and `options`, so other plugin entries and other options survive.
@@ -573,3 +525,95 @@ The managed key set SHALL include `pluginConfigs."cc-plugin-agents-md@builtin".o
 
 - **WHEN** the merged output is processed again
 - **THEN** the second output SHALL be byte-identical to the first
+
+### Requirement: Code Mode is enabled on personal machines only
+
+The managed `env` object in `dot_claude/modify_settings.json.tmpl` SHALL contain `"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"` when chezmoi's `machineType` is `personal`, and SHALL NOT contain it for any other value, including an unset one. On those other machines the merge SHALL remove the key from the live file (see `claude-settings-merge`). The key SHALL live in user settings, because Claude Code ignores it in project settings.
+
+#### Scenario: Personal machine gets Code Mode
+
+- **WHEN** the template renders with `machineType = "personal"` and the merge runs on an empty live file
+- **THEN** `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` is `"1"`
+- **AND** `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is still `"1"`
+
+#### Scenario: Work machine renders no Code Mode key
+
+- **WHEN** the template renders with `machineType = "work"` and the merge runs on an empty live file
+- **THEN** `env` has no `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE` key
+- **AND** `env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is `"1"`
+
+#### Scenario: Hand-added key on a work machine is removed
+
+- **WHEN** the live file on a `work` machine holds `env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE`
+- **AND** `chezmoi apply` runs
+- **THEN** the key is absent from the result, and every other `env` key survives
+
+#### Scenario: Other env keys survive on a personal machine
+
+- **WHEN** the live file on a `personal` machine holds an unmanaged `env` key
+- **AND** `chezmoi apply` runs
+- **THEN** that key keeps its value next to the two managed keys
+
+#### Scenario: Both renders are valid and stable
+
+- **WHEN** the merge output for either machine type is fed back as the live file
+- **THEN** the second merge produces the same bytes
+
+### Requirement: IBKR order tools are denied
+
+The managed `permissions.deny` array in `dot_claude/modify_settings.json.tmpl` SHALL include the exact rules `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order` and `mcp__ibkr__cancel_order`, in that order. They are the IBKR tools that change an order the moment they run. They SHALL be present on every machine, with no chezmoi template conditional, alongside the rules required by "Deny rules block dangerous bash commands", which stay unchanged.
+
+#### Scenario: Order submission is denied
+
+- **WHEN** a Claude Code session attempts to call `mcp__ibkr__submit_order`
+- **THEN** the deny rule SHALL match and the tool call SHALL be denied without prompting the user
+- **AND** in auto mode the call SHALL NOT reach the safety classifier, because a matching deny rule resolves it first
+- **AND** no order SHALL be placed in the IBKR account
+
+#### Scenario: Order changes and cancellations are denied
+
+- **WHEN** a Claude Code session attempts to call `mcp__ibkr__modify_order` or `mcp__ibkr__cancel_order`
+- **THEN** the exact deny rule for that tool SHALL deny the call without prompting the user
+- **AND** no order SHALL be changed or cancelled in the IBKR account
+
+#### Scenario: Bash deny rules are preserved
+
+- **WHEN** the managed `permissions.deny` array is inspected
+- **THEN** it SHALL still contain every rule required by "Deny rules block dangerous bash commands"
+
+#### Scenario: A hand-removed rule is restored on apply
+
+- **WHEN** any of the three IBKR rules, such as `mcp__ibkr__submit_order`, is deleted by hand from `~/.claude/settings.json` and `chezmoi apply` runs
+- **THEN** the managed `permissions.deny` array SHALL be written back with all three exact rules in it
+
+### Requirement: No other IBKR permission rule is managed
+
+The managed settings SHALL NOT deny any other `mcp__ibkr__` tool: tools that only read, draft an instruction the person approves in IBKR, or answer a question a denied tool raised, stay undenied. They SHALL NOT add an IBKR rule to `permissions.allow` or `permissions.ask`: read pre-approvals belong to the `stonks` plugin's own `allowed-tools`. No permission list SHALL contain an `mcp__ibkr__*` wildcard. In `deny` it would block the reads; in `allow` or `ask` it would also cover future tools.
+
+#### Scenario: Position and order reads are not denied
+
+- **WHEN** a Claude Code session calls `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__get_order_instructions`, `mcp__ibkr__get_order_status`, `mcp__ibkr__get_order_rules`, `mcp__ibkr__get_flow_type` or `mcp__ibkr__preview_order`
+- **THEN** no deny rule SHALL match the call
+
+#### Scenario: Instruction drafting and question answers are not denied
+
+- **WHEN** a Claude Code session calls `mcp__ibkr__create_order_instruction`, `mcp__ibkr__delete_order_instruction` or `mcp__ibkr__answer_order_question`
+- **THEN** no deny rule SHALL match the call
+
+#### Scenario: Saved-screener writes are not denied
+
+- **WHEN** a Claude Code session calls `mcp__ibkr__create_saved_screener`, `mcp__ibkr__update_saved_screener` or `mcp__ibkr__delete_saved_screener`
+- **THEN** no deny rule SHALL match the call
+
+#### Scenario: The IBKR rules are exact
+
+- **WHEN** the managed `permissions` object is inspected
+- **THEN** its only `mcp__ibkr__` denies SHALL be the three rules of "IBKR order tools are denied", in that order
+- **AND** no permission list SHALL contain an `mcp__ibkr__*` wildcard
+
+#### Scenario: Obsolete IBKR denies are removed on apply
+
+- **WHEN** `~/.claude/settings.json` denies `mcp__ibkr__create_order_instruction`, `mcp__ibkr__delete_order_instruction` or `mcp__ibkr__get_order_instructions` and `chezmoi apply` runs
+- **THEN** the managed `permissions.deny` array SHALL hold the three exact IBKR order denies and none of the obsolete ones
+- **AND** unrelated unmanaged settings SHALL be preserved
+- **AND** a second apply SHALL leave the settings unchanged

@@ -98,7 +98,7 @@ interface StepOptions {
     xcodePath?: string | null;
 }
 
-// Runs Groups 6.6 and 6.7 of the darwin render with the real info/warn/error
+// Runs the agent-device and Xcode groups of the darwin render with the real info/warn/error
 // helpers, a stub confirm, and stub binaries ahead of /usr/bin:/bin on PATH.
 async function runAgentDeviceGroups(options: StepOptions = {}) {
     const {
@@ -111,7 +111,7 @@ async function runAgentDeviceGroups(options: StepOptions = {}) {
     } = options;
     const rendered = render("darwin");
     const helpers = between(rendered, "info() {", "run_claude_step() {");
-    const groups = between(rendered, "# Group 6.6:", "# Group 7:");
+    const groups = between(rendered, "# Group 6.7: agent-device", "# Group 7: Plannotator");
     const root = await makeRoot("agent-device-groups-");
     const bin = path.join(root, "bin");
     await mkdir(bin);
@@ -256,7 +256,11 @@ describe("agent-device install step", () => {
 
     test("personal and work renders hold the same step", () => {
         const slice = (machineType: string) =>
-            between(render("darwin", "arm64", machineType), "# Group 6.6:", "# Group 7:");
+            between(
+                render("darwin", "arm64", machineType),
+                "# Group 6.7: agent-device",
+                "# Group 7: Plannotator",
+            );
         expect(slice("work")).toBe(slice("personal"));
         expect(specLine(render("darwin", "arm64", "work"))).toEqual(
             specLine(render("darwin", "arm64", "personal")),
@@ -268,7 +272,9 @@ describe("agent-device install step", () => {
             expect(specLine(render(os))).toHaveLength(1);
         }
         const rendered = render("darwin");
-        expect(rendered.indexOf("AGENT_DEVICE_SPEC=")).toBeLessThan(rendered.indexOf("Group 6.6:"));
+        expect(rendered.indexOf("AGENT_DEVICE_SPEC=")).toBeLessThan(
+            rendered.indexOf("# Group 6.7: agent-device"),
+        );
         expect(rendered.indexOf("AGENT_DEVICE_SPEC=")).toBeLessThan(
             rendered.indexOf("# macOS — install via Homebrew"),
         );
@@ -276,10 +282,10 @@ describe("agent-device install step", () => {
 
     test("the group sits after fallow and before Plannotator", () => {
         const rendered = render("darwin");
-        const fallow = rendered.indexOf("# Group 6.5:");
-        const device = rendered.indexOf("# Group 6.6:");
-        const xcode = rendered.indexOf("# Group 6.7:");
-        const plannotator = rendered.indexOf("# Group 7:");
+        const fallow = rendered.indexOf("# Group 6.5: fallow");
+        const device = rendered.indexOf("# Group 6.7: agent-device");
+        const xcode = rendered.indexOf("# Group 6.8: Xcode");
+        const plannotator = rendered.indexOf("# Group 7: Plannotator");
         expect(fallow).toBeGreaterThan(-1);
         expect(device).toBeGreaterThan(fallow);
         expect(xcode).toBeGreaterThan(device);
