@@ -16,5 +16,5 @@
 
 ## Workflow follow-up
 
-- On the personal machine after apply, in a new session, `/config` "Auto-compact window" (or `/autocompact`) shows 500K for the session model, and not "auto" (human check; was task 3.2, see design.md, Deviations).
+- On the personal machine after apply, in a new session, `/autocompact` shows 500K for the session model, and not "auto" (human check; was task 3.2, see design.md, Deviations).
 - On the work machine after merge: `chezmoi apply`, then the same check (human check).

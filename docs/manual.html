@@ -3278,7 +3278,7 @@
                         <tbody>
                             <tr>
                                 <td>
-                                    <code>/autocompact</code> (and the <code>/config</code> row)
+                                    <code>/autocompact</code>
                                 </td>
                                 <td>
                                     Saves a per-model override in
@@ -3291,7 +3291,16 @@
                                 <td>
                                     Delete the
                                     <code>modelSettings.&lt;model&gt;.autoCompactWindow</code>
-                                    entry, or run <code>/autocompact 500k</code>
+                                    entry. <code>/autocompact 500k</code> saves a new 500K override,
+                                    which does not follow a later change to the pin
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Invalid value</td>
+                                <td>
+                                    Claude Code ignores a top-level value that is not an integer of
+                                    at least 100000 (<code>"400k"</code>, <code>99999</code>)
+                                    without a warning, and uses Anthropic's served value
                                 </td>
                             </tr>
                             <tr>

@@ -22,7 +22,7 @@ The managed key set SHALL include a top-level `autoCompactWindow` in `dot_claude
 
 ### Requirement: Per-model overrides survive apply
 
-The merge SHALL NOT manage `modelSettings`. A per-model `autoCompactWindow` that `/autocompact` or the `/config` row saved, and every other per-model key, SHALL keep its live value after `chezmoi apply`.
+The merge SHALL NOT manage `modelSettings`. A per-model `autoCompactWindow` that `/autocompact` saved, and every other per-model key, SHALL keep its live value after `chezmoi apply`.
 
 #### Scenario: A per-model window and effort level survive
 

@@ -8,7 +8,7 @@ Claude Code 2.1.334 started serving an "auto" auto-compact window of 400K tokens
 
 - `dot_claude/modify_settings.json.tmpl` adds a top-level `autoCompactWindow` to MANAGED as a bare integer. The value is `500000`, chosen in the grill.
 - With a numeric user-settings window, Claude Code no longer applies the served "auto" map and no longer shows the "Autocompact now defaults to…" offer.
-- `modelSettings` stays unmanaged. `/autocompact` and the `/config` row still save per-model overrides, and those survive `chezmoi apply`.
+- `modelSettings` stays unmanaged. `/autocompact` still saves per-model overrides, and those survive `chezmoi apply`.
 - A new test renders the template and checks the merge.
 - The manual gets an "Auto-compact window" entry next to Code Mode.
 
@@ -25,7 +25,7 @@ None.
 ## Impact
 
 - **Files**: `dot_claude/modify_settings.json.tmpl`, new `tests/claude-auto-compact.test.ts`, `docs/manual.html`. `GLOSSARY.md` gained **Auto-compact window** during the grill.
-- **Behaviour**: main sessions on every model compact near the pinned window. Subagents inherit it; frontmatter can only lower it.
+- **Behaviour**: main sessions on 1M-context models compact near the pinned window; a model with a smaller context compacts at its own limit. Subagents inherit it; frontmatter can only lower it.
 - **Usage data** (transcripts, last 30 days, main sessions; replayed per window):
     - Personal Mac: peak 539K, so 600K and 1M behave the same. 400K saves about 2% of context tokens at about 2 compactions per week; 300K saves about 14% at about 11.
     - Work Mac: peak 689K. 400K saves about 12% at about 6 compactions per week; 300K saves about 23% at about 13. Subagents there reach 796K.
