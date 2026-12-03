@@ -28,6 +28,10 @@ _Avoid_: mandatory account, core account
 The required accounts of the employer's organization, `work` and `work2`. Their quota belongs first to the work Mac.
 _Avoid_: company accounts, work pool
 
+**Personal accounts**:
+The accounts outside the employer's organization, `personal` and `personal2`. The counterpart of the **Work accounts**.
+_Avoid_: own accounts, private accounts, Pro accounts
+
 **Optional account**:
 An enrolled account the setup never demands; it may be unusable for months without making setup incomplete. `personal2` is the only one.
 _Avoid_: secondary account, extra account, seasonal account

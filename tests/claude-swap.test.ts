@@ -2252,6 +2252,7 @@ describe("claude-swap documentation", () => {
         expect(section).not.toContain("claude.ai/artifact/6TgAbxVLuaYbFj3Psick5k");
         expect(section).not.toContain("add-optional-claude-account");
         expect(section).toContain("<code>1.2.0</code>");
+        expect(section).toContain('<h3 id="advisor">Advisor</h3>');
         expect(manual.match(/<summary>\d+\./g)).toHaveLength(15);
         expect(manual.match(/<a href="#[^"]+">\d+\./g)).toHaveLength(15);
         expect(manual).toContain("<summary>15. Agent Sessions (Agent of Empires)</summary>");

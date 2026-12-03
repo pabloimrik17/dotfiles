@@ -3262,6 +3262,72 @@
                         </tbody>
                     </table>
 
+                    <h3 id="advisor">Advisor</h3>
+                    <p>
+                        Chezmoi sets <code>advisorModel</code> in
+                        <code>~/.claude/settings.json</code>: <code>"fable"</code> when
+                        <code>machineType=work</code>, <code>"opus"</code> everywhere else (unset
+                        included). Every <code>chezmoi apply</code> enforces it and undoes
+                        <code>/advisor</code>, including <code>/advisor off</code>. An apply without
+                        <code>uv</code> on PATH leaves the file as it is; the next apply with
+                        <code>uv</code> sets it.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>/advisor &lt;model&gt;</code> then <code>/clear</code>
+                                </td>
+                                <td>Override until the next apply</td>
+                            </tr>
+                            <tr>
+                                <td><code>claude --settings '{"advisorModel":"opus"}'</code></td>
+                                <td>Override for one launch</td>
+                            </tr>
+                            <tr>
+                                <td>When it applies</td>
+                                <td>From the next launch; running sessions keep their advisor</td>
+                            </tr>
+                            <tr>
+                                <td>Fable allowance (work)</td>
+                                <td>
+                                    Team premium seat: Fable up to 50% of the weekly limit. Past
+                                    that, org usage credits are off, so the advisor drops silently
+                                    until the weekly reset. Stopgap: <code>/advisor opus</code> then
+                                    <code>/clear</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Fable main model (non-work)</td>
+                                <td>
+                                    The <code>opus</code> advisor is dropped silently, so
+                                    <code>/model fable</code> runs with no advisor
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Billing risk (work)</td>
+                                <td>
+                                    Fable overage consent is already stored. If the work org turns
+                                    usage credits on, Fable past the allowance bills the employer
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>All options</td>
+                                <td>
+                                    <code
+                                        >openspec/explorations/claude-advisor-options-2026-12-03.md</code
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
                     <h3>Auto-compact window</h3>
                     <p>
                         Chezmoi pins <code>autoCompactWindow</code> to <code>500000</code> (500K) at
