@@ -31,4 +31,4 @@ None.
     - Work Mac: peak 689K. 400K saves about 12% at about 6 compactions per week; 300K saves about 23% at about 13. Subagents there reach 796K.
 - **At 500K** (replayed, last 30 days): the personal Mac never compacts by size (one session in 90 days crossed 500K), so the pin raises it from today's served 400K. The work Mac compacts about 2 times a week in main sessions and 2 in subagents, saving about 3% and 5% of context tokens.
 - **Work Mac today**: no "auto" window was served there through 2.1.333, the newest version in its transcripts, so it ran at 1M.
-- **Both machine types**: same value unless the grill decides otherwise.
+- **Both machine types**: the same value on both (design D3).
