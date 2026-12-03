@@ -24,7 +24,7 @@ None.
 
 ## Impact
 
-- **Files**: `dot_claude/modify_settings.json.tmpl`, a new `tests/claude-advisor.test.ts`, `docs/manual.html`.
+- **Files**: `dot_claude/modify_settings.json.tmpl`, a new `tests/claude-advisor.test.ts`, `docs/manual.html`, `GLOSSARY.md`, `openspec/explorations/claude-advisor-options-2026-12-03.md`.
 - **Personal machine**: the live file already holds `"opus"`, so `chezmoi diff` shows no change.
 - **Work machine**: the next apply sets `"fable"`. Sessions already running keep their old advisor until they restart.
 - **Fable allowance**: Team premium seats include Fable up to 50% of the weekly limit. Past that, the work organization has usage credits off, so the advisor drops silently until the weekly reset. Nobody is charged.
