@@ -3262,6 +3262,55 @@
                         </tbody>
                     </table>
 
+                    <h3>Auto-compact window</h3>
+                    <p>
+                        Chezmoi pins <code>autoCompactWindow</code> to <code>500000</code> (500K) at
+                        the top level of <code>~/.claude/settings.json</code>, the same on personal
+                        and work machines.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>/autocompact</code> (and the <code>/config</code> row)
+                                </td>
+                                <td>
+                                    Saves a per-model override in
+                                    <code>modelSettings.&lt;model&gt;.autoCompactWindow</code>; it
+                                    wins over the pin and survives <code>chezmoi apply</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Clear an override</td>
+                                <td>
+                                    Delete the
+                                    <code>modelSettings.&lt;model&gt;.autoCompactWindow</code>
+                                    entry, or run <code>/autocompact 500k</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>/autocompact auto</code></td>
+                                <td>
+                                    Saves <code>"auto"</code> for that model and hands it back to
+                                    Anthropic's served value
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000 claude</code></td>
+                                <td>
+                                    Sets the window for one launch; overrides every settings file
+                                    and blocks <code>/autocompact</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
                     <h3>Daily Agentic Task Force</h3>
                     <p class="note">
                         <code>datf-lab@daily-agentic-task-force</code> is a provisional staging

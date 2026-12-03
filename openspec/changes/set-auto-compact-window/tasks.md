@@ -8,7 +8,7 @@
 
 ## 2. Docs
 
-- [ ] 2.1 Add an "Auto-compact window" entry to `docs/manual.html` next to "Code Mode". Cover: the pinned value, that `/autocompact` saves a per-model override that wins and survives apply, how to clear one (delete the `modelSettings.<model>.autoCompactWindow` entry, or run `/autocompact 500k`; `/autocompact auto` saves `"auto"` for that model and hands it back to Anthropic's served value), and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` for a single launch. Use the `update-manual` skill. Verify that `bun run lint:oxfmt` passes.
+- [x] 2.1 Add an "Auto-compact window" entry to `docs/manual.html` next to "Code Mode". Cover: the pinned value, that `/autocompact` saves a per-model override that wins and survives apply, how to clear one (delete the `modelSettings.<model>.autoCompactWindow` entry, or run `/autocompact 500k`; `/autocompact auto` saves `"auto"` for that model and hands it back to Anthropic's served value), and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` for a single launch. Use the `update-manual` skill. Verify that `bun run lint:oxfmt` passes.
 
 ## 3. Integration checks
 
