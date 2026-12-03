@@ -28,7 +28,7 @@ function run(command: string[], input?: string) {
     };
 }
 
-type MachineType = "personal" | "work" | undefined;
+type MachineType = "personal" | "work" | "server" | undefined;
 
 function render(machineType: MachineType) {
     const data: Record<string, unknown> = {
@@ -66,13 +66,14 @@ describe("advisorModel per machine type", () => {
     test.each<[MachineType, string]>([
         ["work", "fable"],
         ["personal", "opus"],
+        ["server", "opus"],
         [undefined, "opus"],
     ])("%p renders %s on an empty live file", async (type, expected) => {
         const { json } = await merge(type);
         expect(json.advisorModel).toBe(expected);
     });
 
-    test("unset render has no machineType (no Code Mode key)", async () => {
+    test("the unset fixture really omits machineType (Code Mode key absent)", async () => {
         const { json } = await merge(undefined);
         expect(json.env).not.toHaveProperty(CODE_MODE);
         expect((await merge("personal")).json.env[CODE_MODE]).toBe("1");
