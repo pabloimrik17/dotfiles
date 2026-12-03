@@ -2,9 +2,9 @@
 
 ## 1. Managed key and its tests
 
-- [ ] 1.1 Add `tests/claude-auto-compact.test.ts`. Render the template for `personal`, `work` and unset (`chezmoi execute-template --override-data`, as in `tests/claude-code-mode.test.ts`). Merge onto `{}` and onto live files, and assert every scenario in `specs/claude-user-preferences/spec.md`, including that the value is a JSON integer. Verify the new tests fail before 1.2.
-- [ ] 1.2 In `dot_claude/modify_settings.json.tmpl`, add `"autoCompactWindow": 500000` to MANAGED in alphabetical position, after `attribution`. Leave `modelSettings` out of MANAGED and MERGE_CONTAINERS. Verify that `bun test tests/claude-auto-compact.test.ts` passes.
-- [ ] 1.3 Verify that `bun test` (the whole suite) and `openspec validate set-auto-compact-window --strict` pass.
+- [x] 1.1 Add `tests/claude-auto-compact.test.ts`. Render the template for `personal`, `work` and unset (`chezmoi execute-template --override-data`, as in `tests/claude-code-mode.test.ts`). Merge onto `{}` and onto live files, and assert every scenario in `specs/claude-user-preferences/spec.md`, including that the value is a JSON integer. Verify the new tests fail before 1.2.
+- [x] 1.2 In `dot_claude/modify_settings.json.tmpl`, add `"autoCompactWindow": 500000` to MANAGED in alphabetical position, after `attribution`. Leave `modelSettings` out of MANAGED and MERGE_CONTAINERS. Verify that `bun test tests/claude-auto-compact.test.ts` passes.
+- [x] 1.3 Verify that `bun test` (the whole suite) and `openspec validate set-auto-compact-window --strict` pass.
 
 ## 2. Docs
 
