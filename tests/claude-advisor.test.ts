@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -110,4 +110,15 @@ describe("advisorModel per machine type", () => {
             expect(second.text).toBe(first.text);
         },
     );
+});
+
+describe("advisor documentation", () => {
+    test("states that an apply without uv leaves the settings alone", async () => {
+        const manual = await readFile(path.join(repositoryRoot, "docs", "manual.html"), "utf8");
+        const entry = manual.match(/<h3 id="advisor">([\s\S]*?)<h3/)?.[1];
+
+        expect(entry?.replace(/\s+/g, " ")).toContain(
+            "without <code>uv</code> on PATH leaves the file as it is",
+        );
+    });
 });

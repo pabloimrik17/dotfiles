@@ -3268,7 +3268,9 @@
                         <code>~/.claude/settings.json</code>: <code>"fable"</code> when
                         <code>machineType=work</code>, <code>"opus"</code> everywhere else (unset
                         included). Every <code>chezmoi apply</code> enforces it and undoes
-                        <code>/advisor</code>, including <code>/advisor off</code>.
+                        <code>/advisor</code>, including <code>/advisor off</code>. An apply without
+                        <code>uv</code> on PATH leaves the file as it is; the next apply with
+                        <code>uv</code> sets it.
                     </p>
                     <table>
                         <thead>
