@@ -56,6 +56,10 @@ Opus is valid as advisor on every enrolled account. Fable would silently remove 
 - [Running sessions keep their old advisor after an apply] → It applies from the next launch. The manual says so.
 - [`/advisor` edits the managed file] → `chezmoi diff` shows drift until the next apply, as with `tui`.
 
+## Deviations
+
+- Task 2.1 asked for a link to the exploration note. The manual shows repo files as `<code>` paths, never links, so the entry carries the note's path.
+
 ## Migration Plan
 
 - Personal Mac: the live value is already `"opus"`, so there is no diff.
