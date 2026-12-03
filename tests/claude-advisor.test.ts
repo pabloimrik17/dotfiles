@@ -97,9 +97,9 @@ describe("advisorModel per machine type", () => {
     });
 
     test("an existing advisorModel keeps its position", async () => {
-        const { json } = await merge("personal", { theme: "dark", advisorModel: "sonnet" });
+        const { json } = await merge("personal", { advisorModel: "sonnet", theme: "dark" });
         const keys = Object.keys(json);
-        expect(keys.indexOf("theme")).toBeLessThan(keys.indexOf("advisorModel"));
+        expect(keys.indexOf("advisorModel")).toBeLessThan(keys.indexOf("theme"));
     });
 
     test.each<MachineType>(["personal", "work", undefined])(
