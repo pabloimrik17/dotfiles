@@ -8,7 +8,7 @@
 
 ## 2. Docs
 
-- [ ] 2.1 Use the `update-manual` skill to add an "Advisor" entry to the Claude Code section of `docs/manual.html`, next to "Code Mode". It covers: `fable` on work and `opus` elsewhere; an apply undoes `/advisor`, including `off`; `/advisor <model>` + `/clear` and `claude --settings '{"advisorModel":"opus"}'` as overrides; the change applies from the next launch; the Fable allowance limit and the employer-billing risk if usage credits are turned on; a link to the exploration note. Verify that `bun run lint:oxfmt` passes.
+- [x] 2.1 Use the `update-manual` skill to add an "Advisor" entry to the Claude Code section of `docs/manual.html`, next to "Code Mode". It covers: `fable` on work and `opus` elsewhere; an apply undoes `/advisor`, including `off`; `/advisor <model>` + `/clear` and `claude --settings '{"advisorModel":"opus"}'` as overrides; the change applies from the next launch; the Fable allowance limit and the employer-billing risk if usage credits are turned on; a link to the exploration note. Verify that `bun run lint:oxfmt` passes.
 
 ## 3. Integration checks
 
