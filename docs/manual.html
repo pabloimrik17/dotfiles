@@ -3328,6 +3328,64 @@
                         </tbody>
                     </table>
 
+                    <h3>Auto-compact window</h3>
+                    <p>
+                        Chezmoi pins <code>autoCompactWindow</code> to <code>500000</code> (500K) at
+                        the top level of <code>~/.claude/settings.json</code>, the same on personal
+                        and work machines.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>/autocompact</code>
+                                </td>
+                                <td>
+                                    Saves a per-model override in
+                                    <code>modelSettings.&lt;model&gt;.autoCompactWindow</code>; it
+                                    wins over the pin and survives <code>chezmoi apply</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Clear an override</td>
+                                <td>
+                                    Delete the
+                                    <code>modelSettings.&lt;model&gt;.autoCompactWindow</code>
+                                    entry. <code>/autocompact 500k</code> saves a new 500K override,
+                                    which does not follow a later change to the pin
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Invalid value</td>
+                                <td>
+                                    Claude Code ignores a top-level value that is not an integer of
+                                    at least 100000 (<code>"400k"</code>, <code>99999</code>)
+                                    without a warning, and uses Anthropic's served value
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>/autocompact auto</code></td>
+                                <td>
+                                    Saves <code>"auto"</code> for that model and hands it back to
+                                    Anthropic's served value
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000 claude</code></td>
+                                <td>
+                                    Sets the window for one launch; overrides every settings file
+                                    and blocks <code>/autocompact</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
                     <h3>Daily Agentic Task Force</h3>
                     <p class="note">
                         <code>datf-lab@daily-agentic-task-force</code> is a provisional staging

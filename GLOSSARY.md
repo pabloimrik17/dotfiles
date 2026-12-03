@@ -68,6 +68,12 @@ _Avoid_: leftover, spare quota
 The utilization at which autoswitch leaves the active account and above which no account is a proactive target. Each account has one line per machine type, applied to both its 5-hour and 7-day windows.
 _Avoid_: threshold (alone), limit
 
+### Claude Code sessions
+
+**Auto-compact window**:
+The conversation size at which Claude Code summarises a session to free context. Distinct from the model's maximum context, which it never exceeds.
+_Avoid_: compact limit, compaction level, context window
+
 ### Knowledge
 
 **Knowledge base**:
