@@ -63,3 +63,9 @@ Confirmed in the grill. The window is about model quality per session, not about
 - `chezmoi apply` on each machine. The live file gains one top-level key.
 - Human check: in a new session, `/config` "Auto-compact window" or `/autocompact` shows 500K, not "auto".
 - Rollback: revert the commit, then delete the key by hand. Claude Code goes back to the served "auto".
+
+## Deviations
+
+### Task 3.2 moved to Workflow follow-up
+
+Decided by the implementing agent (AFK), as an assumption. Task 3.2 needs a live `chezmoi apply` of unmerged branch source and a human reading `/config` in a new interactive session. Applying unmerged source unattended changes settings for every running session on the machine. The acceptance criteria already call it a human check, and the archived `enable-claude-code-mode-personal` change kept the same check under Workflow follow-up. Task 3.1 covers the merge result: from the branch's source, `chezmoi diff` adds only the top-level line.

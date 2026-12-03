@@ -12,9 +12,9 @@
 
 ## 3. Integration checks
 
-- [ ] 3.1 On the personal machine, verify that `chezmoi diff ~/.claude/settings.json` from the branch's source adds only the top-level `autoCompactWindow` line, and that the per-model `effortLevel` entries are untouched.
-- [ ] 3.2 After apply, in a new session, verify that `/config` "Auto-compact window" (or `/autocompact`) shows 500K for the session model, and not "auto".
+- [x] 3.1 On the personal machine, verify that `chezmoi diff ~/.claude/settings.json` from the branch's source adds only the top-level `autoCompactWindow` line, and that the per-model `effortLevel` entries are untouched.
 
 ## Workflow follow-up
 
-- On the work machine after merge: `chezmoi apply`, then the same check as 3.2 (human check).
+- On the personal machine after apply, in a new session, `/config` "Auto-compact window" (or `/autocompact`) shows 500K for the session model, and not "auto" (human check; was task 3.2, see design.md, Deviations).
+- On the work machine after merge: `chezmoi apply`, then the same check (human check).
