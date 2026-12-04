@@ -89,8 +89,16 @@ The Mac whose installed version a reference version records: the Intel personal 
 _Avoid_: main machine, primary host
 
 **Drift**:
-The difference between a frozen package's reference version and the version a host has installed. Reported, not corrected.
+The difference between a frozen package's reference version and the version a host has installed. Reported; only a sync corrects it, for a behind package, with consent.
 _Avoid_: mismatch, skew
+
+**Behind**:
+Said of a frozen package whose installed version is older than its reference version, revision included.
+_Avoid_: outdated (brew's word for a newer upstream version), stale, lagging
+
+**Sync**:
+Upgrading every behind frozen package on one host, with the person's consent. Brew installs the current version, so a sync can overshoot the reference version.
+_Avoid_: catch-up, enforce, update
 
 **Held package**:
 A brew package the repo blocks from being installed or advanced, because the version brew would install is wrong for this repo. It carries a reason and an exit condition.
