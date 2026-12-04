@@ -13,9 +13,9 @@ import {
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { installerTemplate, renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
-const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
 const groupHeader = "# Group 4.5: Knowledge base";
 const cloneCommand = "gh repo clone pabloimrik17/knowledge";
 const toggleSteps = "Settings → General → Command line interface";
@@ -49,27 +49,16 @@ const renders = new Map<string, string>();
 function render(machineType: string): string {
     const cached = renders.get(machineType);
     if (cached !== undefined) return cached;
-    const result = run(
-        [
-            "chezmoi",
-            "execute-template",
-            "--config",
-            "/dev/null",
-            "--config-format",
-            "toml",
-            "--override-data",
-            JSON.stringify({
-                machineType,
-                chezmoi: { os: "darwin", arch: "arm64", destDir: "/home/test" },
-            }),
-            "--file",
-            installerTemplate,
-        ],
+    const rendered = renderTemplate(
+        installerTemplate,
+        {
+            machineType,
+            chezmoi: { os: "darwin", arch: "arm64", destDir: "/home/test" },
+        },
         { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: process.env.HOME ?? "/tmp" },
     );
-    expect(result.exitCode, result.stderr).toBe(0);
-    renders.set(machineType, result.stdout);
-    return result.stdout;
+    renders.set(machineType, rendered);
+    return rendered;
 }
 
 function group(machineType = "personal"): string {

@@ -2644,12 +2644,38 @@
                                 </td>
                             </tr>
                             <tr>
+                                <td><code>brew-sync-frozen</code></td>
+                                <td>
+                                    Sync this host: upgrade every frozen package behind its row in
+                                    <code>.chezmoitemplates/brew-versions</code>, one at a time, and
+                                    pin it again even if the upgrade fails or is interrupted. Skips
+                                    held packages and packages installed from another source, naming
+                                    each. Warns when brew lands above the row, since brew installs
+                                    only the current version. On amd64 it stops below 13 GiB free.
+                                    macOS only
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>brew-sync-frozen --list</code></td>
+                                <td>
+                                    Preview: each behind package with its installed version, its row
+                                    and the version brew would install; changes nothing
+                                </td>
+                            </tr>
+                            <tr>
                                 <td><code>brewsp</code></td>
                                 <td>
-                                    List frozen and held packages. The install script declares
-                                    <code>BREW_VERSIONS</code> for every brew formula, CLI cask and
-                                    font cask it installs, pins them, and warns when a pinned
-                                    version differs. <code>BREW_HOLDS</code> carry a reason and exit
+                                    List frozen and held packages. The install script renders
+                                    <code>BREW_VERSIONS</code> and <code>BREW_HOLDS</code> from
+                                    <code>.chezmoitemplates/brew-versions</code> and
+                                    <code>brew-holds</code>, covering every brew formula, CLI cask
+                                    and font cask it installs, pins them, and warns when a pinned
+                                    version differs. After that freeze pass it lists any behind
+                                    package and asks once, <code>[y/N]</code>, whether to sync;
+                                    without a terminal nothing is upgraded.
+                                    <code>DOTFILES_BREW_SYNC=no</code> skips the offer;
+                                    <code>yes</code> accepts it without the prompt, only at a
+                                    terminal. <code>BREW_HOLDS</code> carry a reason and exit
                                     condition; a missing held package is skipped with a warning.
                                     Chezmoi re-runs the script when its rendered content changes. A
                                     hand-made <code>brew pin</code> is invisible to the repo.
@@ -2729,6 +2755,12 @@
                         &rarr; bump its <code>BREW_VERSIONS</code> row &rarr;
                         <code>update-extra</code> (self-updating tools handle themselves;
                         repo-pinned tools use a pin bump; held packages stay put by declaration)
+                    </div>
+                    <div class="flow-only">
+                        <strong>Flow: Catch a host up to its rows</strong><br />
+                        <code>brew-sync-frozen --list</code> &rarr; check the brew column for
+                        overshoot &rarr; <code>brew-sync-frozen</code> (or answer <code>y</code> to
+                        the offer in <code>chezmoi update</code>)
                     </div>
 
                     <h3 id="knowledge-base-install">Knowledge base (Obsidian)</h3>

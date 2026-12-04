@@ -1,0 +1,3 @@
+{{- /* BREW_HOLDS entries for the install script and brew-sync-frozen. Format and
+rules: the comment above BREW_HOLDS in run_onchange_install-packages.sh.tmpl. */}}
+    "beads|1.2.2 is v1.1.2 republished under a higher version number: its binary knows schema v53 while the local Dolt databases are migrated to v65, so every bd command fails and the bd prime session hook drops memories from injected context without erroring|a beads release whose schema cursor reaches v65 or higher"

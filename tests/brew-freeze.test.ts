@@ -10,31 +10,16 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { renderTemplate } from "./support/render-template";
 
 const templatePath = path.resolve(import.meta.dir, "../run_onchange_install-packages.sh.tmpl");
 const template = readFileSync(templatePath, "utf8");
 
 function render(machineType: string): string {
-    const result = Bun.spawnSync(
-        [
-            "chezmoi",
-            "execute-template",
-            "--config",
-            "/dev/null",
-            "--config-format",
-            "toml",
-            "--override-data",
-            JSON.stringify({
-                machineType,
-                chezmoi: { os: "darwin", arch: "amd64", destDir: "/home/test" },
-            }),
-            "--file",
-            templatePath,
-        ],
-        { stdout: "pipe", stderr: "pipe" },
-    );
-    if (result.exitCode !== 0) throw new Error(result.stderr.toString());
-    return result.stdout.toString();
+    return renderTemplate(templatePath, {
+        machineType,
+        chezmoi: { os: "darwin", arch: "amd64", destDir: "/home/test" },
+    });
 }
 
 function arrayTokens(source: string, name: string): string[] {

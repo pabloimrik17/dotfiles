@@ -2,9 +2,9 @@ import { afterEach, expect, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { installerTemplate, renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
-const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {
@@ -33,27 +33,15 @@ let cachedGroup: string | undefined;
 
 function codexGroup(): string {
     if (cachedGroup !== undefined) return cachedGroup;
-    const result = run([
-        "chezmoi",
-        "execute-template",
-        "--config",
-        "/dev/null",
-        "--config-format",
-        "toml",
-        "--override-data",
-        JSON.stringify({
-            machineType: "personal",
-            chezmoi: { os: "darwin", arch: "arm64", destDir: "/home/test" },
-        }),
-        "--file",
-        installerTemplate,
-    ]);
-    expect(result.exitCode, result.stderr).toBe(0);
-    const start = result.stdout.indexOf("# Group 8.75: Codex plugins");
-    const end = result.stdout.indexOf("# Group 9:");
+    const rendered = renderTemplate(installerTemplate, {
+        machineType: "personal",
+        chezmoi: { os: "darwin", arch: "arm64", destDir: "/home/test" },
+    });
+    const start = rendered.indexOf("# Group 8.75: Codex plugins");
+    const end = rendered.indexOf("# Group 9:");
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
-    cachedGroup = result.stdout.slice(start, end);
+    cachedGroup = rendered.slice(start, end);
     return cachedGroup;
 }
 
