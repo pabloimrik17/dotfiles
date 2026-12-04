@@ -70,7 +70,10 @@ case "$command" in
         esac
         ;;
     outdated) cat "$state/outdated-\${1#--}" 2>/dev/null ;;
-    deps) cat "$state/deps" ;;
+    deps)
+        [ -z "$FAIL_DEPS" ] || exit 1
+        cat "$state/deps"
+        ;;
     unpin)
         [ "$2" != "$FAIL_UNPIN" ] || exit 1
         awk -v name="$2" '$1 != name' "$state/pinned" > "$state/pinned.tmp"
@@ -126,6 +129,7 @@ type Fixture = {
     freeKib?: number[];
     failUpgrade?: string;
     failUnpin?: string;
+    failDeps?: boolean;
     interrupt?: boolean;
     args?: string[];
     script?: string;
@@ -210,6 +214,7 @@ function prepareHost(overrides: Fixture) {
             FAIL_UPGRADE: fixture.failUpgrade,
             FAIL_UNPIN: fixture.failUnpin,
             INTERRUPT: fixture.interrupt ? "1" : "",
+            FAIL_DEPS: fixture.failDeps ? "1" : "",
         },
         fixture.environment,
     );
@@ -399,14 +404,16 @@ describe("a sync upgrades every behind frozen package one at a time", () => {
 });
 
 describe("a sync upgrades a behind dependency first", () => {
+    const aoeAndTmux: Fixture = {
+        versions: ["aoe|1.26.0", "tmux|3.8"],
+        installed: ["formula|aoe|1.14.0|aoe", "formula|tmux|3.7b|tmux"],
+        pinned: ["aoe 1.14.0", "tmux 3.7b"],
+        upgrades: ["aoe|1.26.0", "tmux|3.8"],
+        deps: ["aoe: libevent ncurses tmux", "tmux: libevent ncurses"],
+    };
+
     test("a behind dependency is upgraded before the formula that needs it", () => {
-        const result = runSync({
-            versions: ["aoe|1.26.0", "tmux|3.8"],
-            installed: ["formula|aoe|1.14.0|aoe", "formula|tmux|3.7b|tmux"],
-            pinned: ["aoe 1.14.0", "tmux 3.7b"],
-            upgrades: ["aoe|1.26.0", "tmux|3.8"],
-            deps: ["aoe: libevent ncurses tmux", "tmux: libevent ncurses"],
-        });
+        const result = runSync(aoeAndTmux);
         expect(result.status, result.output).toBe(0);
         expect(result.calls).toContain("deps --formula --include-build --for-each aoe tmux");
         expect(result.changes).toEqual([
@@ -416,6 +423,16 @@ describe("a sync upgrades a behind dependency first", () => {
             "unpin --formula aoe",
             "upgrade --formula aoe",
             "pin --formula aoe",
+        ]);
+    });
+
+    test("a failed dependency lookup is warned and keeps row order", () => {
+        const result = runSync({ ...aoeAndTmux, failDeps: true });
+        expect(result.status, result.output).toBe(0);
+        expect(result.stderr).toContain("brew deps failed; syncing in row order");
+        expect(result.changes.filter((call) => call.startsWith("upgrade "))).toEqual([
+            "upgrade --formula aoe",
+            "upgrade --formula tmux",
         ]);
     });
 });

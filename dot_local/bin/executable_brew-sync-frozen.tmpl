@@ -214,7 +214,10 @@ brew_sync_order_by_deps() {
         [ "$kind" = formula ] && names+=("$pkg")
     done
     [ "${#names[@]}" -gt 1 ] || return 0
-    deps="$(brew deps --formula --include-build --for-each "${names[@]}" 2>/dev/null)" || return 0
+    if ! deps="$(brew deps --formula --include-build --for-each "${names[@]}" 2>/dev/null)"; then
+        brew_sync_warn "brew deps failed; syncing in row order, so a formula can fail before its behind dependency"
+        return 0
+    fi
     for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
         IFS='|' read -r kind pkg _ <<< "$entry"
         line="$(awk -v name="${pkg##*/}" '

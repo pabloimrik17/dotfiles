@@ -51,13 +51,18 @@ reference version SHALL be left untouched.
 
 Brew refuses to upgrade a formula while a pinned dependency is not at its latest version. When a
 behind frozen formula depends on another behind frozen formula, `brew-sync-frozen` SHALL upgrade the
-dependency first.
+dependency first. If brew cannot list the dependencies, the command SHALL warn and keep row order.
 
 #### Scenario: A behind dependency is upgraded first
 
 - **WHEN** two frozen formulae are behind and the first in row order depends on the second
 - **THEN** `brew-sync-frozen` unpins, upgrades and pins the dependency before the formula that needs
   it
+
+#### Scenario: A failed dependency lookup is warned
+
+- **WHEN** two frozen formulae are behind and `brew deps` fails
+- **THEN** `brew-sync-frozen` warns that it syncs in row order, and upgrades both in row order
 
 ### Requirement: A sync uses the reference versions and holds of the same render
 

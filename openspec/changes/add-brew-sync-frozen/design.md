@@ -95,7 +95,8 @@ both environment lines are tested on the full render. `.chezmoiignore` drops the
 goes before every behind formula that depends on it (user decision, 2026-12-04): one
 `brew deps --formula --include-build --for-each` over the formula candidates, then a stable sort by
 the number of candidate dependencies. `brew deps` is recursive, so that count orders a dependency
-first. If `brew deps` fails, row order stays.
+first. If `brew deps` fails, it warns and keeps row order (user decision, 2026-12-04): aborting
+would let one unreadable formula block every sync.
 1. On amd64, check the floor: `df -k` on `brew --prefix`, at least 13 × 1024² KiB available.
    Below it, warn and stop with status 3.
 2. Set a trap on INT and TERM that pins again and exits 130. It goes up before the unpin, so an
