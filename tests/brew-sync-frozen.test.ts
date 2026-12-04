@@ -603,6 +603,21 @@ describe("on amd64 a sync stops below a 13 GiB disk floor", () => {
         expect(result.pinned).toContain("git 2.55.0");
     });
 
+    test("a failure before the floor stop is still named", () => {
+        const result = runSync({
+            arch: "x86_64",
+            versions: ["bat|0.27.0", "git|2.56.0"],
+            installed: ["formula|bat|0.26.1|bat", "formula|git|2.55.0|git"],
+            pinned: ["bat 0.26.1", "git 2.55.0"],
+            upgrades: ["bat|0.27.0", "git|2.56.0"],
+            freeKib: [20 * GiB, 12 * GiB],
+            failUpgrade: "bat",
+        });
+        expect(result.status).toBe(3);
+        expect(result.stderr).toContain("Upgraded 0; failed: bat");
+        expect(result.pinned).toContain("git 2.55.0");
+    });
+
     test("arm64 skips the floor", () => {
         const result = runSync({ arch: "arm64", freeKib: [5 * GiB] });
         expect(result.status, result.output).toBe(0);

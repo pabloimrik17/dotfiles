@@ -13,7 +13,7 @@ BREW_HOLDS=({{ template "brew-holds" . }})
 BREW_SYNC_USAGE="Usage: brew-sync-frozen [--list]
 Upgrades every frozen brew package behind its reference version, one at a time,
 and pins it again. --list prints the behind packages and changes nothing.
-Exit status: 0 done, 1 a brew step failed, 3 amd64 below the 13 GiB disk floor."
+Exit status: 0 done, 1 a brew step failed, 2 bad arguments, 3 amd64 below the 13 GiB disk floor."
 BREW_SYNC_FLOOR_KIB=$((13 * 1024 * 1024))
 BREW_SYNC_HOLDS_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/brew-holds"
 BREW_SYNC_CANDIDATES=()
@@ -207,6 +207,7 @@ brew_sync_run() {
         IFS='|' read -r kind pkg installed reference <<< "$entry"
         if [ "$amd64" -eq 1 ] && ! brew_sync_floor_ok; then
             brew_sync_warn "Stopped before $pkg: $(brew_sync_free_text), below the 13 GiB floor for amd64 source builds"
+            [ "${#failed[@]}" -eq 0 ] || brew_sync_warn "Upgraded $done_count; failed: ${failed[*]}"
             return 3
         fi
         if brew_sync_one "$kind" "$pkg" "$installed" "$reference"; then
