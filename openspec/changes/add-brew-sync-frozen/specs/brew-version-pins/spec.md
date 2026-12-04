@@ -118,8 +118,8 @@ print nothing for a package that is not behind.
 
 The command SHALL run brew with `XDG_CONFIG_HOME` set to `~/.config` when the caller left it unset,
 and keep a value the caller set. Brew reads tap trust from there. Without it every third-party tap is
-untrusted, brew leaves its formulae out, and a sync would report nothing behind while a tap package
-is behind.
+untrusted and `brew outdated` leaves its formulae out, so the preview cannot show the version brew
+would install for a tap package.
 
 #### Scenario: A tap formula is found from a shell without XDG_CONFIG_HOME
 

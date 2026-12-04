@@ -1,0 +1,243 @@
+#!/bin/bash
+
+set -o pipefail
+
+# Brew reads tap trust from $XDG_CONFIG_HOME/homebrew, and only .zshrc exports it.
+# Without trust, brew outdated leaves out every third-party tap formula.
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+
+BREW_VERSIONS=({{ template "brew-versions" . }})
+BREW_HOLDS=({{ template "brew-holds" . }})
+
+# BEGIN BREW_SYNC_FROZEN_HELPERS
+BREW_SYNC_USAGE="Usage: brew-sync-frozen [--list]
+Upgrades every frozen brew package behind its reference version, one at a time,
+and pins it again. --list prints the behind packages and changes nothing.
+Exit status: 0 done, 1 a brew step failed, 3 amd64 below the 13 GiB disk floor."
+BREW_SYNC_FLOOR_KIB=$((13 * 1024 * 1024))
+BREW_SYNC_HOLDS_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/brew-holds"
+BREW_SYNC_CANDIDATES=()
+BREW_SYNC_CURRENT=""
+BREW_SYNC_FREE_KIB=""
+
+brew_sync_info() {
+    printf '[brew-sync-frozen] %s\n' "$*"
+}
+
+brew_sync_note() {
+    printf '[brew-sync-frozen] %s\n' "$*" >&2
+}
+
+brew_sync_warn() {
+    printf '[brew-sync-frozen] WARNING: %s\n' "$*" >&2
+}
+
+# Highest version of $2 in "name version..." lines ($1).
+brew_sync_listed_version() {
+    awk -v name="$2" '$1 == name { for (i = 2; i <= NF; i++) print $i; exit }' <<< "$1" |
+        LC_ALL=C sort -V | tail -n 1
+}
+
+# Version brew would install, from `brew outdated --verbose` lines. Tap formulae
+# appear there qualified and lowercased, so match on the last path segment.
+brew_sync_current_version() {
+    awk -v name="$2" '
+        { short = $1; sub(/.*\//, "", short) }
+        short == name {
+            for (i = 2; i < NF; i++) if ($i == "<" || $i == "!=") { print $(i + 1); exit }
+        }' <<< "$1"
+}
+
+brew_sync_is_behind() {
+    [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | LC_ALL=C sort -V | head -n 1)" = "$1" ]
+}
+
+brew_sync_is_held() {
+    local entry
+    for entry in "${BREW_HOLDS[@]:-}"; do
+        [ -n "$entry" ] || continue
+        case "${entry%%|*}" in
+            "$1" | "$2") return 0 ;;
+        esac
+    done
+    [ -f "$BREW_SYNC_HOLDS_STATE" ] && grep -Fqx -e "$1" -e "$2" "$BREW_SYNC_HOLDS_STATE"
+}
+
+brew_sync_is_amd64() {
+    [ "$(uname -m)" = "x86_64" ]
+}
+
+# Sets BREW_SYNC_FREE_KIB. Unreadable free space counts as below the floor.
+brew_sync_floor_ok() {
+    BREW_SYNC_FREE_KIB="$(df -k "$(brew --prefix)" | awk 'NR == 2 { print $4 }')"
+    case "$BREW_SYNC_FREE_KIB" in
+        "" | *[!0-9]*) return 1 ;;
+    esac
+    [ "$BREW_SYNC_FREE_KIB" -ge "$BREW_SYNC_FLOOR_KIB" ]
+}
+
+brew_sync_free_text() {
+    case "$BREW_SYNC_FREE_KIB" in
+        "" | *[!0-9]*) printf 'unknown free space' ;;
+        *) LC_ALL=C awk -v kib="$BREW_SYNC_FREE_KIB" 'BEGIN { printf "%.1f GiB free", kib / 1048576 }' ;;
+    esac
+}
+
+brew_sync_installed_version() {
+    local kind="$1" short="$2" pinned version
+    if pinned="$(brew list --pinned --versions)"; then
+        version="$(brew_sync_listed_version "$pinned" "$short")"
+    fi
+    if [ -z "$version" ]; then
+        version="$(brew_sync_listed_version "$(brew list "--$kind" --versions "$short")" "$short")"
+    fi
+    printf '%s' "$version"
+}
+
+# Fills BREW_SYNC_CANDIDATES with "kind|package|installed|reference", in row order.
+# A held or other-source package is named only when it is behind, so a host with
+# nothing behind prints nothing.
+brew_sync_collect() {
+    local formulae casks pinned row pkg reference short kind installed
+    BREW_SYNC_CANDIDATES=()
+    if ! formulae="$(brew list --formula --versions)" ||
+        ! casks="$(brew list --cask --versions)" ||
+        ! pinned="$(brew list --pinned --versions)"; then
+        brew_sync_warn "Failed to list installed brew packages"
+        return 1
+    fi
+    for row in "${BREW_VERSIONS[@]:-}"; do
+        [ -n "$row" ] || continue
+        IFS='|' read -r pkg reference <<< "$row"
+        short="${pkg##*/}"
+        if [ -n "$(brew_sync_listed_version "$formulae" "$short")" ]; then
+            kind=formula
+            installed="$(brew_sync_listed_version "$formulae" "$short")"
+        elif [ -n "$(brew_sync_listed_version "$casks" "$short")" ]; then
+            kind=cask
+            installed="$(brew_sync_listed_version "$casks" "$short")"
+        else
+            continue
+        fi
+        if [ -n "$(brew_sync_listed_version "$pinned" "$short")" ]; then
+            installed="$(brew_sync_listed_version "$pinned" "$short")"
+        fi
+        brew_sync_is_behind "$installed" "$reference" || continue
+        if brew_sync_is_held "$pkg" "$short"; then
+            brew_sync_note "$pkg $installed is behind $reference but held; skipped"
+            continue
+        fi
+        if [ "$kind" = formula ] && [ "$short" != "$pkg" ] && ! brew list --formula "$pkg" &>/dev/null; then
+            brew_sync_note "$pkg is installed from another source; skipped. Switch once with: brew unpin $short && brew uninstall $short && brew install $pkg"
+            continue
+        fi
+        BREW_SYNC_CANDIDATES+=("$kind|$pkg|$installed|$reference")
+    done
+}
+
+brew_sync_list() {
+    local entry kind pkg installed reference current outdated_formulae outdated_casks
+    brew_sync_collect || return 1
+    [ "${#BREW_SYNC_CANDIDATES[@]}" -gt 0 ] || return 0
+    outdated_formulae="$(brew outdated --formula --verbose 2>/dev/null)"
+    outdated_casks="$(brew outdated --cask --greedy --verbose 2>/dev/null)"
+    for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
+        IFS='|' read -r kind pkg installed reference <<< "$entry"
+        if [ "$kind" = cask ]; then
+            current="$(brew_sync_current_version "$outdated_casks" "${pkg##*/}")"
+        else
+            current="$(brew_sync_current_version "$outdated_formulae" "${pkg##*/}")"
+        fi
+        printf '%s %s → ref %s (brew: %s)\n' "$pkg" "$installed" "$reference" "${current:-?}"
+    done
+    if brew_sync_is_amd64; then
+        brew_sync_note "amd64: every formula upgrade here is a source build (no new x86_64 bottles)"
+        brew_sync_floor_ok || return 3
+    fi
+    return 0
+}
+
+brew_sync_repin_and_exit() {
+    local kind="${BREW_SYNC_CURRENT%%|*}" short="${BREW_SYNC_CURRENT#*|}"
+    brew pin "--$kind" "$short" || brew_sync_warn "$short is unpinned; run: brew pin --$kind $short"
+    exit 130
+}
+
+# The trap goes up before the unpin: an interrupt while brew unpin runs can land
+# after the pin is gone.
+brew_sync_one() {
+    local kind="$1" pkg="$2" before="$3" reference="$4" short="${2##*/}" after status=0
+    brew_sync_info "Upgrading $pkg $before → ref $reference"
+    BREW_SYNC_CURRENT="$kind|$short"
+    trap brew_sync_repin_and_exit INT TERM
+    if ! brew unpin "--$kind" "$short"; then
+        trap - INT TERM
+        brew_sync_warn "$pkg: unpin failed; not upgraded"
+        return 1
+    fi
+    if ! brew upgrade "--$kind" "$pkg"; then
+        brew_sync_warn "$pkg: upgrade failed"
+        status=1
+    fi
+    if ! brew pin "--$kind" "$short"; then
+        brew_sync_warn "$pkg: pin failed and it is unpinned; run: brew pin --$kind $short"
+        status=1
+    fi
+    trap - INT TERM
+    [ "$status" -eq 0 ] || return 1
+    after="$(brew_sync_installed_version "$kind" "$short")"
+    brew_sync_info "$pkg $before → ${after:-?}"
+    if [ -z "$after" ] || brew_sync_is_behind "$after" "$reference"; then
+        brew_sync_warn "$pkg is still behind its reference version $reference"
+    elif [ "$after" != "$reference" ]; then
+        brew_sync_warn "$pkg: $after differs from the reference version $reference"
+    fi
+    return 0
+}
+
+brew_sync_run() {
+    local entry kind pkg installed reference amd64=0 done_count=0 failed=()
+    brew_sync_collect || return 1
+    if [ "${#BREW_SYNC_CANDIDATES[@]}" -eq 0 ]; then
+        brew_sync_info "No frozen package is behind its reference version"
+        return 0
+    fi
+    brew_sync_is_amd64 && amd64=1
+    for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
+        IFS='|' read -r kind pkg installed reference <<< "$entry"
+        if [ "$amd64" -eq 1 ] && ! brew_sync_floor_ok; then
+            brew_sync_warn "Stopped before $pkg: $(brew_sync_free_text), below the 13 GiB floor for amd64 source builds"
+            return 3
+        fi
+        if brew_sync_one "$kind" "$pkg" "$installed" "$reference"; then
+            done_count=$((done_count + 1))
+        else
+            failed+=("$pkg")
+        fi
+    done
+    if [ "${#failed[@]}" -gt 0 ]; then
+        brew_sync_warn "Upgraded $done_count; failed: ${failed[*]}"
+        return 1
+    fi
+    brew_sync_info "Upgraded $done_count"
+    return 0
+}
+
+brew_sync_frozen_main() {
+    if [ "$#" -gt 1 ]; then
+        printf '%s\n' "$BREW_SYNC_USAGE" >&2
+        return 2
+    fi
+    case "${1:-}" in
+        "") brew_sync_run ;;
+        --list) brew_sync_list ;;
+        -h | --help) printf '%s\n' "$BREW_SYNC_USAGE" ;;
+        *)
+            printf '%s\n' "$BREW_SYNC_USAGE" >&2
+            return 2
+            ;;
+    esac
+}
+# END BREW_SYNC_FROZEN_HELPERS
+
+brew_sync_frozen_main "$@"

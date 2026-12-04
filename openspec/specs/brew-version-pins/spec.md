@@ -4,8 +4,9 @@
 
 Freezes every brew package the repo installs at a declared version, and declares which packages are
 deliberately held, each with a written reason and exit condition, so pins are reproducible across
-hosts instead of being invisible machine-local state. Also records the platform constraint that
-governs upgrade cost per architecture.
+hosts instead of being invisible machine-local state. A frozen package behind its reference version
+is upgraded only by a sync the person accepts. Also records the platform constraint that governs
+upgrade cost per architecture.
 
 ## Requirements
 

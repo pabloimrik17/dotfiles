@@ -18,7 +18,8 @@ agentic-task-3x6d.3): add a helper that syncs a host, and offer it from `chezmoi
 - `brew-sync-frozen --list` prints each behind package with its installed version, its reference
   version and the version brew would install, and changes nothing.
 - The helper sets `XDG_CONFIG_HOME` to `~/.config` when it is unset. Otherwise brew does not trust
-  the third-party taps, leaves their formulae out, and the sync finds nothing behind.
+  the third-party taps and `brew outdated` leaves their formulae out, so `--list` cannot show the
+  version brew would install for them.
 - On amd64 the helper requires at least 13 GiB free before each upgrade and stops the batch below
   that floor.
 - After `apply_brew_freeze`, the install script lists the behind packages, warns on amd64 that every
@@ -53,11 +54,14 @@ None.
 - `run_onchange_install-packages.sh.tmpl`: includes both partials; new sync step after
   `apply_brew_freeze`.
 - `.chezmoiignore`: the helper is not installed outside macOS.
-- Tests: new `tests/brew-sync-frozen.test.ts`. `tests/brew-freeze.test.ts`,
-  `tests/brew-holds.test.ts` and `tests/install-script.test.ts` render the install script with
-  `--source`, because the partials resolve from the source directory.
+- Tests: new `tests/brew-sync-frozen.test.ts`. Every test that renders the install script
+  (`brew-freeze`, `brew-holds`, `install-script`, `ibkr-mcp`, `knowledge-base`, `codex-plugins`,
+  `claude-swap`) goes through `tests/support/render-template.ts`, which passes `--source`,
+  because the partials resolve from the source directory.
 - `GLOSSARY.md`: Behind and Sync added, Drift amended (already in this branch).
 - `README.md` and `docs/manual.html`.
+- Pointers to the rows' old place: the install script's Linux hints and the
+  `classify-tool-updates` skill.
 - agentic-task-zsdv: a note that `brew-upgrade-pinned` checks only the hold record, not the declared
   holds.
 - Hosts: nothing changes until a person accepts the offer or runs the helper.

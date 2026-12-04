@@ -13,11 +13,11 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { installerTemplate, renderTemplate } from "./support/render-template";
 
 setDefaultTimeout(30_000);
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
-const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {
@@ -51,21 +51,9 @@ function render(os: string, arch = "arm64", machineType: string | null = "person
     if (cached !== undefined) return cached;
     const data: Record<string, unknown> = { chezmoi: { os, arch, destDir: "/home/test" } };
     if (machineType !== null) data.machineType = machineType;
-    const result = run([
-        "chezmoi",
-        "execute-template",
-        "--config",
-        "/dev/null",
-        "--config-format",
-        "toml",
-        "--override-data",
-        JSON.stringify(data),
-        "--file",
-        installerTemplate,
-    ]);
-    expect(result.exitCode, result.stderr).toBe(0);
-    renders.set(key, result.stdout);
-    return result.stdout;
+    const rendered = renderTemplate(installerTemplate, data);
+    renders.set(key, rendered);
+    return rendered;
 }
 
 test.each([

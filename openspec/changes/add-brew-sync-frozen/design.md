@@ -93,9 +93,12 @@ supply their own arrays, as `tests/brew-freeze.test.ts` does. The data invariant
 **D5. One package at a time.** For each behind package in row order:
 1. On amd64, check the floor: `df -k` on `brew --prefix`, at least 13 × 1024² KiB available.
    Below it, warn and stop with status 3.
-2. `brew unpin --<kind> <short>`. If it fails, record a failure and go to the next package.
-3. Set a trap on INT and TERM that pins again and exits 130.
-4. `brew upgrade --<kind> <short>`.
+2. Set a trap on INT and TERM that pins again and exits 130. It goes up before the unpin, so an
+   interrupt that lands while `brew unpin` runs still leaves the package pinned.
+3. `brew unpin --<kind> <short>`. If it fails, clear the trap, record a failure and go to the next
+   package.
+4. `brew upgrade --<kind> <package>`, with the declared name: a bare tap formula name can resolve to
+   homebrew/core, as `llmfit` does.
 5. `brew pin --<kind> <short>`, whatever the upgrade returned. Then clear the trap.
 6. Re-read the installed version, print `old → new`, and warn on overshoot or when the package is
    still behind.
