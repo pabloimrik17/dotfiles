@@ -71,6 +71,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **AI Tooling** | [Plannotator](https://plannotator.ai/)                                          | Local plan/code reviews and an async Inbox for agent questions and files                                   |
 | **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
 | **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
+| **AI Tooling** | [OpenUsage](https://www.openusage.ai/)                                          | AI usage tracker for Claude Code, Codex, Cursor and more (app + CLI)                                       |
 | **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
 | **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
 
@@ -135,7 +136,9 @@ recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted a
     ```
 
     Initialization prompts once for name, email, and a required `personal` or `work` machine type;
-    the role has no default and is reused on later runs.
+    the role has no default and is reused on later runs. A `work` machine adds its own packages
+    (act, awsesh, bkt, cocoapods, commitizen, mongosh, watchman, azure-cli, claws, zulu@17,
+    LibreOffice) and twg through Atlassian's installer.
 
 3. Apply the dotfiles:
 
@@ -267,7 +270,7 @@ update-extra          # the rest: gh extensions, omz plugins, skills, plannotato
 
 Brew packages are upgraded **per package**, not in bulk: a changelog can carry a behaviour change, a removed flag, or a new key that lands in a chezmoi-managed file — see the `classify-tool-updates` skill. The install script freezes every declared formula, CLI cask and font cask at a pinned version and warns when a host differs from its `BREW_VERSIONS` row. If brew refuses because a pinned dependency is outdated (`aoe` needs `tmux`), upgrade that dependency first with `brew-upgrade-pinned`. A version that is wrong for this repo can also be held with a reason and exit condition; an installed held package is pinned, a missing one is not installed, and `brew-upgrade-pinned` refuses any hold the install script has recorded. The freeze and holds are declared in `run_onchange_install-packages.sh.tmpl`, so they apply on both machines when its rendered content changes.
 
-Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI, pnpm) use their own update paths.
+Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI, pnpm, and twg on work machines) use their own update paths.
 Run `pnpm self-update` outside any project: inside one it only bumps that project's
 `packageManager` pin. Repo-pinned tools such as claude-swap update through a reviewed pin change
 followed by `chezmoi apply`, never through `update-extra`.

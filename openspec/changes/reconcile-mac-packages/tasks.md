@@ -28,9 +28,9 @@
 
 ## 3. Docs
 
-- [ ] 3.1 Run the update-manual skill for `docs/manual.html`: brew packages per machine type,
+- [x] 3.1 Run the update-manual skill for `docs/manual.html`: brew packages per machine type,
   casks, Mac App Store apps, twg
-- [ ] 3.2 Run the update-readme skill for `README.md`
+- [x] 3.2 Run the update-readme skill for `README.md`
 
 ## 4. Hosts and reference versions (R6 apply slot)
 
@@ -49,7 +49,7 @@
 
 ## 5. Validate and open the PR
 
-- [ ] 5.1 `openspec validate reconcile-mac-packages` passes (strict reports only the three long
+- [x] 5.1 `openspec validate reconcile-mac-packages` passes (strict reports only the three long
   MODIFIED requirements), `bun test` and the linters pass
 - [ ] 5.2 Open the PR
 
