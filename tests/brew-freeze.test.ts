@@ -11,10 +11,31 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const template = readFileSync(
-    path.resolve(import.meta.dir, "../run_onchange_install-packages.sh.tmpl"),
-    "utf8",
-);
+const templatePath = path.resolve(import.meta.dir, "../run_onchange_install-packages.sh.tmpl");
+const template = readFileSync(templatePath, "utf8");
+
+function render(machineType: string): string {
+    const result = Bun.spawnSync(
+        [
+            "chezmoi",
+            "execute-template",
+            "--config",
+            "/dev/null",
+            "--config-format",
+            "toml",
+            "--override-data",
+            JSON.stringify({
+                machineType,
+                chezmoi: { os: "darwin", arch: "amd64", destDir: "/home/test" },
+            }),
+            "--file",
+            templatePath,
+        ],
+        { stdout: "pipe", stderr: "pipe" },
+    );
+    if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+    return result.stdout.toString();
+}
 
 function arrayTokens(source: string, name: string): string[] {
     const match = source.match(new RegExp(`^${name}=\\(([^)]*)\\)`, "m"));
@@ -22,26 +43,32 @@ function arrayTokens(source: string, name: string): string[] {
     return (match[1].match(/"[^"]+"|\S+/g) ?? []).map((token) => token.replace(/^"|"$/g, ""));
 }
 
-test("every frozen brew package has exactly one version row", () => {
-    const frozen = [
-        ...arrayTokens(template, "BREW_PACKAGES"),
-        ...arrayTokens(template, "ZSH_PLUGIN_FORMULAE"),
-        ...arrayTokens(template, "BREW_CLI_CASKS"),
-        ...arrayTokens(template, "FONT_CASKS").map((spec) => spec.split(":")[0]),
-    ];
-    const rows = arrayTokens(template, "BREW_VERSIONS").map((row) => row.split("|"));
-    const versionNames = rows.map(([name]) => name);
-    for (const [name, version] of rows) {
-        expect(name).toBeTruthy();
-        expect(version).toBeTruthy();
-    }
-    expect(versionNames).toEqual(
-        [...versionNames].sort((a, b) =>
-            a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0,
-        ),
-    );
-    expect([...versionNames].sort()).toEqual([...frozen].sort());
-});
+// Work-only packages and their rows render only for work, so each render must
+// hold its own invariant.
+test.each(["personal", "work"])(
+    "%s render: every frozen brew package has exactly one sorted version row",
+    (machineType) => {
+        const rendered = render(machineType);
+        const frozen = [
+            ...arrayTokens(rendered, "BREW_PACKAGES"),
+            ...arrayTokens(rendered, "ZSH_PLUGIN_FORMULAE"),
+            ...arrayTokens(rendered, "BREW_CLI_CASKS"),
+            ...arrayTokens(rendered, "FONT_CASKS").map((spec) => spec.split(":")[0]),
+        ];
+        const rows = arrayTokens(rendered, "BREW_VERSIONS").map((row) => row.split("|"));
+        const versionNames = rows.map(([name]) => name);
+        for (const [name, version] of rows) {
+            expect(name).toBeTruthy();
+            expect(version).toBeTruthy();
+        }
+        expect(versionNames).toEqual(
+            [...versionNames].sort((a, b) =>
+                a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0,
+            ),
+        );
+        expect([...versionNames].sort()).toEqual([...frozen].sort());
+    },
+);
 
 // Pins packages installed in the same pass: Group 3 installs the last frozen ones.
 test("the freeze pass runs after Group 3 and before Group 4", () => {

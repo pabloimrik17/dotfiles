@@ -4,7 +4,7 @@
 
 ### Requirement: Work machines declare their own brew packages
 
-On macOS, a render for the `work` machine type SHALL add `elva-labs/elva/awsesh`,
+On macOS, a render for the `work` machine type SHALL add `act`, `elva-labs/elva/awsesh`,
 `avivsinai/tap/bitbucket-cli`, `cocoapods`, `commitizen`, `mongosh` and `watchman` to
 `BREW_PACKAGES`, and `azure-cli`, `clawscli/tap/claws` and `zulu@17` to `BREW_CLI_CASKS`. A render
 for any other machine type, or without one, SHALL contain none of them. They are installed and
@@ -13,29 +13,29 @@ frozen like every other entry of those arrays.
 #### Scenario: Work render adds the work packages
 
 - **WHEN** the install script is rendered for machine type `work`
-- **THEN** `BREW_PACKAGES` contains the six work formulae and `BREW_CLI_CASKS` contains the three
+- **THEN** `BREW_PACKAGES` contains the seven work formulae and `BREW_CLI_CASKS` contains the three
   work casks, each tap-sourced entry written as `<user>/<tap>/<name>`
 
 #### Scenario: Personal render omits them
 
 - **WHEN** the install script is rendered for machine type `personal`
-- **THEN** neither array contains any of the nine work entries
+- **THEN** neither array contains any of the ten work entries
 
 #### Scenario: Config without a machine type
 
 - **WHEN** the install script is rendered from a config that has no machine type
-- **THEN** it renders without error and contains none of the nine work entries
+- **THEN** it renders without error and contains none of the ten work entries
 
 #### Scenario: Non-macOS fallback omits them
 
 - **WHEN** the script runs on a non-macOS system
-- **THEN** its printed instructions name none of the nine work entries
+- **THEN** its printed instructions name none of the ten work entries
 
 ### Requirement: Work-only formulae map to their binaries
 
 `pkg_bin` SHALL map `elva-labs/elva/awsesh` to `awsesh`, `avivsinai/tap/bitbucket-cli` to `bkt`,
-`cocoapods` to `pod` and `commitizen` to `cz`. `mongosh` and `watchman` SHALL use the identity
-mapping.
+`cocoapods` to `pod` and `commitizen` to `cz`. `act`, `mongosh` and `watchman` SHALL use the
+identity mapping.
 
 #### Scenario: awsesh maps to its own binary name
 
@@ -57,32 +57,17 @@ mapping.
 - **WHEN** `pkg_bin "commitizen"` is called
 - **THEN** the function returns `cz`
 
-### Requirement: act is declared for every host
-
-`act` SHALL be in `BREW_PACKAGES` for every machine type, and the non-macOS branch SHALL list it
-among its CLI tools.
-
-#### Scenario: act in every macOS render
-
-- **WHEN** the install script is rendered for machine type `personal` or `work`
-- **THEN** `BREW_PACKAGES` contains `act`
-
-#### Scenario: act in the non-macOS instructions
-
-- **WHEN** the script runs on a non-macOS system
-- **THEN** the printed CLI-tools instructions include `act`
-
 ## MODIFIED Requirements
 
 ### Requirement: BREW_PACKAGES array includes all actively used CLI tools
 
-In every render, the `BREW_PACKAGES` array SHALL contain the following 33 packages:
+In every render, the `BREW_PACKAGES` array SHALL contain the following 32 packages:
 
 `git`, `git-delta`, `starship`, `eza`, `bat`, `zoxide`, `atuin`, `fzf`, `ripgrep`,
 `lazygit`, `worktrunk`, `terminal-notifier`, `fd`, `direnv`, `beads`, `gh`, `tmux`,
 `uv`, `mas`, `wget`, `television`, `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`,
 `age`, `mole`, `aoe`, `glow`, `mdfried`, `AlexsJones/llmfit/llmfit`, `tuicr`,
-`schpet/tap/linear`, `googleworkspace-cli`, `act`
+`schpet/tap/linear`, `googleworkspace-cli`
 
 Packages sourced from a third-party tap SHALL be listed by their fully-qualified name
 (`<user>/<tap>/<formula>`), not by bare formula name. Homebrew 6 refuses to load a formula from an
@@ -107,9 +92,6 @@ use the identity `pkg_bin` mapping (binary name equals package name).
 formula named `gws` SHALL NOT appear in `BREW_PACKAGES`: it installs a different `gws` binary, and
 Homebrew declares the two formulae as conflicting.
 
-`act` is also in `homebrew/core`, so it requires no `BREW_TAPS` entry, and it uses the identity
-`pkg_bin` mapping.
-
 A render for the `work` machine type also contains the packages of the requirement "Work machines
 declare their own brew packages".
 
@@ -120,7 +102,7 @@ capability requires.
 #### Scenario: All packages listed in array
 
 - **WHEN** the install script is rendered for machine type `personal`
-- **THEN** the `BREW_PACKAGES` array contains exactly 33 entries
+- **THEN** the `BREW_PACKAGES` array contains exactly 32 entries
 
 #### Scenario: opencode absent from array
 

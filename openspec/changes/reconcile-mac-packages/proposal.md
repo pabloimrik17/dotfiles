@@ -11,14 +11,16 @@ The same review dropped two declarations that are installed on neither Mac.
 ## What Changes
 
 - Declare packages for the `work` machine type only, rendered only when `machineType` is `work`:
-    - Formulae, frozen: `elva-labs/elva/awsesh`, `avivsinai/tap/bitbucket-cli`, `cocoapods`,
+    - Formulae, frozen: `act`, `elva-labs/elva/awsesh`, `avivsinai/tap/bitbucket-cli`, `cocoapods`,
       `commitizen`, `mongosh`, `watchman`, with taps `elva-labs/elva`, `avivsinai/tap` and
       `clawscli/tap`.
     - CLI casks, frozen: `azure-cli`, `clawscli/tap/claws`, `zulu@17`.
     - App cask, unfrozen: `libreoffice`.
     - `twg` (Atlassian Teamwork Graph CLI), through its official installer: it updates itself and
       stays outside the freeze.
-- Declare for every host: `act` (formula, frozen) and `openusage` (app cask, unfrozen).
+- Declare `openusage` (app cask, unfrozen) for every host.
+- `act` was first chosen for every host. On the Intel it also needed a Go source build, so it
+  stays on `work` only (Inbox, 2026-12-04); agentic-task-xoqw decides where it belongs.
 - A frozen package declared only for `work` takes its reference version from the work Mac. Every
   other frozen package keeps the Intel personal Mac as its reference host.
 - Remove the `conductor` cask and its `arm64` guard, and the Perplexity Mac App Store app. Neither
@@ -35,8 +37,8 @@ The same review dropped two declarations that are installed on neither Mac.
 
 - `brew-version-pins`: a frozen package's reference host depends on its machine type, and a
   work-only package's version row renders only for `work`.
-- `cli-tool-expansion`: `act` joins `BREW_PACKAGES` (33 entries); work machines add their own
-  formulae, CLI casks and taps; `BREW_TAPS` gains the work taps on `work` renders.
+- `cli-tool-expansion`: work machines add their own formulae, CLI casks and taps; `BREW_TAPS`
+  gains the work taps on `work` renders. The shared `BREW_PACKAGES` keeps its 32 entries.
 - `gui-app-install`: the core cask set drops `conductor`, adds `openusage` on every host and
   `libreoffice` on `work` only.
 - `agent-manager`: the Conductor cask requirement is removed.
@@ -52,4 +54,4 @@ The same review dropped two declarations that are installed on neither Mac.
 - `GLOSSARY.md`: Reference host and Reference version (already updated in this branch).
 - `README.md` and `docs/manual.html`.
 - Hosts: the work Mac upgrades its work-only packages before they are frozen; the Intel installs
-  `act` (a short Go build) and the `openusage` app.
+  the `openusage` app.

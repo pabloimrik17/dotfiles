@@ -69,9 +69,11 @@ Alternative: the `teamwork-graph-cli` cask, frozen. It does not update itself an
 - Group 1.5 already installs self-updating CLIs with their own installers.
 
 **D5. Where reference versions come from.**
-- The nine work rows take the work Mac's versions after `brew update` and `brew upgrade` of those
+- The ten work rows take the work Mac's versions after `brew update` and `brew upgrade` of those
   entries (user decision: start from current releases, not from the stale installs).
-- The `act` row takes the version the Intel ends up with after installing it.
+- `act` is one of them. It was planned for every host, with its row from the Intel, but installing
+  it there also rebuilt Go (1.27.1 to 1.27.4) from source. The user made it work-only (Inbox,
+  2026-12-04); the Intel keeps the newer Go, and agentic-task-xoqw decides where act belongs.
 - Shared rows are unchanged.
 
 **D6. openusage goes on every host, unfrozen like every app cask.** Its Intel support rests only on
@@ -82,8 +84,8 @@ run there, it becomes work-only before the PR, and the gui-app-install delta cha
 are frozen like `1password-cli`. zulu@17 installs from a pkg, so a fresh install asks for sudo
 inside the interactive run.
 
-**D8. The non-macOS branch** lists `act`, and neither the work-only entries nor `twg`: machine
-types are Macs.
+**D8. The non-macOS branch** lists neither the work-only entries nor `twg`: machine types are
+Macs.
 
 ## Risks / Trade-offs
 
@@ -93,10 +95,8 @@ types are Macs.
   removed flags before upgrading; the agents adapt to anything else.
 - [watchman's upgrade pulls many dependencies on the work Mac] → they come as bottles, and R6
   keeps one apply at a time.
-- [act fails to build on the Intel] → check 13 GiB free first; stop on failure (R3.3) and leave the
-  work Mac untouched.
 - [openusage does not run on x86_64] → the D6 fallback.
-- [Nine more packages enter every brew cycle's review] → accepted; agentic-task-2i0c revisits the
+- [Ten more packages enter every brew cycle's review] → accepted; agentic-task-2i0c revisits the
   lists.
 - [`openspec validate --strict` warns about three long MODIFIED requirements] → they are kept whole,
   as OpenSpec asks; splitting them needs its own change.
@@ -105,11 +105,10 @@ types are Macs.
 
 1. Implement the script and tests. No host changes.
 2. Apply slot (R6): wait for any running group apply and set the Beads dependency.
-3. Work Mac, through Rex (R5) and `zsh -ic` (R10): `brew update`, then `brew upgrade` of the nine
+3. Work Mac, through Rex (R5) and `zsh -ic` (R10): `brew update`, then `brew upgrade` of the ten
    work entries; record their versions and write the rows.
-4. Intel: check 13 GiB free, `brew install act`, write its row; `brew install --cask openusage` and
-   launch it.
-5. Open the PR. After the merge, run `chezmoi update` on both hosts: the work Mac pins the nine
-   entries and the Intel pins `act`, with no drift warning and no orphan-row error. Then archive.
+4. Intel: `brew install --cask openusage` and launch it.
+5. Open the PR. After the merge, run `chezmoi update` on both hosts: the work Mac pins the ten
+   work entries, with no drift warning and no orphan-row error. Then archive.
 
 Rollback: revert the PR. Removing a declaration releases its pin through the freeze record.
