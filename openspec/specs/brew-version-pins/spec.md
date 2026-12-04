@@ -158,8 +158,11 @@ transfer to `arm64`.
 ### Requirement: Every brew package the repo installs is frozen at a declared version
 
 The install script SHALL pin every formula, font cask and CLI cask it installs through brew (the freeze).
-The repo SHALL declare one version for each frozen package, taken from a single reference host. The
-version rows SHALL be ordered alphabetically by package name. The
+The repo SHALL declare one version for each frozen package, taken from that package's reference
+host: the Intel personal Mac, or the work Mac for a package declared only for the `work` machine
+type. A package declared only for one machine type, and its version row, SHALL render only for that
+machine type, so no render holds a row without its package. The version rows SHALL be ordered
+alphabetically by package name in every render. The
 freeze covers the formulae of the brew packages group and the zsh plugin group, the CLI casks of the
 brew packages group, and the font casks.
 It does not cover GUI app casks: on the reference host all of them are installed outside brew, and a
@@ -230,6 +233,14 @@ first, because brew refuses to uninstall a pinned formula.
 - **WHEN** a tap-qualified frozen package is installed under the same name from another source
 - **THEN** the script pins it and warns with the declared source and a switch command that starts
   with `brew unpin`
+
+#### Scenario: Work-only rows render only on a work machine
+
+- **WHEN** the install script is rendered for machine type `personal`, or from a config without a
+  machine type
+- **THEN** it contains neither the work-only frozen packages nor their version rows
+- **AND** a render for machine type `work` contains both, and its version rows are still in
+  alphabetical order
 
 ### Requirement: A declared version reports drift and does not enforce it
 

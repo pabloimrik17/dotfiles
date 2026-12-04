@@ -3,6 +3,7 @@
 ## Purpose
 
 Install and integrate the Agent of Empires (`aoe`) agent manager via the dotfiles' brew groups, ship a deliberate chezmoi-managed AoE config at `~/.config/agent-of-empires/config.toml`, and guarantee `aoe` is only ever launched on demand by the user (never automatically), since it opens an interactive TUI.
+
 ## Requirements
 
 ### Requirement: aoe binary is installed via the brew packages group
@@ -56,35 +57,6 @@ The `{{ else -}}` (non-macOS) branch of the install script SHALL include `aoe` i
 
 - **WHEN** the non-macOS branch of the install script completes
 - **THEN** the closing `info "Installation complete!"` block's `CLI tools:` line includes `aoe`
-
-### Requirement: Conductor cask is installed only on Apple Silicon macOS
-
-The `ALL_CASKS` array in the install script SHALL include a `conductor` entry (formatted as `"conductor|Conductor|AI|Claude code parallelisation"`) gated by a chezmoi template guard equivalent to `{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}`. On Intel Darwin and on non-Darwin systems the entry SHALL NOT be present in the rendered script.
-
-#### Scenario: Apple Silicon Mac includes conductor in ALL_CASKS
-
-- **WHEN** the install script is rendered on a macOS arm64 host
-- **THEN** the `ALL_CASKS` array contains the entry `"conductor|Conductor|AI|Claude code parallelisation"`
-
-#### Scenario: Intel Mac excludes conductor from ALL_CASKS
-
-- **WHEN** the install script is rendered on a macOS amd64 host
-- **THEN** the `ALL_CASKS` array does NOT contain any `conductor` entry
-
-#### Scenario: Non-macOS excludes conductor
-
-- **WHEN** the install script is rendered on a non-macOS host
-- **THEN** the rendered file does NOT contain the literal string `conductor` anywhere (the cask group itself is gated out by the existing macOS branch)
-
-#### Scenario: Fresh install on Apple Silicon Mac
-
-- **WHEN** the cask group runs on an arm64 macOS host where `/Applications/Conductor.app` does NOT exist AND `brew list --cask conductor` fails AND the user selects `conductor` in the cask picker
-- **THEN** `brew install --cask conductor` is executed
-
-#### Scenario: Idempotent re-run
-
-- **WHEN** the cask group runs on a host where `/Applications/Conductor.app` exists OR `brew list --cask conductor` succeeds
-- **THEN** the entry is detected as installed by `is_cask_installed` and is excluded from the `PENDING_CASKS` list
 
 ### Requirement: AoE config sets deliberate knobs for power use
 
