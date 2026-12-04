@@ -27,9 +27,12 @@
   shell" (run on the full render) and "On amd64 a sync stops below a 13 GiB disk floor". `bun test` passes
 - [ ] 2.4 Add the render test for "A sync uses the reference versions and holds of the same render": for
   personal and work, the helper's rows and hold names equal the install script's. `bun test` passes
-- [ ] 2.5 Live check on the Intel without `XDG_CONFIG_HOME`: render the helper with `--source .` and run
-  `env -u XDG_CONFIG_HOME <render> --list`. Expect exit 0 and no line, since this is the reference host.
-  Then confirm that `brew list --formula AlexsJones/llmfit/llmfit` succeeds in the same environment
+- [ ] 2.5 Live check on the Intel that the `XDG_CONFIG_HOME` default changes the outcome. Extract the logic
+  block with a fixture row `schpet/tap/linear|2.7.0` (installed 2.6.0; brew offered 4.0.0 at the epic
+  snapshot), and run `--list` under `env -u XDG_CONFIG_HOME`, once with the default line and once
+  without it. With the default, expect one line for linear with a real brew version: the source check
+  passes and `brew outdated` lists it. Without it, expect a skip as another source or `brew: ?`. If
+  both runs print the same thing, the check proves nothing: find out why before moving on
 
 ## 3. Install-script offer (D6)
 
@@ -39,7 +42,7 @@
 - [ ] 3.2 Tests in `tests/brew-sync-frozen.test.ts` with stubs for `confirm`, the TTY probe and the helper:
   one per scenario of "The install script offers the sync once after the freeze pass", "Only a person at a
   terminal can accept the sync" and "A failed sync is a warning in the install script", plus the missing
-  helper warning. `bun test` passes
+  helper warning, and an amd64 host with nothing behind (no note, no prompt). `bun test` passes
 - [ ] 3.3 Run the update-manual skill for `docs/manual.html` (the helper, `--list`, the offer and
   `DOTFILES_BREW_SYNC`) and the update-readme skill for `README.md`. Check that both name the command and
   the variable as implemented
@@ -48,7 +51,7 @@
 
 - [ ] 4.1 Add the sync to the Purpose of `openspec/specs/brew-version-pins/spec.md`, which an archive leaves
   alone. Check that `openspec validate brew-version-pins --type spec` passes
-- [ ] 4.2 Add a note to agentic-task-zsdv: `brew-upgrade-pinned` checks only the hold record, so a declared
+- [x] 4.2 Add a note to agentic-task-zsdv: `brew-upgrade-pinned` checks only the hold record, so a declared
   hold pinned by hand is not refused. Check with `bd show agentic-task-zsdv`
 
 ## 5. Validate

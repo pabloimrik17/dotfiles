@@ -68,9 +68,11 @@ supply their own arrays, as `tests/brew-freeze.test.ts` does. The data invariant
 **D3. Deciding that a package is behind.**
 - Frozen set: every name in `BREW_VERSIONS`, minus held names. Held names are the declared
   `BREW_HOLDS` names plus the lines of `${XDG_STATE_HOME:-~/.local/state}/dotfiles/brew-holds`.
-- Kind and installed version: one `brew list --formula --versions` and one
-  `brew list --cask --versions`, looked up by short name (`${pkg##*/}`). The highest version listed
-  counts. A name in neither list is not installed and is skipped silently.
+- Kind: one `brew list --formula --versions` and one `brew list --cask --versions`, looked up by short
+  name (`${pkg##*/}`). A name in neither list is not installed and is skipped silently.
+- Installed version: the pinned version from `brew list --pinned --versions` when the package is
+  pinned, the same value the drift check compares, so `--list` and the drift warnings never
+  disagree. An unpinned package uses the highest version its list shows.
 - Source: a tap-qualified formula whose qualified name fails `brew list --formula`, while its short
   name succeeds, is from another source, the same test the freeze uses.
 - Behind: installed differs from the reference and `sort -V` puts it first.
@@ -81,10 +83,12 @@ supply their own arrays, as `tests/brew-freeze.test.ts` does. The data invariant
 - Output: one line per behind package, `name installed → ref reference (brew: current)`. The current
   version comes from `brew outdated --verbose` (`--formula`, and `--cask --greedy`), and is `?` when
   brew does not list the package.
-- On amd64, `--list` adds one line saying every upgrade there is a source build.
-- Exit status: 0 when listing worked (empty or not), 3 when an amd64 host is below the floor (the list
-  is still printed), 1 when a brew call failed. The install script never repeats the floor constant
-  or the arch test.
+- stdout holds only package lines, so a caller can count them. On amd64, when at least one package is
+  behind, `--list` also prints one note on stderr saying every upgrade there is a source build. With
+  nothing behind it prints nothing at all.
+- Exit status: 0 when listing worked (empty or not), 3 when an amd64 host with a behind package is
+  below the floor (the list is still printed), 1 when a brew call failed. The install script never
+  repeats the floor constant or the arch test.
 
 **D5. One package at a time.** For each behind package in row order:
 1. On amd64, check the floor: `df -k` on `brew --prefix`, at least 13 × 1024² KiB available.
@@ -108,8 +112,10 @@ probe and the helper.
    partial apply can reach the script before the helper exists.
 2. `DOTFILES_BREW_SYNC=no`: return without running brew. Another value besides `yes` and `no`: warn,
    then treat it as unset.
-3. Run `--list`. Status 1: warn and return. No lines: return silently. Otherwise print the lines.
-   Status 3: warn that the sync needs 13 GiB free, and return.
+3. Run `--list` and capture its stdout. Its stderr, the amd64 note, reaches the terminal at once,
+   ahead of the lines the script prints next. Status 1: warn and return. No lines: return silently,
+   so a host with nothing behind sees no note and no prompt. Otherwise print the lines, and take N
+   from their count. Status 3: warn that the sync needs 13 GiB free, and return.
 4. `yes`: probe the TTY with `{ : </dev/tty; } 2>/dev/null`. Without one, warn and return; with one,
    continue. Unset: `confirm "Sync N behind frozen packages?"`, and return on no.
 5. Run the helper. On a non-zero status, warn and name `brew-sync-frozen --list`. Never call
