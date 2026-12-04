@@ -270,6 +270,12 @@ test.each([
     },
 );
 
+test("a config without a machine type renders the personal version rows", () => {
+    expect(renderedArray(render("darwin", "arm64", null), "BREW_VERSIONS")).toEqual(
+        renderedArray(render("darwin", "arm64", "personal"), "BREW_VERSIONS"),
+    );
+});
+
 test.each([
     ["elva-labs/elva/awsesh", "awsesh"],
     ["avivsinai/tap/bitbucket-cli", "bkt"],

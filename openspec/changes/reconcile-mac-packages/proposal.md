@@ -53,5 +53,5 @@ The same review dropped two declarations that are installed on neither Mac.
   type instead of reading raw arrays.
 - `GLOSSARY.md`: Reference host and Reference version (already updated in this branch).
 - `README.md` and `docs/manual.html`.
-- Hosts: the work Mac upgrades its work-only packages before they are frozen; the Intel installs
-  the `openusage` app.
+- Hosts: the work Mac upgrades its work-only packages before they are frozen; the Intel already
+  had the OpenUsage app, installed outside brew.
