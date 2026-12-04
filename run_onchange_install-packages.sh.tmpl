@@ -114,6 +114,8 @@ print_op_guidance() {
     info "      Check: op vault list (the app asks you to authorize the terminal session)"
 }
 
+AGENT_DEVICE_SPEC="agent-device@0.21.44"
+
 {{ if eq .chezmoi.os "darwin" -}}
 # ====================================================================
 # macOS — install via Homebrew
@@ -1266,6 +1268,7 @@ ALL_CASKS=(
     "ghostty|Ghostty|Dev|GPU-accelerated terminal"
     "jetbrains-toolbox|JetBrains Toolbox|Dev|JetBrains IDE manager"
     "dbeaver-community|DBeaver|Dev|Database GUI client"
+    "android-studio|Android Studio|Dev|Android IDE and SDK manager"
     "google-chrome|Google Chrome|Browser|Browser"
     "firefox|Firefox|Browser|Browser"
     "raycast|Raycast|Productivity|App launcher (Spotlight alt)"
@@ -1734,6 +1737,55 @@ elif confirm "Install the Greptile CLI globally via npm?"; then
 else
     info "Skipping Greptile CLI."
 fi
+
+# ------------------------------------------------------------------
+# Group 6.7: agent-device (global npm install at the repository pin)
+# ------------------------------------------------------------------
+if ! command -v node &>/dev/null || ! command -v npm &>/dev/null; then
+    warn "node/npm is not available — skipping agent-device install"
+else
+    AGENT_DEVICE_VERSION="${AGENT_DEVICE_SPEC##*@}"
+    agent_device_prompt=""
+    if ! command -v agent-device &>/dev/null; then
+        agent_device_prompt="Install agent-device $AGENT_DEVICE_VERSION globally via npm?"
+    else
+        agent_device_found=""
+        if agent_device_output="$(agent-device --version 2>/dev/null)"; then
+            agent_device_found="$(printf '%s\n' "$agent_device_output" | head -n1 | tr -d '[:space:]')"
+        fi
+        if [ "$agent_device_found" = "$AGENT_DEVICE_VERSION" ]; then
+            info "agent-device — already at $AGENT_DEVICE_VERSION, skipping"
+        else
+            agent_device_prompt="Reinstall agent-device $AGENT_DEVICE_VERSION (installed: ${agent_device_found:-unknown})?"
+        fi
+    fi
+    if [ -n "$agent_device_prompt" ]; then
+        if confirm "$agent_device_prompt"; then
+            info "  Installing agent-device $AGENT_DEVICE_VERSION..."
+            if ! npm install -g "$AGENT_DEVICE_SPEC"; then
+                error "Failed to install agent-device ($AGENT_DEVICE_VERSION)"
+            fi
+        else
+            info "Skipping agent-device."
+        fi
+    fi
+fi
+
+# ------------------------------------------------------------------
+# Group 6.8: Xcode selection (simctl needs a full Xcode, not the Command Line Tools)
+# ------------------------------------------------------------------
+# The .app bundle's own name must start with Xcode (Xcode-beta.app, Xcode-27.0.app pass);
+# a bare */Xcode*.app glob would also match /opt/Xcode/Tools.app.
+xcode_developer_dir="$(xcode-select -p 2>/dev/null)" || xcode_developer_dir=""
+xcode_bundle_name="$(basename "${xcode_developer_dir%/Contents/Developer}")"
+case "$xcode_developer_dir:$xcode_bundle_name" in
+    */Contents/Developer:Xcode*.app) ;;
+    *)
+        warn "No Xcode is selected (xcode-select -p: ${xcode_developer_dir:-failed}) — simctl and iOS Simulator automation need a full Xcode"
+        warn "  Select it:  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+        warn "  Then run:   sudo xcodebuild -runFirstLaunch"
+        ;;
+esac
 
 # ------------------------------------------------------------------
 # Group 7: Plannotator CLI (serves OpenCode, Claude Code, and Codex)
@@ -2580,6 +2632,7 @@ if confirm "Install global agent skills via skills.sh?"; then
         install_skill "greptileai/skills" "greploop" "claude-code opencode junie codex"
         install_skill "greptileai/skills" "check-pr" "claude-code opencode junie codex"
         install_skill "greptileai/skills" "cli-review" "claude-code opencode junie codex"
+        install_skill "callstack/agent-device" "agent-device" "claude-code opencode junie codex"
         install_skill "mattpocock/skills" "ask-matt" "opencode junie"
         # skills.sh keeps one folder per flat name. Installing over another
         # source's code-review would hand Claude Code's surviving link to
@@ -2683,6 +2736,7 @@ info "      Update: codex update  (or rerun the standalone installer)"
 info "    - pnpm: curl -fsSL https://get.pnpm.io/install.sh | PNPM_HOME=~/Library/pnpm PNPM_NO_MODIFY_PATH=1 sh -  (official standalone installer; needs no Node.js; .zshrc already adds ~/Library/pnpm/bin to PATH)"
 info "    - Greptile CLI: npm install -g greptile  (needs Node 22 or newer; updates itself with 'greptile update')"
 info "      Sign in: greptile login  (or set GREPTILE_API_KEY for non-interactive use)"
+info "    - agent-device: npm install -g $AGENT_DEVICE_SPEC  (needs Node 22.12+; the version is pinned by this repository)"
 print_linear_mcp_guidance
 print_linear_cli_guidance
 print_gws_guidance
@@ -2751,6 +2805,7 @@ info "    npx -y skills add agavra/tuicr --skill tuicr -g -y --agent claude-code
 info "    npx -y skills add greptileai/skills --skill greploop -g -y --agent claude-code opencode junie codex"
 info "    npx -y skills add greptileai/skills --skill check-pr -g -y --agent claude-code opencode junie codex"
 info "    npx -y skills add greptileai/skills --skill cli-review -g -y --agent claude-code opencode junie codex"
+info "    npx -y skills add callstack/agent-device --skill agent-device -g -y --agent claude-code opencode junie codex"
 info "    npx -y skills add mattpocock/skills --skill ask-matt --skill code-review --skill diagnosing-bugs --skill grill-with-docs --skill triage --skill improve-codebase-architecture --skill setup-matt-pocock-skills --skill tdd --skill to-spec --skill to-tickets --skill wayfinder --skill implement --skill prototype --skill research --skill domain-modeling --skill codebase-design --skill wizard --skill grill-me --skill grilling --skill handoff --skill teach --skill to-questionnaire --skill wait-what --skill writing-for-agents -g -y --agent opencode junie"
 info "    npx -y skills add typesafe-ai/skills --skill typesafe-ai -g -y --agent opencode junie codex"
 info ""

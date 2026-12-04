@@ -159,8 +159,8 @@ function renderedArray(rendered: string, name: string): string[] {
 const obsidianRow = "obsidian|Obsidian|Productivity|Knowledge base";
 
 test.each([
-    ["arm64", 22],
-    ["amd64", 21],
+    ["arm64", 23],
+    ["amd64", 22],
 ] as const)("the %s core cask set has %i rows and includes obsidian", (arch, count) => {
     const core = renderedArray(render("darwin", arch), "ALL_CASKS").filter(
         (row) => row.split("|")[2] !== "Optional",
@@ -170,6 +170,22 @@ test.each([
     expect(core.indexOf(obsidianRow)).toBe(
         core.indexOf("adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader") + 1,
     );
+});
+
+test("android-studio is a core Dev cask right after dbeaver-community", () => {
+    const androidRow = "android-studio|Android Studio|Dev|Android IDE and SDK manager";
+    const rendered = render("darwin");
+    const casks = renderedArray(rendered, "ALL_CASKS");
+    expect(casks.indexOf(androidRow)).toBe(
+        casks.indexOf("dbeaver-community|DBeaver|Dev|Database GUI client") + 1,
+    );
+    for (const name of ["BREW_VERSIONS", "BREW_HOLDS"]) {
+        const names = renderedArray(rendered, name).map((row) => row.split("|")[0]);
+        expect(
+            names.some((entry) => entry.split("/").pop() === "android-studio"),
+            name,
+        ).toBe(false);
+    }
 });
 
 test("obsidian carries no brew pin or version freeze", () => {
@@ -976,7 +992,7 @@ async function runGreptileGroup(options: {
     const script = path.join(root, "greptile.sh");
     await writeFile(
         script,
-        `${shellHelpers}${section(render("darwin"), "# Group 6.6: Greptile CLI", "# Group 7:")}
+        `${shellHelpers}${section(render("darwin"), "# Group 6.6: Greptile CLI", "# Group 6.7: agent-device")}
 printf 'ERROR_COUNT=%s\\n' "$ERRORS"
 `,
     );

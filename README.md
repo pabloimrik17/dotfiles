@@ -50,6 +50,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **CLI Tools**  | [mdfried](https://github.com/benjajaja/mdfried)                                 | Markdown viewer with inline images, mermaid diagrams, and Big Headers (graphics terminal)                  |
 | **CLI Tools**  | [pnpm](https://pnpm.io/)                                                        | Standalone install, independent of the active Node; `packageManager` still picks each project's pnpm       |
 | **CLI Tools**  | [fallow](https://fallow.tools/)                                                 | Codebase intelligence for TS/JS — dead code, duplication, complexity (CLI + MCP + skill)                   |
+| **CLI Tools**  | [agent-device](https://github.com/callstack/agent-device)                       | Lets agents drive the iOS Simulator and Android emulator; pinned by Renovate, skill only (no MCP)          |
 | **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                      |
 | **CLI Tools**  | [linear](https://github.com/schpet/linear-cli)                                  | Linear issues from the terminal — used by the autonomous label triage; frozen at the verified version      |
 | **CLI Tools**  | [gws](https://github.com/googleworkspace/cli)                                   | Read-only Sheets input for stonks; `googleworkspace-cli` frozen at `0.22.5`                                |
@@ -71,6 +72,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **AI Tooling** | [Plannotator](https://plannotator.ai/)                                          | Local plan/code reviews and an async Inbox for agent questions and files                                   |
 | **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
 | **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
+| **Mobile**     | [Android Studio](https://developer.android.com/studio)                          | Android IDE, SDK and emulator; the zshrc sets `ANDROID_HOME`, SDK `PATH` and `JAVA_HOME` (macOS)           |
 | **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
 | **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
 
@@ -167,6 +169,11 @@ recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted a
     for instruction-note consent and a real reply check. Installation reuses an Inbox-capable CLI
     from PATH or `~/.local/bin`; missing/old releases use the official non-interactive installer.
     Plannotator keeps its existing manual update classification and single `update-extra` step.
+
+On macOS, finish mobile device automation by hand: open Android Studio once and complete its
+first-run wizard, create an AVD in Device Manager (or `avdmanager create avd`), and if the installer
+warned about Xcode run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and
+`sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`.
 
 ## Daily Workflows
 

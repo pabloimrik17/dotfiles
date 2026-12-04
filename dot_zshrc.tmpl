@@ -113,6 +113,16 @@ case ":$PATH:" in
 esac
 # pnpm end
 
+{{ if eq .chezmoi.os "darwin" -}}
+# Appended so SDK tools never shadow Homebrew or nvm binaries.
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
+_studio_jbr="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+[ -d "$_studio_jbr" ] && export JAVA_HOME="$_studio_jbr"
+unset _studio_jbr
+
+{{ end -}}
+
 # ====================================================================
 # MODERN CLI TOOLS CONFIGURATION
 # ====================================================================

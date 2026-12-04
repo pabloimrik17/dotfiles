@@ -98,6 +98,14 @@
             "managerFilePatterns": ["/^run_onchange_install-packages\\.sh\\.tmpl$/"],
             "matchStrings": [":(?<depName>(?:@[^@:]+/)?[^@:]+)@(?<currentValue>[^\":]+)"],
             "datasourceTemplate": "npm"
+        },
+        {
+            "customType": "regex",
+            "description": "Update the pinned agent-device version in install script",
+            "managerFilePatterns": ["/^run_onchange_install-packages\\.sh\\.tmpl$/"],
+            "matchStrings": ["\"agent-device@(?<currentValue>[^\"\\s]+)\""],
+            "depNameTemplate": "agent-device",
+            "datasourceTemplate": "npm"
         }
     ]
 }
