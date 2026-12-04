@@ -74,6 +74,36 @@ _Avoid_: threshold (alone), limit
 The conversation size at which Claude Code summarises a session to free context. Distinct from the model's maximum context, which it never exceeds.
 _Avoid_: compact limit, compaction level, context window
 
+### Homebrew packages
+
+**Frozen package**:
+A brew package the repo declares with a reference version. Every host pins it where it is installed; a newer upstream version is reported, never installed on its own.
+_Avoid_: pinned package (alone), locked package
+
+**Reference version**:
+The version declared for a frozen package, verified on the reference host.
+_Avoid_: target version, pinned version
+
+**Reference host**:
+The Mac whose installed versions the reference versions record: the Intel personal Mac.
+_Avoid_: main machine, primary host
+
+**Drift**:
+The difference between a frozen package's reference version and the version a host has installed. Reported, not corrected.
+_Avoid_: mismatch, skew
+
+**Held package**:
+A brew package the repo blocks from being installed or advanced, because the version brew would install is wrong for this repo. It carries a reason and an exit condition.
+_Avoid_: pin (alone), frozen package, blocked package
+
+**Undeclared package**:
+A brew package installed on request on a host that the repo does not declare.
+_Avoid_: unpinned package, manual install
+
+**Transitive formula**:
+A formula installed only because another package depends on it.
+_Avoid_: dependency (alone), library
+
 ### Knowledge
 
 **Knowledge base**:
