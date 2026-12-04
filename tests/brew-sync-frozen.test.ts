@@ -957,6 +957,10 @@ describe("a failed sync is a warning in the install script", () => {
     });
 });
 
+// Replies to terminal queries (OSC 11 background colour, cursor position) that an
+// earlier step left in the input buffer, as seen on the work Mac on 2026-12-04.
+const terminalReplies = "\x1b]11;rgb:1e1e/1e1e/2e2e\x1b\\\x1b[56;1R";
+
 describe("confirm() takes an optional no default", () => {
     test.each([
         ["\n", "no", false],
@@ -965,6 +969,9 @@ describe("confirm() takes an optional no default", () => {
         ["n\n", "no", false],
         ["\n", undefined, true],
         ["n\n", undefined, false],
+        [`${terminalReplies}y\n`, "no", true],
+        [`${terminalReplies}n\n`, undefined, false],
+        ["\x1b]11;rgb:0/0/0\x07y\n", "no", true],
     ] as const)("reply %j with default %p accepts: %p", (reply, mode, accepts) => {
         const root = temporaryDirectory("brew-sync-confirm-test-");
         const tty = path.join(root, "tty");

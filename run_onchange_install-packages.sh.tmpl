@@ -68,6 +68,9 @@ confirm() {
         warn "No TTY available for '$prompt' — defaulting to no"
         return 1
     fi
+    # An earlier step's terminal queries (background colour, cursor position) can leave
+    # their replies in the input buffer, where this read takes them ahead of the answer.
+    reply="$(printf '%s' "$reply" | LC_ALL=C sed -E $'s#\e[]P_^X][^\a\e]*(\a|\e\\\\)##g; s#\e\\[[0-9;?<=>]*[ -/]*[@-~]##g')"
     if [ "$default" = no ]; then
         case "$reply" in
             [yY]*) return 0 ;;
