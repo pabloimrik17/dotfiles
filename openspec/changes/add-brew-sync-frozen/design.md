@@ -117,12 +117,22 @@ probe and the helper.
    so a host with nothing behind sees no note and no prompt. Otherwise print the lines, and take N
    from their count. Status 3: warn that the sync needs 13 GiB free, and return.
 4. `yes`: probe the TTY with `{ : </dev/tty; } 2>/dev/null`. Without one, warn and return; with one,
-   continue. Unset: `confirm "Sync N behind frozen packages?"`, and return on no.
+   continue. Unset: `confirm "Sync N behind frozen packages?" no`, and return on no (D8).
 5. Run the helper. On a non-zero status, warn and name `brew-sync-frozen --list`. Never call
    `error` (requirement "A failed sync is a warning in the install script").
 
 **D7. Output prefix.** The helper prints `[brew-sync-frozen]`. Inside the install run it is still told
 apart from `[dotfiles]`.
+
+**D8. The sync prompt defaults to no (user decision, 2026-12-04).** `confirm()` takes an optional
+second argument, `no`. With it, the prompt reads `[y/N]` and only a reply that starts with `y` or `Y`
+accepts; an empty reply declines. A missing TTY still declines, and existing callers are unchanged.
+Every other prompt in the script installs something missing, so an accidental Enter costs little.
+This one upgrades tools already installed, accepts the whole batch at once, can jump ahead of the
+version a group has reviewed (llmfit 1.1.20 on the work Mac today), and on amd64 starts source
+builds.
+Alternative: plain `confirm()`, where Enter accepts. Rejected for the reasons above.
+Alternative: a separate `confirm_no()`. Rejected: two prompt readers would drift apart.
 
 ## Risks / Trade-offs
 

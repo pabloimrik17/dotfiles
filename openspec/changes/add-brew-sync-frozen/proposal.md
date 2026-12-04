@@ -22,7 +22,7 @@ agentic-task-3x6d.3): add a helper that syncs a host, and offer it from `chezmoi
 - On amd64 the helper requires at least 13 GiB free before each upgrade and stops the batch below
   that floor.
 - After `apply_brew_freeze`, the install script lists the behind packages, warns on amd64 that every
-  upgrade is a source build, asks once with `confirm()`, then runs the helper. It makes no offer when
+  upgrade is a source build, asks once with a prompt that defaults to no (`[y/N]`), then runs the helper. It makes no offer when
   nothing is behind or the disk is below the floor.
     - Without a TTY nothing is upgraded.
     - `DOTFILES_BREW_SYNC=no` skips the offer. `DOTFILES_BREW_SYNC=yes` accepts it without the prompt,

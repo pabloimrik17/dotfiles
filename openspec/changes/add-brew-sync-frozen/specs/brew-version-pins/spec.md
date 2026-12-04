@@ -159,8 +159,8 @@ non-zero. An arm64 host SHALL NOT be checked.
 ### Requirement: The install script offers the sync once after the freeze pass
 
 After the freeze pass, the install script SHALL list the behind packages as `--list` prints them and
-ask once whether to sync them. On amd64 it SHALL first warn that every upgrade is a source build. On
-yes it SHALL run `brew-sync-frozen`. It SHALL make no offer when nothing is behind, when an amd64 host
+ask once whether to sync them; the prompt SHALL default to no. On amd64 it SHALL first warn that every
+upgrade is a source build. On yes it SHALL run `brew-sync-frozen`. It SHALL make no offer when nothing is behind, when an amd64 host
 is below the disk floor, or when the command is missing; the last two print a warning.
 
 #### Scenario: A behind package is offered and synced on yes
@@ -172,6 +172,11 @@ is below the disk floor, or when the command is missing; the last two print a wa
 
 - **WHEN** the person answers no to the offer
 - **THEN** no unpin, upgrade or pin call is made for the behind packages
+
+#### Scenario: An empty answer declines
+
+- **WHEN** the offer is shown at a terminal and the person presses Enter without typing anything
+- **THEN** the prompt reads `[y/N]` and no unpin, upgrade or pin call is made
 
 #### Scenario: Nothing behind means no prompt
 

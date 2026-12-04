@@ -37,12 +37,13 @@
 ## 3. Install-script offer (D6)
 
 - [ ] 3.1 Add `offer_brew_sync` between `# BEGIN BREW_SYNC_OFFER` and `# END BREW_SYNC_OFFER`, called right
-  after `apply_brew_freeze`. `bash -n` passes on both renders, and the existing order test still sees the
+  after `apply_brew_freeze`, and the optional `no` argument of `confirm()` (D8). `bash -n` passes on both renders, and the existing order test still sees the
   freeze pass between Group 3 and Group 4
 - [ ] 3.2 Tests in `tests/brew-sync-frozen.test.ts` with stubs for `confirm`, the TTY probe and the helper:
   one per scenario of "The install script offers the sync once after the freeze pass", "Only a person at a
   terminal can accept the sync" and "A failed sync is a warning in the install script", plus the missing
-  helper warning, and an amd64 host with nothing behind (no note, no prompt). `bun test` passes
+  helper warning, and an amd64 host with nothing behind (no note, no prompt). A test drives `confirm`'s
+  `no` mode: an empty reply declines and `y` accepts, and existing callers keep `[Y/n]`. `bun test` passes
 - [ ] 3.3 Run the update-manual skill for `docs/manual.html` (the helper, `--list`, the offer and
   `DOTFILES_BREW_SYNC`) and the update-readme skill for `README.md`. Check that both name the command and
   the variable as implemented
