@@ -2,8 +2,9 @@
 
 ## Purpose
 
-Work machines get the Atlassian Teamwork Graph CLI (`twg`) from Atlassian's own installer, which
-keeps it current and its login fresh, outside the brew freeze.
+Work machines get the Atlassian Teamwork Graph CLI (`twg`) from Atlassian's own installer, outside
+the brew freeze. Its upkeep helper keeps the login fresh and reports new versions, which
+`twg upgrade` installs.
 
 ## ADDED Requirements
 
@@ -61,8 +62,9 @@ SHALL NOT remove a `twg` that is already installed on such a machine.
 ### Requirement: twg stays outside the brew freeze
 
 `twg` SHALL NOT appear in `BREW_PACKAGES`, `BREW_CLI_CASKS` or `BREW_VERSIONS`, and the script
-SHALL NOT install the `teamwork-graph-cli` cask. `twg` updates itself (`twg upkeep`, `twg update`),
-and Atlassian sets a minimum version for security fixes that a pin would hold back.
+SHALL NOT install the `teamwork-graph-cli` cask. `twg` upgrades with `twg upgrade`; its upkeep
+helper reports new versions but installs none. Atlassian sets a minimum version for security fixes
+that a pin would hold back.
 
 #### Scenario: No brew entry names twg
 

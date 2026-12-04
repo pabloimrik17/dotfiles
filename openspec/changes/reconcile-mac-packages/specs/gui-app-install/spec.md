@@ -6,16 +6,17 @@
 
 The script SHALL declare its casks in a single `ALL_CASKS` array of
 `token|AppName|Category|Description` rows. A row whose `Category` is not `Optional` is a core cask.
-A single `confirm()` prompt SHALL gate the install of all core casks.
+The script SHALL offer the pending casks through the adaptive prompt of the `fzf-cask-picker`
+capability and install only the casks the user picks or confirms.
 
 #### Scenario: All core casks installed on fresh Mac
 
-- **WHEN** the user confirms the core cask group on a Mac with no apps installed
+- **WHEN** the user picks every pending core cask on a Mac with no apps installed
 - **THEN** every core row in `ALL_CASKS` is installed via `brew install --cask`
 
 #### Scenario: User declines core casks
 
-- **WHEN** the user declines the core cask confirmation
+- **WHEN** the user picks no cask, or declines the prompt
 - **THEN** no core casks are installed and the script proceeds to the next group
 
 ### Requirement: The core cask set depends on the machine type

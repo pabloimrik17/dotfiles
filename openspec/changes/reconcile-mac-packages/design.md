@@ -20,8 +20,8 @@ See proposal.md for why. What shapes the approach:
       or Ruby.
     - `brew list --cask clawscli/tap/claws` resolves on the work Mac, and `brew list --pinned`
       prints short names.
-    - `twg` came from Atlassian's installer into `~/.local/bin` and updates itself through the
-      `com.atlassian.twg.upkeep` LaunchAgent.
+    - `twg` came from Atlassian's installer into `~/.local/bin`. Its `com.atlassian.twg.upkeep`
+      LaunchAgent refreshes the OAuth login and reports new versions; `twg upgrade` installs them.
 
 ## Goals / Non-Goals
 
@@ -62,11 +62,11 @@ the rows are sorted. The install-script tests add machine-type renders:
 where `~/.local/bin` is already on `PATH`, so the installer leaves `~/.zshrc` alone. It skips when
 `twg` is on `PATH`. Otherwise it runs `curl -fsSL --retry 2 https://teamwork-graph.atlassian.com/cli/install | bash`
 interactively, and the installer handles consent, login and agent skills itself.
-Alternative: the `teamwork-graph-cli` cask, frozen. It does not update itself and installs to
-`/usr/local/bin`. Rejected for three reasons:
+Alternative: the `teamwork-graph-cli` cask, frozen. It installs to `/usr/local/bin`. Rejected for
+three reasons:
 - Atlassian sets a minimum version for security fixes, which a pin would hold back.
 - The upkeep job also refreshes the OAuth login.
-- Group 1.5 already installs self-updating CLIs with their own installers.
+- Group 1.5 already installs CLIs with their own installers and update commands.
 
 **D5. Where reference versions come from.**
 - The ten work rows take the work Mac's versions after `brew update` and `brew upgrade` of those

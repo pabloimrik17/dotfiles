@@ -794,10 +794,10 @@ fi
 # ------------------------------------------------------------------
 # Group 1.6: twg (Atlassian Teamwork Graph CLI; work machines only)
 # ------------------------------------------------------------------
-# Official installer, not the teamwork-graph-cli cask: twg updates itself, and a
-# brew pin would hold it below the minimum version Atlassian sets for security
-# fixes. The installer edits ~/.zshrc only when ~/.local/bin is missing from
-# PATH, and Group 1.5 has already added it.
+# Official installer, not the teamwork-graph-cli cask: a brew pin would hold twg
+# below the minimum version Atlassian sets for security fixes. The installer edits
+# ~/.zshrc only when ~/.local/bin is missing from PATH, and Group 1.5 has already
+# added it.
 if command -v twg &>/dev/null; then
     info "twg — already installed, skipping"
 elif confirm "Install twg (Atlassian Teamwork Graph CLI) with its official installer?"; then

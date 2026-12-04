@@ -16,8 +16,8 @@ The same review dropped two declarations that are installed on neither Mac.
       `clawscli/tap`.
     - CLI casks, frozen: `azure-cli`, `clawscli/tap/claws`, `zulu@17`.
     - App cask, unfrozen: `libreoffice`.
-    - `twg` (Atlassian Teamwork Graph CLI), through its official installer: it updates itself and
-      stays outside the freeze.
+    - `twg` (Atlassian Teamwork Graph CLI), through its official installer: it upgrades with
+      `twg upgrade` and stays outside the freeze.
 - Declare `openusage` (app cask, unfrozen) for every host.
 - `act` was first chosen for every host. On the Intel it also needed a Go source build, so it
   stays on `work` only (Inbox, 2026-12-04); agentic-task-xoqw decides where it belongs.
@@ -44,6 +44,8 @@ The same review dropped two declarations that are installed on neither Mac.
 - `agent-manager`: the Conductor cask requirement is removed.
 - `appstore-install`: Mela is the only Mac App Store app.
 - `fzf-cask-picker`: the Mac App Store prompt examples follow the one-app list.
+- `claude-code-plugins`: OpenUsage, which the autonomous plugin needs, comes from the core cask
+  group instead of a manual install.
 
 ## Impact
 
