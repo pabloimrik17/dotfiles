@@ -81,11 +81,11 @@ A brew package the repo declares with a reference version. Every host pins it wh
 _Avoid_: pinned package (alone), locked package
 
 **Reference version**:
-The version declared for a frozen package, verified on the reference host.
+The version declared for a frozen package, verified on its reference host.
 _Avoid_: target version, pinned version
 
 **Reference host**:
-The Mac whose installed versions the reference versions record: the Intel personal Mac.
+The Mac whose installed version a reference version records: the Intel personal Mac, or the work Mac for a package declared only for the work machine type.
 _Avoid_: main machine, primary host
 
 **Drift**:
