@@ -263,12 +263,13 @@ chezmoi git push
 ```sh
 bubo                  # brew: check what is outdated
 brew-upgrade-pinned <pkg>  # after reading its changelog; repins even if upgrade fails
-# Bump <pkg>'s BREW_VERSIONS row in run_onchange_install-packages.sh.tmpl
+# Bump <pkg>'s row in .chezmoitemplates/brew-versions
 brewsp                # list frozen and held packages
+brew-sync-frozen      # catch this host up to its rows (--list previews)
 update-extra          # the rest: gh extensions, omz plugins, skills, plannotator, themes, tv channels
 ```
 
-Brew packages are upgraded **per package**, not in bulk: a changelog can carry a behaviour change, a removed flag, or a new key that lands in a chezmoi-managed file — see the `classify-tool-updates` skill. The install script freezes every declared formula, CLI cask and font cask at a pinned version and warns when a host differs from its `BREW_VERSIONS` row. If brew refuses because a pinned dependency is outdated (`aoe` needs `tmux`), upgrade that dependency first with `brew-upgrade-pinned`. A version that is wrong for this repo can also be held with a reason and exit condition; an installed held package is pinned, a missing one is not installed, and `brew-upgrade-pinned` refuses any hold the install script has recorded. The freeze and holds are declared in `run_onchange_install-packages.sh.tmpl`, so they apply on both machines when its rendered content changes.
+Brew packages are upgraded **per package**, not in bulk: a changelog can carry a behaviour change, a removed flag, or a new key that lands in a chezmoi-managed file — see the `classify-tool-updates` skill. The install script freezes every declared formula, CLI cask and font cask at a pinned version and warns when a host differs from its `BREW_VERSIONS` row. If brew refuses because a pinned dependency is outdated (`aoe` needs `tmux`), upgrade that dependency first with `brew-upgrade-pinned`. A version that is wrong for this repo can also be held with a reason and exit condition; an installed held package is pinned, a missing one is not installed, and `brew-upgrade-pinned` refuses any hold the install script has recorded. The freeze and holds are declared in `.chezmoitemplates/brew-versions` and `.chezmoitemplates/brew-holds`, which the install script renders, so they apply on both machines when its rendered content changes. After the freeze, the script offers once (`[y/N]`) to sync a host whose packages are behind their rows; `DOTFILES_BREW_SYNC=no` skips the offer and `DOTFILES_BREW_SYNC=yes` accepts it at a terminal. A sync can overshoot a row, because brew installs only the current version.
 
 Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI, pnpm) use their own update paths. On work machines, `twg upgrade` installs new twg versions; its upkeep helper only reports them.
 Run `pnpm self-update` outside any project: inside one it only bumps that project's
