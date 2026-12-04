@@ -471,6 +471,7 @@ describe("a sync can be previewed without changing anything", () => {
         expect(result.status, result.output).toBe(0);
         expect(result.stdout).toBe("git 2.55.0 → ref 2.56.0 (brew: 2.57.0)\n");
         expect(result.changes).toEqual([]);
+        expect(result.calls.filter((call) => call.startsWith("outdated --cask"))).toEqual([]);
     });
 
     test("the brew column reads qualified tap names and casks, and is ? when brew omits one", () => {
@@ -495,6 +496,7 @@ describe("a sync can be previewed without changing anything", () => {
             "AlexsJones/llmfit/llmfit 1.1.15 → ref 1.1.16 (brew: 1.1.20)",
             "achannarasappa/tap/ticker 5.2.1 → ref 5.3.0 (brew: ?)",
         ]);
+        expect(result.calls).toContain("outdated --cask --greedy --verbose 1password-cli");
     });
 
     test("the installed version is the pinned one, as in the drift check", () => {

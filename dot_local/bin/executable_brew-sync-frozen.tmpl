@@ -138,11 +138,18 @@ brew_sync_collect() {
 }
 
 brew_sync_list() {
-    local entry kind pkg installed reference current outdated_formulae outdated_casks
+    local entry kind pkg installed reference current outdated_formulae outdated_casks="" cask_names=()
     brew_sync_collect || return 1
     [ "${#BREW_SYNC_CANDIDATES[@]}" -gt 0 ] || return 0
     outdated_formulae="$(brew outdated --formula --verbose 2>/dev/null)"
-    outdated_casks="$(brew outdated --cask --greedy --verbose 2>/dev/null)"
+    for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
+        [ "${entry%%|*}" = cask ] || continue
+        IFS='|' read -r kind pkg installed reference <<< "$entry"
+        cask_names+=("$pkg")
+    done
+    if [ "${#cask_names[@]}" -gt 0 ]; then
+        outdated_casks="$(brew outdated --cask --greedy --verbose "${cask_names[@]}" 2>/dev/null)"
+    fi
     for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
         IFS='|' read -r kind pkg installed reference <<< "$entry"
         if [ "$kind" = cask ]; then
