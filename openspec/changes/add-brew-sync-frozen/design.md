@@ -25,8 +25,9 @@ approach:
   otherwise from `~/.homebrew`, which holds no trust store (agentic-task-zsdv).
 - macOS `sort` (2.3-Apple) has `-V`. Checked 2026-12-04, it orders `1.17.0 < 1.17.0_1`,
   `3.7a < 3.7b < 3.10`, `17.0.9.1,17.60.1 < 17.0.21.1,17.70.201` and `2026.9.1.00 < 2026.11.30.00`.
-- On the Intel, no frozen formula depends on another frozen formula (`brew deps --installed`,
-  2026-12-04).
+- aoe depends on tmux (`brew info aoe`; `brew deps --installed` misses it). Brew refuses to upgrade a
+  formula while a pinned dependency is not at the latest version brew offers (`formula_installer.rb`,
+  checked 2026-12-04).
 
 ## Goals / Non-Goals
 
@@ -90,7 +91,11 @@ both environment lines are tested on the full render. `.chezmoiignore` drops the
   below the floor (the list is still printed), 1 when a brew call failed. The install script never
   repeats the floor constant or the arch test.
 
-**D5. One package at a time.** For each behind package in row order:
+**D5. One package at a time.** For each behind package in row order, except that a behind formula
+goes before every behind formula that depends on it (user decision, 2026-12-04): one
+`brew deps --formula --include-build --for-each` over the formula candidates, then a stable sort by
+the number of candidate dependencies. `brew deps` is recursive, so that count orders a dependency
+first. If `brew deps` fails, row order stays.
 1. On amd64, check the floor: `df -k` on `brew --prefix`, at least 13 × 1024² KiB available.
    Below it, warn and stop with status 3.
 2. Set a trap on INT and TERM that pins again and exits 130. It goes up before the unpin, so an
@@ -145,9 +150,10 @@ Alternative: a separate `confirm_no()`. Rejected: two prompt readers would drift
   merged] → Every install-script render in the tests goes through one helper that passes `--source`.
 - [`brew outdated --verbose` changes its text] → The brew column shows `?`; the sync itself does not
   read it.
-- [A frozen package depends on another frozen package that is pinned and outdated] → None does on the
-  Intel today. Brew's error names the pin; the upgrade fails, the package is pinned again, and the
-  failure is reported.
+- [A frozen formula depends on another frozen formula, as aoe needs tmux] → A behind dependency is
+  upgraded first. Brew still refuses when the dependency matches its row but brew offers a newer
+  version (tmux 3.7b against 3.8 on the Intel today): the upgrade fails, the formula is pinned again
+  and the failure is reported. A cycle that bumps aoe also bumps tmux to its newest version.
 - [An accepted sync on amd64 compiles build dependencies that stay installed] → The source-build
   warning before the prompt, and the floor before each package.
 - [A sync moves a host past a version the cycle has reviewed, for example llmfit 1.1.20 before

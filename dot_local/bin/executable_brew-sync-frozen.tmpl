@@ -204,6 +204,39 @@ brew_sync_one() {
     return 0
 }
 
+# Brew refuses to upgrade a formula while a pinned dependency is not at its latest version
+# (aoe needs tmux). brew deps is recursive, so sorting by the count of candidate
+# dependencies puts every behind dependency before the formulae that need it.
+brew_sync_order_by_deps() {
+    local entry kind pkg line dep other count max=0 i j names=() counts=() ordered=() deps
+    for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
+        IFS='|' read -r kind pkg _ <<< "$entry"
+        [ "$kind" = formula ] && names+=("$pkg")
+    done
+    [ "${#names[@]}" -gt 1 ] || return 0
+    deps="$(brew deps --formula --include-build --for-each "${names[@]}" 2>/dev/null)" || return 0
+    for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
+        IFS='|' read -r kind pkg _ <<< "$entry"
+        line="$(awk -v name="${pkg##*/}" '
+            { key = $1; sub(/:$/, "", key); sub(/.*\//, "", key) }
+            key == name { $1 = ""; print; exit }' <<< "$deps")"
+        count=0
+        for dep in $line; do
+            for other in "${names[@]}"; do
+                [ "${dep##*/}" = "${other##*/}" ] && count=$((count + 1))
+            done
+        done
+        counts+=("$count")
+        [ "$count" -le "$max" ] || max="$count"
+    done
+    for ((i = 0; i <= max; i++)); do
+        for j in "${!BREW_SYNC_CANDIDATES[@]}"; do
+            [ "${counts[j]}" -eq "$i" ] && ordered+=("${BREW_SYNC_CANDIDATES[j]}")
+        done
+    done
+    BREW_SYNC_CANDIDATES=("${ordered[@]}")
+}
+
 brew_sync_run() {
     local entry kind pkg installed reference amd64=0 done_count=0 failed=()
     brew_sync_collect || return 1
@@ -211,6 +244,7 @@ brew_sync_run() {
         brew_sync_info "No frozen package is behind its reference version"
         return 0
     fi
+    brew_sync_order_by_deps
     brew_sync_is_amd64 && amd64=1
     for entry in "${BREW_SYNC_CANDIDATES[@]}"; do
         IFS='|' read -r kind pkg installed reference <<< "$entry"

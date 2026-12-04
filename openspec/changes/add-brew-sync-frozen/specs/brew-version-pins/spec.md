@@ -47,6 +47,18 @@ reference version SHALL be left untouched.
 - **WHEN** chezmoi applies the repo on a host that is not macOS
 - **THEN** `~/.local/bin/brew-sync-frozen` is not installed
 
+### Requirement: A sync upgrades a behind dependency first
+
+Brew refuses to upgrade a formula while a pinned dependency is not at its latest version. When a
+behind frozen formula depends on another behind frozen formula, `brew-sync-frozen` SHALL upgrade the
+dependency first.
+
+#### Scenario: A behind dependency is upgraded first
+
+- **WHEN** two frozen formulae are behind and the first in row order depends on the second
+- **THEN** `brew-sync-frozen` unpins, upgrades and pins the dependency before the formula that needs
+  it
+
 ### Requirement: A sync uses the reference versions and holds of the same render
 
 `brew-sync-frozen` SHALL read the same reference versions and declared holds that the install script

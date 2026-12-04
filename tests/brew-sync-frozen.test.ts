@@ -70,6 +70,7 @@ case "$command" in
         esac
         ;;
     outdated) cat "$state/outdated-\${1#--}" 2>/dev/null ;;
+    deps) cat "$state/deps" ;;
     unpin)
         [ "$2" != "$FAIL_UNPIN" ] || exit 1
         awk -v name="$2" '$1 != name' "$state/pinned" > "$state/pinned.tmp"
@@ -118,6 +119,7 @@ type Fixture = {
     installed?: string[];
     pinned?: string[];
     upgrades?: string[];
+    deps?: string[];
     outdatedFormula?: string[];
     outdatedCask?: string[];
     arch?: "arm64" | "x86_64";
@@ -140,6 +142,7 @@ const defaultFixture = {
     installed: ["formula|git|2.55.0|git"],
     pinned: ["git 2.55.0"],
     upgrades: ["git|2.56.0"],
+    deps: [] as string[],
     outdatedFormula: [] as string[],
     outdatedCask: [] as string[],
     arch: "arm64",
@@ -177,6 +180,7 @@ function prepareHost(overrides: Fixture) {
         installed: fixture.installed,
         pinned: fixture.pinned,
         upgrades: fixture.upgrades,
+        deps: fixture.deps,
         "outdated-formula": fixture.outdatedFormula,
         "outdated-cask": fixture.outdatedCask,
         df: fixture.freeKib.map(String),
@@ -391,6 +395,28 @@ describe("a sync upgrades every behind frozen package one at a time", () => {
         };
         expect(managed("darwin")).toContain(".local/bin/brew-sync-frozen");
         expect(managed("linux")).not.toContain(".local/bin/brew-sync-frozen");
+    });
+});
+
+describe("a sync upgrades a behind dependency first", () => {
+    test("a behind dependency is upgraded before the formula that needs it", () => {
+        const result = runSync({
+            versions: ["aoe|1.26.0", "tmux|3.8"],
+            installed: ["formula|aoe|1.14.0|aoe", "formula|tmux|3.7b|tmux"],
+            pinned: ["aoe 1.14.0", "tmux 3.7b"],
+            upgrades: ["aoe|1.26.0", "tmux|3.8"],
+            deps: ["aoe: libevent ncurses tmux", "tmux: libevent ncurses"],
+        });
+        expect(result.status, result.output).toBe(0);
+        expect(result.calls).toContain("deps --formula --include-build --for-each aoe tmux");
+        expect(result.changes).toEqual([
+            "unpin --formula tmux",
+            "upgrade --formula tmux",
+            "pin --formula tmux",
+            "unpin --formula aoe",
+            "upgrade --formula aoe",
+            "pin --formula aoe",
+        ]);
     });
 });
 
