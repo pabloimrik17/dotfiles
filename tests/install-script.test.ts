@@ -44,10 +44,13 @@ function run(command: string[], env?: Record<string, string>) {
 
 const renders = new Map<string, string>();
 
-function render(os: string, arch = "arm64", machineType = "personal"): string {
+// A null machine type renders from a config that has none.
+function render(os: string, arch = "arm64", machineType: string | null = "personal"): string {
     const key = `${os}|${arch}|${machineType}`;
     const cached = renders.get(key);
     if (cached !== undefined) return cached;
+    const data: Record<string, unknown> = { chezmoi: { os, arch, destDir: "/home/test" } };
+    if (machineType !== null) data.machineType = machineType;
     const result = run([
         "chezmoi",
         "execute-template",
@@ -56,10 +59,7 @@ function render(os: string, arch = "arm64", machineType = "personal"): string {
         "--config-format",
         "toml",
         "--override-data",
-        JSON.stringify({
-            machineType,
-            chezmoi: { os, arch, destDir: "/home/test" },
-        }),
+        JSON.stringify(data),
         "--file",
         installerTemplate,
     ]);
@@ -68,11 +68,16 @@ function render(os: string, arch = "arm64", machineType = "personal"): string {
     return result.stdout;
 }
 
-test.each(["darwin", "linux"])("%s render passes bash -n", async (os) => {
+test.each([
+    ["darwin", "personal"],
+    ["darwin", "work"],
+    ["darwin", null],
+    ["linux", "personal"],
+] as const)("%s %p render passes bash -n", async (os, machineType) => {
     const root = await mkdtemp(path.join(tmpdir(), "install-script-render-"));
     temporaryDirectories.push(root);
     const script = path.join(root, "install.sh");
-    await writeFile(script, render(os));
+    await writeFile(script, render(os, "arm64", machineType));
     const result = run(["/bin/bash", "-n", script]);
     expect(result.exitCode, result.stderr).toBe(0);
 });
@@ -158,18 +163,156 @@ function renderedArray(rendered: string, name: string): string[] {
 
 const obsidianRow = "obsidian|Obsidian|Productivity|Knowledge base";
 
+const openusageRow = "openusage|OpenUsage|AI|AI usage tracker";
+const libreofficeRow = "libreoffice|LibreOffice|Productivity|Office suite";
+
 test.each([
-    ["arm64", 22],
-    ["amd64", 21],
-] as const)("the %s core cask set has %i rows and includes obsidian", (arch, count) => {
-    const core = renderedArray(render("darwin", arch), "ALL_CASKS").filter(
-        (row) => row.split("|")[2] !== "Optional",
+    ["arm64", "personal", 22],
+    ["amd64", "personal", 22],
+    ["arm64", "work", 23],
+    ["amd64", "work", 23],
+] as const)(
+    "the %s %s core cask set has %i rows and includes obsidian",
+    (arch, machineType, count) => {
+        const core = renderedArray(render("darwin", arch, machineType), "ALL_CASKS").filter(
+            (row) => row.split("|")[2] !== "Optional",
+        );
+        expect(core).toHaveLength(count);
+        expect(core).toContain(obsidianRow);
+        expect(core.indexOf(obsidianRow)).toBe(
+            core.indexOf("adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader") + 1,
+        );
+        expect(core).toContain(openusageRow);
+        expect(core.includes(libreofficeRow)).toBe(machineType === "work");
+    },
+);
+
+test.each([
+    ["arm64", "personal"],
+    ["amd64", "personal"],
+    ["arm64", "work"],
+    ["amd64", "work"],
+    ["arm64", null],
+] as const)(
+    "the %s %p render declares no conductor and only Mela from the App Store",
+    (arch, machineType) => {
+        const rendered = render("darwin", arch, machineType);
+        const casks = renderedArray(rendered, "ALL_CASKS").map((row) => row.split("|")[0]);
+        expect(casks).not.toContain("conductor");
+        expect(rendered).not.toMatch(/brew uninstall[^\n]*conductor/);
+        expect(renderedArray(rendered, "MAS_APPS")).toEqual(["1568924476|Mela|Recipe manager"]);
+    },
+);
+
+const sharedTaps = ["tarkah/tickrs", "achannarasappa/tap", "AlexsJones/llmfit", "schpet/tap"];
+const workTaps = ["elva-labs/elva", "avivsinai/tap", "clawscli/tap"];
+const sharedPackages = [
+    "git",
+    "git-delta",
+    "starship",
+    "eza",
+    "bat",
+    "zoxide",
+    "atuin",
+    "fzf",
+    "ripgrep",
+    "lazygit",
+    "worktrunk",
+    "terminal-notifier",
+    "fd",
+    "direnv",
+    "beads",
+    "gh",
+    "tmux",
+    "uv",
+    "mas",
+    "wget",
+    "television",
+    "tarkah/tickrs/tickrs",
+    "achannarasappa/tap/ticker",
+    "age",
+    "mole",
+    "aoe",
+    "glow",
+    "mdfried",
+    "AlexsJones/llmfit/llmfit",
+    "tuicr",
+    "schpet/tap/linear",
+    "googleworkspace-cli",
+];
+const workPackages = [
+    "act",
+    "elva-labs/elva/awsesh",
+    "avivsinai/tap/bitbucket-cli",
+    "cocoapods",
+    "commitizen",
+    "mongosh",
+    "watchman",
+];
+const workCliCasks = ["azure-cli", "clawscli/tap/claws", "zulu@17"];
+
+test.each([
+    ["personal", sharedTaps, sharedPackages, ["1password-cli"]],
+    [null, sharedTaps, sharedPackages, ["1password-cli"]],
+    [
+        "work",
+        [...sharedTaps, ...workTaps],
+        [...sharedPackages, ...workPackages],
+        ["1password-cli", ...workCliCasks],
+    ],
+] as const)(
+    "the %p render declares its brew taps, packages and CLI casks",
+    (machineType, taps, packages, cliCasks) => {
+        const rendered = render("darwin", "arm64", machineType);
+        expect(renderedArray(rendered, "BREW_TAPS")).toEqual([...taps]);
+        expect(renderedArray(rendered, "BREW_PACKAGES")).toEqual([...packages]);
+        expect(renderedArray(rendered, "BREW_CLI_CASKS")).toEqual([...cliCasks]);
+    },
+);
+
+test("a config without a machine type renders the personal version rows", () => {
+    expect(renderedArray(render("darwin", "arm64", null), "BREW_VERSIONS")).toEqual(
+        renderedArray(render("darwin", "arm64", "personal"), "BREW_VERSIONS"),
     );
-    expect(core).toHaveLength(count);
-    expect(core).toContain(obsidianRow);
-    expect(core.indexOf(obsidianRow)).toBe(
-        core.indexOf("adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader") + 1,
-    );
+});
+
+test.each([
+    ["elva-labs/elva/awsesh", "awsesh"],
+    ["avivsinai/tap/bitbucket-cli", "bkt"],
+    ["cocoapods", "pod"],
+    ["commitizen", "cz"],
+    ["mongosh", "mongosh"],
+    ["watchman", "watchman"],
+    ["act", "act"],
+])("pkg_bin maps %s to %s", (pkg, bin) => {
+    const pkgBin = render("darwin", "arm64", "work").match(/^pkg_bin\(\) \{[\s\S]*?^\}/m)?.[0];
+    expect(pkgBin).toBeDefined();
+    const result = run(["/bin/bash", "-c", `${pkgBin}\npkg_bin "$1"`, "pkg_bin", pkg]);
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.stdout).toBe(`${bin}\n`);
+});
+
+test("the non-macOS instructions name none of the work entries", () => {
+    const lines = render("linux", "amd64", "work").split("\n");
+    const cliTools = lines.filter((line) => line.startsWith('info "  CLI tools:'));
+    expect(cliTools.length).toBeGreaterThan(0);
+    for (const line of cliTools) expect(line.split(/[:,"]\s*/)).not.toContain("act");
+    const text = lines.join("\n");
+    for (const entry of [
+        "awsesh",
+        "bitbucket-cli",
+        "bkt",
+        "cocoapods",
+        "commitizen",
+        "mongosh",
+        "watchman",
+        "azure-cli",
+        "claws",
+        "zulu@17",
+        "twg",
+    ]) {
+        expect(text, entry).not.toContain(entry);
+    }
 });
 
 test("obsidian carries no brew pin or version freeze", () => {
@@ -1046,5 +1189,108 @@ test("Greptile's login and install lines are printed, and nothing pins or brews 
     }
     for (const file of ["renovate.json", "dot_zshrc.tmpl"]) {
         expect(await readFile(path.join(repositoryRoot, file), "utf8")).not.toMatch(/greptile/i);
+    }
+});
+
+const twgGroup = "# Group 1.6: twg";
+const twgInstaller = "https://teamwork-graph.atlassian.com/cli/install";
+
+// Runs the macOS twg step of a work render with twg, curl and the installer's
+// bash stubbed as asked.
+async function runTwgGroup(options: {
+    twg?: boolean;
+    confirmed?: boolean;
+    curlExit?: number;
+    installerExit?: number;
+}) {
+    const { root, bin } = await scratch("install-script-twg-");
+    const curlLog = path.join(root, "curl.log");
+    const installerLog = path.join(root, "installer.log");
+    if (options.twg) await writeExecutable(path.join(bin, "twg"), "#!/bin/sh\n");
+    await writeExecutable(
+        path.join(bin, "curl"),
+        `#!/bin/sh\nprintf '%s\\n' "$*" >> "$CURL_LOG"\necho 'echo installer'\nexit ${options.curlExit ?? 0}\n`,
+    );
+    await writeExecutable(
+        path.join(bin, "bash"),
+        `#!/bin/sh\n/bin/cat >> "$INSTALLER_LOG"\nexit ${options.installerExit ?? 0}\n`,
+    );
+    const script = path.join(root, "twg.sh");
+    // The real script sets pipefail, which is what lets a failed download count.
+    await writeFile(
+        script,
+        `set -o pipefail
+${shellHelpers}${section(render("darwin", "arm64", "work"), twgGroup, "# Television:")}
+printf 'ERROR_COUNT=%s\\n' "$ERRORS"
+`,
+    );
+    const result = run(["/bin/bash", script], {
+        PATH: bin,
+        CURL_LOG: curlLog,
+        INSTALLER_LOG: installerLog,
+        CONFIRMED: options.confirmed === false ? "0" : "1",
+    });
+    expect(result.exitCode, result.stderr).toBe(0);
+    return {
+        output: result.stdout,
+        curl: await readFile(curlLog, "utf8").catch(() => ""),
+        installer: await readFile(installerLog, "utf8").catch(() => ""),
+    };
+}
+
+test("the twg step runs Atlassian's installer when twg is missing", async () => {
+    const result = await runTwgGroup({});
+    expect(result.output).toContain(
+        "CONFIRM: Install twg (Atlassian Teamwork Graph CLI) with its official installer?",
+    );
+    expect(result.curl).toBe(`-fsSL --retry 2 ${twgInstaller}\n`);
+    expect(result.installer).toBe("echo installer\n");
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("the twg step skips a twg already on PATH", async () => {
+    const result = await runTwgGroup({ twg: true });
+    expect(result.output).toContain("INFO: twg — already installed, skipping");
+    expect(result.output).not.toContain("CONFIRM:");
+    expect(result.curl).toBe("");
+});
+
+test("a declined twg step downloads nothing", async () => {
+    const result = await runTwgGroup({ confirmed: false });
+    expect(result.output).toContain("INFO: Skipping twg.");
+    expect(result.curl).toBe("");
+    expect(result.installer).toBe("");
+});
+
+test.each([
+    ["download", { curlExit: 22 }],
+    ["installer", { installerExit: 1 }],
+] as const)("a failed twg %s is counted and the script continues", async (_, failure) => {
+    const result = await runTwgGroup(failure);
+    expect(result.output).toContain("ERROR: Failed to install twg");
+    expect(result.output).toContain("ERROR_COUNT=1");
+});
+
+test("the twg step renders only on work, after Group 1.5 puts ~/.local/bin on PATH", () => {
+    const work = render("darwin", "arm64", "work");
+    const pathExport = work.indexOf('export PATH="$OPENCODE_BIN_DIR:$HOME/.local/bin:$PATH"');
+    expect(pathExport).toBeGreaterThan(-1);
+    expect(work.indexOf(twgGroup)).toBeGreaterThan(pathExport);
+    for (const machineType of ["personal", null]) {
+        const rendered = render("darwin", "arm64", machineType);
+        expect(rendered, String(machineType)).not.toContain(twgGroup);
+        expect(rendered, String(machineType)).not.toContain(twgInstaller);
+    }
+});
+
+test.each(["personal", "work"])("no brew entry in the %s render names twg", (machineType) => {
+    const rendered = render("darwin", "arm64", machineType);
+    for (const name of ["BREW_TAPS", "BREW_PACKAGES", "BREW_CLI_CASKS", "BREW_VERSIONS"]) {
+        const rows = renderedArray(rendered, name);
+        expect(rows.length, name).toBeGreaterThan(0);
+        expect(
+            rows.some((row) => /twg|teamwork-graph/.test(row)),
+            name,
+        ).toBe(false);
     }
 });

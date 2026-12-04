@@ -127,7 +127,7 @@ fi
 # ------------------------------------------------------------------
 # Group 1: Brew packages
 # ------------------------------------------------------------------
-BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)
+BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap{{ if eq (get . "machineType" | default "") "work" }} elva-labs/elva avivsinai/tap clawscli/tap{{ end }})
 # Tap-sourced formulae are listed fully qualified (<user>/<tap>/<formula>).
 # Homebrew 6 refuses to load a bare-named formula from a third-party tap, so a
 # bare entry is uninstallable on a fresh host — and an untrusted tap is omitted
@@ -160,24 +160,40 @@ BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)
 # name, not by gid. Use placeholders here; keep personal IDs and values out.
 # After the check passes, run brew-upgrade-pinned googleworkspace-cli, then bump
 # the googleworkspace-cli BREW_VERSIONS row to the verified installed version.
-BREW_PACKAGES=(git git-delta starship eza bat zoxide atuin fzf ripgrep lazygit worktrunk terminal-notifier fd direnv beads gh tmux uv mas wget television tarkah/tickrs/tickrs achannarasappa/tap/ticker age mole aoe glow mdfried AlexsJones/llmfit/llmfit tuicr schpet/tap/linear googleworkspace-cli)
+BREW_PACKAGES=(git git-delta starship eza bat zoxide atuin fzf ripgrep lazygit worktrunk terminal-notifier fd direnv beads gh tmux uv mas wget television tarkah/tickrs/tickrs achannarasappa/tap/ticker age mole aoe glow mdfried AlexsJones/llmfit/llmfit tuicr schpet/tap/linear googleworkspace-cli{{ if eq (get . "machineType" | default "") "work" }} act elva-labs/elva/awsesh avivsinai/tap/bitbucket-cli cocoapods commitizen mongosh watchman{{ end }})
 # CLI tools shipped as casks: they install with --cask and freeze as casks.
-BREW_CLI_CASKS=(1password-cli)
+BREW_CLI_CASKS=(1password-cli{{ if eq (get . "machineType" | default "") "work" }} azure-cli clawscli/tap/claws zulu@17{{ end }})
 
-# Reference versions from the Intel host. Keep one row for every formula in
+# Reference versions from each package's reference host: the Intel host, or the
+# work Mac for an entry that renders only on work. Keep one row for every formula in
 # BREW_PACKAGES and ZSH_PLUGIN_FORMULAE, every cask in BREW_CLI_CASKS, and every
 # font cask in FONT_CASKS.
 # A mismatch is reported after pinning; brew cannot install an older version.
 BREW_VERSIONS=(
     "1password-cli|2.41.0"
     "achannarasappa/tap/ticker|5.3.0"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "act|0.2.99"
+{{- end }}
     "age|1.3.2"
     "AlexsJones/llmfit/llmfit|1.1.16"
     "aoe|1.14.0"
     "atuin|18.22.0"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "avivsinai/tap/bitbucket-cli|0.41.1"
+    "azure-cli|2.94.0"
+{{- end }}
     "bat|0.26.1"
     "beads|1.3.0"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "clawscli/tap/claws|0.18.1"
+    "cocoapods|1.17.0_1"
+    "commitizen|4.20.1"
+{{- end }}
     "direnv|2.37.1"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "elva-labs/elva/awsesh|1.6.1"
+{{- end }}
     "eza|0.23.5"
     "fd|10.5.0"
     "font-hack-nerd-font|3.5.1"
@@ -192,6 +208,9 @@ BREW_VERSIONS=(
     "mas|7.0.0"
     "mdfried|0.22.5"
     "mole|1.53.0"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "mongosh|2.14.3"
+{{- end }}
     "ripgrep|15.2.0"
     "schpet/tap/linear|2.6.0"
     "starship|1.26.0"
@@ -201,12 +220,18 @@ BREW_VERSIONS=(
     "tmux|3.7b"
     "tuicr|0.25.0"
     "uv|0.12.13"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "watchman|2026.11.30.00"
+{{- end }}
     "wget|1.25.0"
     "worktrunk|0.77.0"
     "zoxide|0.10.0"
     "zsh-autosuggestions|0.7.1"
     "zsh-completions|0.36.0"
     "zsh-syntax-highlighting|0.8.0"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "zulu@17|17.0.21.1,17.70.201"
+{{- end }}
 )
 
 # ---- Platform constraint: Intel x86_64 bottle EOL -------------------------
@@ -260,6 +285,8 @@ pkg_bin() {
         worktrunk) echo "wt" ;;
         beads)     echo "bd" ;;
         television) echo "tv" ;;
+        cocoapods) echo "pod" ;;
+        commitizen) echo "cz" ;;
         # Qualified tap entries: the identity mapping would yield
         # "achannarasappa/tap/ticker", and `command -v` on that can never
         # succeed — the idempotency check would fail on every run and the
@@ -267,6 +294,8 @@ pkg_bin() {
         tarkah/tickrs/tickrs)      echo "tickrs" ;;
         achannarasappa/tap/ticker) echo "ticker" ;;
         AlexsJones/llmfit/llmfit)  echo "llmfit" ;;
+        elva-labs/elva/awsesh)     echo "awsesh" ;;
+        avivsinai/tap/bitbucket-cli) echo "bkt" ;;
         googleworkspace-cli)      echo "gws" ;;
         schpet/tap/linear)         echo "linear" ;;
         *)         echo "$1" ;;
@@ -761,6 +790,27 @@ else
     info "Skipping opencode + CodeRabbit + Codex official-installer setup."
 fi
 
+{{ if eq (get . "machineType" | default "") "work" -}}
+# ------------------------------------------------------------------
+# Group 1.6: twg (Atlassian Teamwork Graph CLI; work machines only)
+# ------------------------------------------------------------------
+# Official installer, not the teamwork-graph-cli cask: a brew pin would hold twg
+# below the minimum version Atlassian sets for security fixes. The installer edits
+# ~/.zshrc only when ~/.local/bin is missing from PATH, and Group 1.5 has already
+# added it.
+if command -v twg &>/dev/null; then
+    info "twg — already installed, skipping"
+elif confirm "Install twg (Atlassian Teamwork Graph CLI) with its official installer?"; then
+    info "  Installing twg via official installer..."
+    if ! curl -fsSL --retry 2 https://teamwork-graph.atlassian.com/cli/install | bash; then
+        error "Failed to install twg"
+    fi
+    hash -r
+else
+    info "Skipping twg."
+fi
+
+{{ end -}}
 # ------------------------------------------------------------------
 # Television: download community cable channels
 # ------------------------------------------------------------------
@@ -1276,15 +1326,16 @@ ALL_CASKS=(
     "claude|Claude|AI|Claude desktop app"
     "chatgpt|ChatGPT|AI|ChatGPT desktop app"
     "ollama-app|Ollama|AI|Local LLM runner"
-{{ if eq .chezmoi.arch "arm64" -}}
-    "conductor|Conductor|AI|Claude code parallelisation"
-{{ end -}}
     "tailscale-app|Tailscale|Productivity|Mesh VPN based on WireGuard"
     "1password|1Password|Security|Password manager"
     "iina|IINA|Media|Modern media player"
     "superwhisper|superwhisper|AI|Voice-to-text via Whisper"
+    "openusage|OpenUsage|AI|AI usage tracker"
     "adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader"
     "obsidian|Obsidian|Productivity|Knowledge base"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "libreoffice|LibreOffice|Productivity|Office suite"
+{{- end }}
     "telegram|Telegram|Optional|Messaging"
     "whatsapp|WhatsApp.localized/WhatsApp|Optional|Messaging"
     "microsoft-teams|Microsoft Teams|Optional|Video conferencing"
@@ -1490,7 +1541,6 @@ fi
 # Format: "app_id|app_name|description"
 # ------------------------------------------------------------------
 MAS_APPS=(
-    "6714467650|Perplexity|AI search assistant"
     "1568924476|Mela|Recipe manager"
 )
 
@@ -2764,7 +2814,7 @@ fi
 
 info "Installation complete!"
 {{ if eq .chezmoi.os "darwin" -}}
-info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, terminal-notifier, fd, direnv, beads, gh, tmux, uv, wget, opencode, codex, tickrs, ticker, age, mole, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op"
+info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, terminal-notifier, fd, direnv, beads, gh, tmux, uv, wget, opencode, codex, tickrs, ticker, age, mole, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op{{ if eq (get . "machineType" | default "") "work" }}, act, awsesh, bkt, pod, cz, mongosh, watchman, az, claws, java (zulu@17), twg{{ end }}"
 {{ else -}}
 info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, fd, direnv, beads, gh, tmux, uv, wget, opencode, codex, tickrs, ticker, age, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op"
 {{ end -}}

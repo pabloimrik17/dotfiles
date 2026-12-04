@@ -89,16 +89,18 @@ If `fzf` is not in PATH when the cask group runs, the script SHALL fall back to 
 - **WHEN** Group 1 (brew formulae) was skipped and fzf is not available
 - **THEN** the script prints the full list of pending casks with descriptions and asks "Install all N pending GUI apps? [Y/n]"
 
-### Requirement: MAS apps use the same adaptive pattern
+### Requirement: Mac App Store apps use the same adaptive prompt
 
-Mac App Store apps SHALL use the same adaptive threshold behavior (0=skip, 1-3=direct prompt with description, 4+=fzf picker). The `mas list` command SHALL be used to determine which apps are already installed.
+Mac App Store apps SHALL use the same adaptive threshold behavior as casks (0 pending = skip, 1-3 =
+direct prompt with description, 4+ = fzf picker). The `mas list` command SHALL be used to determine
+which apps are already installed.
 
-#### Scenario: Both MAS apps already installed
+#### Scenario: Every MAS app already installed
 
-- **WHEN** `mas list` output contains both app IDs
-- **THEN** the script prints "App Store apps: 2/2 installed" and skips without prompting
+- **WHEN** `mas list` output contains every declared app ID
+- **THEN** the script prints "App Store apps: 1/1 installed" and skips without prompting
 
 #### Scenario: One MAS app missing
 
 - **WHEN** one MAS app is not in `mas list` output
-- **THEN** the script prompts: "Install Perplexity (AI search assistant)? [Y/n]"
+- **THEN** the script prompts: "Install Mela (Recipe manager)? [Y/n]"

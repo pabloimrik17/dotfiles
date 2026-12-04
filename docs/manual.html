@@ -2652,7 +2652,49 @@
                                     version differs. <code>BREW_HOLDS</code> carry a reason and exit
                                     condition; a missing held package is skipped with a warning.
                                     Chezmoi re-runs the script when its rendered content changes. A
-                                    hand-made <code>brew pin</code> is invisible to the repo
+                                    hand-made <code>brew pin</code> is invisible to the repo.
+                                    Work-only packages and their rows render only when
+                                    <code>machineType</code> is <code>work</code>; their reference
+                                    versions come from the work Mac
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Work machine packages</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Package</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Formulae</td>
+                                <td>
+                                    <code>act</code>, <code>awsesh</code>,
+                                    <code>bkt</code> (bitbucket-cli), <code>pod</code> (cocoapods),
+                                    <code>cz</code> (commitizen), <code>mongosh</code>,
+                                    <code>watchman</code> &mdash; frozen
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>CLI casks</td>
+                                <td>
+                                    <code>az</code> (azure-cli), <code>claws</code>,
+                                    <code>zulu@17</code> (JDK 17; pkg, asks for sudo) &mdash; frozen
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>LibreOffice</td>
+                                <td>Core app cask, work only</td>
+                            </tr>
+                            <tr>
+                                <td><code>twg</code></td>
+                                <td>
+                                    Atlassian Teamwork Graph CLI from its official installer (Group
+                                    1.6), outside the freeze; upgrade with <code>twg upgrade</code>
                                 </td>
                             </tr>
                         </tbody>
@@ -3433,8 +3475,11 @@
                                 <td>Requirements</td>
                                 <td>
                                     <code>bun</code> and the <code>openusage</code> CLI on
-                                    <code>PATH</code>. OpenUsage is installed manually; without it
-                                    the gate reports <code>not-evaluable</code>
+                                    <code>PATH</code>. OpenUsage is a core cask on every host; its
+                                    CLI ships inside the app
+                                    (<code>Contents/Helpers/openusage</code>), and the app links it
+                                    to <code>/usr/local/bin/openusage</code>. Without it the gate
+                                    reports <code>not-evaluable</code>
                                 </td>
                             </tr>
                             <tr>
@@ -5398,13 +5443,6 @@
                                     ends in <code>0 # aoe-hooks</code> or carries the legacy
                                     <code>aoe-hooks/$AOE_INSTANCE_ID</code> path); groups other
                                     tools add, such as Rex's <code>SessionStart</code> hook, survive
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>Conductor</td>
-                                <td>
-                                    GUI alternative on Apple-Silicon Macs (cask, arm64-only) &mdash;
-                                    see README
                                 </td>
                             </tr>
                         </tbody>

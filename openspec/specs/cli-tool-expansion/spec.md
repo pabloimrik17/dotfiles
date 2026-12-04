@@ -3,11 +3,12 @@
 ## Purpose
 
 TBD - created by archiving change mac-dev-setup. Update Purpose after archive.
+
 ## Requirements
 
 ### Requirement: BREW_PACKAGES array includes all actively used CLI tools
 
-The `BREW_PACKAGES` array SHALL contain the following 32 packages:
+In every render, the `BREW_PACKAGES` array SHALL contain the following 32 packages:
 
 `git`, `git-delta`, `starship`, `eza`, `bat`, `zoxide`, `atuin`, `fzf`, `ripgrep`,
 `lazygit`, `worktrunk`, `terminal-notifier`, `fd`, `direnv`, `beads`, `gh`, `tmux`,
@@ -38,13 +39,16 @@ use the identity `pkg_bin` mapping (binary name equals package name).
 formula named `gws` SHALL NOT appear in `BREW_PACKAGES`: it installs a different `gws` binary, and
 Homebrew declares the two formulae as conflicting.
 
+A render for the `work` machine type also contains the packages of the requirement "Work machines
+declare their own brew packages".
+
 For llmfit the qualification also selects the channel: the bare name `llmfit` SHALL NOT be used,
 because it resolves to the `homebrew/core` formula instead of the tap the `llmfit-install`
 capability requires.
 
 #### Scenario: All packages listed in array
 
-- **WHEN** the install script is loaded
+- **WHEN** the install script is rendered for machine type `personal`
 - **THEN** the `BREW_PACKAGES` array contains exactly 32 entries
 
 #### Scenario: opencode absent from array
@@ -308,7 +312,7 @@ After the brew packages group completes, if `tv` is available in PATH, the insta
 ### Requirement: BREW_TAPS array registers third-party Homebrew taps before installs
 
 The install script SHALL declare a `BREW_TAPS` array immediately above `BREW_PACKAGES` listing every
-third-party tap required by any package in `BREW_PACKAGES`. Before the `BREW_PACKAGES` pre-scan
+third-party tap required by any package in `BREW_PACKAGES` or `BREW_CLI_CASKS`. Before the `BREW_PACKAGES` pre-scan
 runs, the script SHALL iterate `BREW_TAPS` and, for each entry, grant it trust with
 `brew trust --tap "$tap"` and then register it with `brew tap "$tap"`. Both commands SHALL be
 considered idempotent — re-running on a host where the tap is already trusted and registered SHALL
@@ -316,7 +320,8 @@ succeed without re-fetching.
 
 The value of `BREW_TAPS` SHALL be `(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)`
 — the taps currently required (for the `tickrs`, `ticker`, `llmfit` and `linear` formulas
-respectively).
+respectively). A render for the `work` machine type SHALL add `elva-labs/elva`, `avivsinai/tap` and
+`clawscli/tap`, the taps of its work-only packages; no other render contains them.
 
 Homebrew 6 gates third-party taps behind `brew trust`'s store. An untrusted tap's formulae are
 refused when addressed by bare name and omitted from `brew outdated`, so a package can fall
@@ -394,3 +399,65 @@ That is accepted for the taps declared in `BREW_TAPS` and for no other tap.
 - **WHEN** a formula from a `BREW_TAPS` entry has a newer version available
 - **THEN** `brew outdated` reports it without requiring the fully-qualified name to be passed
   explicitly
+
+#### Scenario: Work taps render only on a work machine
+
+- **WHEN** the install script is rendered for machine type `work`
+- **THEN** `BREW_TAPS` contains `elva-labs/elva`, `avivsinai/tap` and `clawscli/tap` after the four
+  shared taps
+- **AND** a render for machine type `personal` contains none of the three
+
+### Requirement: Work machines declare their own brew packages
+
+On macOS, a render for the `work` machine type SHALL add `act`, `elva-labs/elva/awsesh`,
+`avivsinai/tap/bitbucket-cli`, `cocoapods`, `commitizen`, `mongosh` and `watchman` to
+`BREW_PACKAGES`, and `azure-cli`, `clawscli/tap/claws` and `zulu@17` to `BREW_CLI_CASKS`. A render
+for any other machine type, or without one, SHALL contain none of them. They are installed and
+frozen like every other entry of those arrays.
+
+#### Scenario: Work render adds the work packages
+
+- **WHEN** the install script is rendered for machine type `work`
+- **THEN** `BREW_PACKAGES` contains the seven work formulae and `BREW_CLI_CASKS` contains the three
+  work casks, each tap-sourced entry written as `<user>/<tap>/<name>`
+
+#### Scenario: Personal render omits them
+
+- **WHEN** the install script is rendered for machine type `personal`
+- **THEN** neither array contains any of the ten work entries
+
+#### Scenario: Config without a machine type
+
+- **WHEN** the install script is rendered from a config that has no machine type
+- **THEN** it renders without error and contains none of the ten work entries
+
+#### Scenario: Non-macOS fallback omits them
+
+- **WHEN** the script runs on a non-macOS system
+- **THEN** its printed instructions name none of the ten work entries
+
+### Requirement: Work-only formulae map to their binaries
+
+`pkg_bin` SHALL map `elva-labs/elva/awsesh` to `awsesh`, `avivsinai/tap/bitbucket-cli` to `bkt`,
+`cocoapods` to `pod` and `commitizen` to `cz`. `act`, `mongosh` and `watchman` SHALL use the
+identity mapping.
+
+#### Scenario: awsesh maps to its own binary name
+
+- **WHEN** `pkg_bin "elva-labs/elva/awsesh"` is called
+- **THEN** the function returns `awsesh` (via a dedicated `case` arm, not the identity mapping)
+
+#### Scenario: bitbucket-cli maps to bkt
+
+- **WHEN** `pkg_bin "avivsinai/tap/bitbucket-cli"` is called
+- **THEN** the function returns `bkt`
+
+#### Scenario: cocoapods maps to pod
+
+- **WHEN** `pkg_bin "cocoapods"` is called
+- **THEN** the function returns `pod`
+
+#### Scenario: commitizen maps to cz
+
+- **WHEN** `pkg_bin "commitizen"` is called
+- **THEN** the function returns `cz`
