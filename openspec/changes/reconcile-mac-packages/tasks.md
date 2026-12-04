@@ -51,7 +51,7 @@
 
 - [x] 5.1 `openspec validate reconcile-mac-packages` passes (strict reports only the three long
   MODIFIED requirements), `bun test` and the linters pass
-- [ ] 5.2 Open the PR
+- [x] 5.2 Open the PR
 
 ## Workflow follow-up
 
