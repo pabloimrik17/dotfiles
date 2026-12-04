@@ -49,6 +49,7 @@ function shellArray(values: string[]): string {
 // resolves for `brew list --formula <qualified name>`.
 const brewStub = `#!/bin/bash
 printf '%s|%s\\n' "\${XDG_CONFIG_HOME-unset}" "$*" >> "$BREW_STATE/log"
+printf '%s\\n' "\${HOMEBREW_NO_AUTO_UPDATE-unset}" >> "$BREW_STATE/auto-update"
 state="$BREW_STATE"
 command="$1"
 shift
@@ -172,6 +173,7 @@ function prepareHost(overrides: Fixture) {
     writeExecutable(path.join(bin, "uname"), unameStub);
     const stateFiles: Record<string, string[]> = {
         log: [],
+        "auto-update": [],
         installed: fixture.installed,
         pinned: fixture.pinned,
         upgrades: fixture.upgrades,
@@ -192,6 +194,7 @@ function prepareHost(overrides: Fixture) {
     const environment: Record<string, string | undefined> = { ...process.env };
     delete environment.XDG_CONFIG_HOME;
     delete environment.DOTFILES_BREW_SYNC;
+    delete environment.HOMEBREW_NO_AUTO_UPDATE;
     Object.assign(
         environment,
         {
@@ -223,6 +226,9 @@ function brewLog(state: string) {
             .map((entry) => entry.call)
             .filter((call) => /^(unpin|upgrade|pin) /.test(call)),
         xdg: log.map((entry) => entry.xdg),
+        autoUpdate: readFileSync(path.join(state, "auto-update"), "utf8")
+            .split("\n")
+            .filter(Boolean),
         pinned: readFileSync(path.join(state, "pinned"), "utf8").split("\n").filter(Boolean),
     };
 }
@@ -574,6 +580,12 @@ describe("a sync sees the third-party taps in any shell", () => {
         });
         expect(result.xdg.length).toBeGreaterThan(0);
         expect(new Set(result.xdg)).toEqual(new Set(["/custom/config"]));
+    });
+
+    test("brew never auto-updates, so a sync installs the version --list showed", () => {
+        const result = runSync(tapFixture(renderedHelper()));
+        expect(result.changes).toContain("upgrade --formula schpet/tap/linear");
+        expect(new Set(result.autoUpdate)).toEqual(new Set(["1"]));
     });
 });
 

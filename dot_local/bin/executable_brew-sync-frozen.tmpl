@@ -5,6 +5,8 @@ set -o pipefail
 # Brew reads tap trust from $XDG_CONFIG_HOME/homebrew, and only .zshrc exports it.
 # Without trust, brew outdated leaves out every third-party tap formula.
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+# Otherwise brew upgrade can refresh the taps first and install past the version --list showed.
+export HOMEBREW_NO_AUTO_UPDATE=1
 
 BREW_VERSIONS=({{ template "brew-versions" . }})
 BREW_HOLDS=({{ template "brew-holds" . }})

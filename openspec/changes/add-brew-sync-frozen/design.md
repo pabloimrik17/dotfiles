@@ -59,10 +59,10 @@ Alternatives:
 - Rows passed as arguments by the install script. Rejected: a manual run would have no data.
 
 **D2. The helper is one bash template.** `dot_local/bin/executable_brew-sync-frozen.tmpl`:
-`#!/bin/bash`, an `XDG_CONFIG_HOME` default, the two arrays, then its logic between
-`# BEGIN BREW_SYNC_FROZEN_HELPERS` and `# END BREW_SYNC_FROZEN_HELPERS`. Tests extract that block and
-supply their own arrays, as `tests/brew-freeze.test.ts` does. The data invariant and the
-`XDG_CONFIG_HOME` default are tested on the full render. `.chezmoiignore` drops the helper when
+`#!/bin/bash`, an `XDG_CONFIG_HOME` default, `HOMEBREW_NO_AUTO_UPDATE=1`, the two arrays, then its
+logic between `# BEGIN BREW_SYNC_FROZEN_HELPERS` and `# END BREW_SYNC_FROZEN_HELPERS`. Tests extract
+that block and supply their own arrays, as `tests/brew-freeze.test.ts` does. The data invariant and
+both environment lines are tested on the full render. `.chezmoiignore` drops the helper when
 `.chezmoi.os` is not `darwin`.
 
 **D3. Deciding that a package is behind.**
@@ -98,7 +98,9 @@ supply their own arrays, as `tests/brew-freeze.test.ts` does. The data invariant
 3. `brew unpin --<kind> <short>`. If it fails, clear the trap, record a failure and go to the next
    package.
 4. `brew upgrade --<kind> <package>`, with the declared name: a bare tap formula name can resolve to
-   homebrew/core, as `llmfit` does.
+   homebrew/core, as `llmfit` does. Brew does not auto-update first (`HOMEBREW_NO_AUTO_UPDATE=1`,
+   user decision 2026-12-04): a refresh of the taps, which brew runs when its last update is over
+   24 h old, could install past the version the brew column of `--list` showed at consent.
 5. `brew pin --<kind> <short>`, whatever the upgrade returned. Then clear the trap.
 6. Re-read the installed version, print `old → new`, and warn on overshoot or when the package is
    still behind.
@@ -151,6 +153,9 @@ Alternative: a separate `confirm_no()`. Rejected: two prompt readers would drift
 - [A sync moves a host past a version the cycle has reviewed, for example llmfit 1.1.20 before
   group 11] → `--list` shows the brew column before consent, and the epic note sets
   `DOTFILES_BREW_SYNC=no` for runs driven through Rex.
+- [Brew's tap metadata is stale, so its current version is below the reference] → Without the
+  auto-update the upgrade lands short, and the package is reported as still behind. Run
+  `brew update` by hand, then sync again.
 - [Silent success, against `managed-step-failure-visibility`] → The `XDG_CONFIG_HOME` default and its
   test. A failed sync is a warning, and `--list` and the drift warnings stay as the check.
 - [oxfmt runs on every staged file] → Check that it leaves the extensionless partials and the
