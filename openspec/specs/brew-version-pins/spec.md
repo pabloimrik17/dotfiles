@@ -103,36 +103,6 @@ be dropped from the record without calling `brew unpin`, so lifting a declaratio
 - **WHEN** the install script runs twice with the declared list unchanged
 - **THEN** no hold is released, and `brew list --pinned` reports the same set after both runs
 
-### Requirement: beads is held at the last release whose schema matches the local databases
-
-`beads` SHALL be held. Version `1.2.2` is `v1.1.2` republished under a higher version number: its
-binary understands schema version 53, while the Dolt databases on this machine are migrated to
-schema version 65. Every `bd` command fails against a held-back binary, and the `bd prime` session
-hook fails invisibly — memories simply stop appearing in injected context, so sessions continuing to
-start normally is not evidence that an upgrade was clean.
-
-This hold SHALL apply to every host regardless of architecture. It is a correctness hold, not a build
-cost hold: on `arm64` hosts `beads` is a bottled pour, so an unwanted upgrade lands there more
-easily than on a host that would have to compile it.
-
-The exit condition SHALL be a `beads` release whose schema cursor reaches version 65 or higher.
-
-#### Scenario: beads is held on any architecture
-
-- **WHEN** the install script runs on either an `amd64` or an `arm64` macOS host where `beads` is
-  installed
-- **THEN** `beads` is held, and the hold is not conditional on architecture
-
-#### Scenario: A bulk upgrade cannot advance beads
-
-- **WHEN** a bulk `brew upgrade` runs on a host where the declared holds have been applied
-- **THEN** `beads` is not upgraded
-
-#### Scenario: Exit condition is stated, not implied
-
-- **WHEN** the `beads` hold declaration is read
-- **THEN** it names the schema version the next release must reach for the hold to be lifted
-
 ### Requirement: The Intel bottle end-of-life is recorded as a dated platform constraint
 
 The repo SHALL record the Intel `x86_64` bottle end-of-life as a dated constraint rather than
@@ -568,3 +538,30 @@ drift warnings keep the lag observable.
 - **WHEN** the person accepts the sync and one upgrade fails
 - **THEN** the install script prints a warning naming the sync failure and its error count is
   unchanged
+
+### Requirement: dolt is frozen as a declared package
+
+`BREW_PACKAGES` SHALL declare `dolt` and `BREW_VERSIONS` SHALL carry its row, on every machine
+type. bd serves the shared tracker through the brew `dolt` binary, so an undeclared dolt would move
+whenever brew upgrades it as a dependency of `beads`.
+
+#### Scenario: dolt is pinned like any frozen package
+
+- **WHEN** the install script runs on a host where `dolt` is installed and not pinned
+- **THEN** the script pins it and records it in the freeze record
+
+#### Scenario: dolt has exactly one version row
+
+- **WHEN** `BREW_VERSIONS` is read for either machine type
+- **THEN** it holds exactly one `dolt` row, in alphabetical position
+
+### Requirement: A frozen dolt does not check for newer releases
+
+The interactive shell SHALL export `DOLT_DISABLE_VERSION_CHECKS=true`. A frozen dolt is behind the
+newest release by design, and without the variable `dolt version` warns about each newer release,
+which it looks up over the network once a week.
+
+#### Scenario: dolt does not announce newer releases
+
+- **WHEN** `dolt version` runs in an interactive shell on a host with a frozen dolt
+- **THEN** it prints the installed version and no out-of-date warning
