@@ -112,6 +112,10 @@ _Avoid_: pin (alone), frozen package, blocked package
 A brew package installed on request on a host that the repo does not declare.
 _Avoid_: unpinned package, manual install
 
+**Shadowed package**:
+A declared package whose command resolves to a binary brew does not own, so the freeze neither pins nor reports the version that runs.
+_Avoid_: masked package, foreign install
+
 **Transitive formula**:
 A formula installed only because another package depends on it.
 _Avoid_: dependency (alone), library

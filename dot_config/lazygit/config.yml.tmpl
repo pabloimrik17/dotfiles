@@ -7,7 +7,7 @@ gui:
     # once nerdFontsVersion is set, so setting it was a no-op. Since 0.64.0 an
     # open PR renders its checks state as plain Unicode, needing no icon font.
     nerdFontsVersion: "3"
-    # Give the side panels only the width their content needs (0.64.0).
+    # Give the side panels only the height their content needs (0.64.0).
     # Must be a direct child of `gui:` — lazygit unmarshals without
     # KnownFields, so nesting it under `theme:` would be a silent no-op.
     shrinkSidePanelsToContent: true
@@ -37,8 +37,15 @@ gui:
             - "#f38ba8"
         defaultFgColor:
             - "#cdd6f4"
-    authorColors:
-        "*": "#b4befe"
+        # Under `theme` since 0.66: left at `gui.authorColors`, lazygit migrates
+        # the key and rewrites this whole chezmoi-managed file.
+        authorColors:
+            "*": "#b4befe"
+
+# brew and the BREW_VERSIONS freeze choose lazygit's version, so no update menu
+# at startup.
+update:
+    method: never
 
 # Render diffs through delta with the Catppuccin Mocha theme (0.64.0 key name).
 # `--config` points delta at a standalone file instead of ~/.gitconfig, because
