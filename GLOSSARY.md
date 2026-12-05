@@ -84,6 +84,10 @@ _Avoid_: pinned package (alone), locked package
 The version declared for a frozen package, verified on its reference host.
 _Avoid_: target version, pinned version
 
+**Candidate version**:
+The upstream version of a frozen package that a review reads and an upgrade installs. It becomes the reference version once verified on the reference host.
+_Avoid_: target version, new version
+
 **Reference host**:
 The Mac whose installed version a reference version records: the Intel personal Mac, or the work Mac for a package declared only for the work machine type.
 _Avoid_: main machine, primary host
