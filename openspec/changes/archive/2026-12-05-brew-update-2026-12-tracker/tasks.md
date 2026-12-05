@@ -100,15 +100,15 @@ group tests the pair with upstream's prebuilt binaries before brew changes anyth
       new interactive shell prints no out-of-date warning.
 - [x] 8.3 Update `docs/manual.html` and `README.md` for the declared dolt and the variable
       (update-manual and update-readme skills); verify the package lists match `BREW_PACKAGES`.
-- [ ] 8.4 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes.
-- [ ] 8.5 Run `chezmoi update` on both hosts; verify `brew list --pinned` lists dolt, the freeze
+- [x] 8.4 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes.
+- [x] 8.5 Run `chezmoi update` on both hosts; verify `brew list --pinned` lists dolt, the freeze
       record lists it, and the install script prints no drift warning for beads or dolt.
 
 ## 9. Records
 
 - [x] 9.1 Rewrite the Beads memory `this-host-second-computer-runs-bd-pinned-to` with the new
       versions and the end of the hold; verify with `bd memories pinned`.
-- [ ] 9.2 Run `openspec validate brew-update-2026-12-tracker --strict`; it passes.
+- [x] 9.2 Run `openspec validate brew-update-2026-12-tracker --strict`; it passes.
 
 ## Workflow follow-up
 
