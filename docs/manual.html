@@ -1149,7 +1149,12 @@
                             </tr>
                             <tr>
                                 <td><code>gf</code></td>
-                                <td><code>git fetch</code></td>
+                                <td>
+                                    <code>git fetch</code> &mdash;
+                                    <code>fetch.followRemoteHEAD = always</code> keeps
+                                    <code>origin/HEAD</code> on the remote's default branch (git
+                                    &ge;2.56)
+                                </td>
                             </tr>
                             <tr>
                                 <td><code>gfa</code></td>
@@ -1404,7 +1409,10 @@
                                     <kbd>V</kbd> opens <code>tuicr -w</code> to self-review the
                                     working tree (<kbd>W</kbd> is lazygit's universal diffing menu,
                                     so it is not free); diffs render through <code>delta</code> via
-                                    <code>git.diffRenderers</code>
+                                    <code>git.diffRenderers</code>.
+                                    <code>update.method: never</code>
+                                    &mdash; brew and the freeze choose the version, so lazygit opens
+                                    no update menu
                                 </td>
                             </tr>
                             <tr>
@@ -1567,7 +1575,9 @@
                                     chezmoi-managed: <code>catppuccin-mocha</code>,
                                     <code>no_update_check</code> (brew owns updates),
                                     <code>show_pr_checks</code>, <code>username</code>,
-                                    <code>diff_view</code> (<code>side-by-side</code>), five
+                                    <code>diff_view</code> (<code>side-by-side</code>),
+                                    <code>wrap</code> (long lines wrap;
+                                    <code>:set wrap!</code> toggles it), five
                                     <code>comment_types</code>, and the
                                     <code>[export] intro</code>
                                 </td>

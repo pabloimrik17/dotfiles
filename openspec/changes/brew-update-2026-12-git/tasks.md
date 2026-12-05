@@ -7,32 +7,32 @@ Run every brew command through `zsh -ic '…'` (rule R10), with `HOMEBREW_NO_AUT
 
 ## 1. Before anything changes
 
-- [ ] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers git 2.56.1, git-delta
+- [x] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers git 2.56.1, git-delta
       0.23.0, lazygit 0.67.0, tuicr 0.30.0, libgit2 1.9.7_3, llhttp 9.5.0, pcre2 10.49 and
       libunistring 1.5, and on the Intel Mac openssl@4 4.1.1 and pkgconf 3.0.11. If any moved,
       review the new releases as in design.md, send anything breaking or worth adopting to the inbox
       thread "Brew 2026-12 · Git" and wait.
-- [ ] 1.2 Confirm the work Mac is reachable through Rex; if not, stop and ask in the thread
+- [x] 1.2 Confirm the work Mac is reachable through Rex; if not, stop and ask in the thread
       (rule R4). Run `sw_vers -productVersion` there; below 15 these formulae have no bottles, so
       stop and ask.
-- [ ] 1.3 On the work Mac record `brew list --versions openssl@4 pkgconf libgit2 llhttp pcre2
+- [x] 1.3 On the work Mac record `brew list --versions openssl@4 pkgconf libgit2 llhttp pcre2
       libunistring` and `which -a git tuicr` in the thread.
 
 ## 2. PR 1: config the current versions already accept
 
-- [ ] 2.1 In `dot_zshrc.tmpl`, prepend brew's git keg bin with the OS/arch conditional the fzf
+- [x] 2.1 In `dot_zshrc.tmpl`, prepend brew's git keg bin with the OS/arch conditional the fzf
       block uses (`/opt/homebrew/opt/git/bin`, `/usr/local/opt/git/bin`), skipping it when PATH
       already has it (spec `zsh-config`). Verify the rendered `~/.zshrc` with
       `chezmoi execute-template` on the Intel Mac and that `bun test` passes; 2.6 checks both hosts.
 - [ ] 2.2 In `dot_gitconfig.tmpl` add `followRemoteHEAD = always` to `[fetch]`; verify
       `git config --global fetch.followRemoteHEAD` after the apply in 2.6 prints `always`.
-- [ ] 2.3 In `dot_config/lazygit/config.yml.tmpl`, move `authorColors` under `gui.theme`, add a
+- [x] 2.3 In `dot_config/lazygit/config.yml.tmpl`, move `authorColors` under `gui.theme`, add a
       top-level `update:` block with `method: never`, and correct the `shrinkSidePanelsToContent`
       comment from width to height (experiments:writing-comments skill). Verify lazygit 0.65 starts
       with no config error.
-- [ ] 2.4 In `dot_config/tuicr/config.toml` add `wrap = true` among the top-level keys, above
+- [x] 2.4 In `dot_config/tuicr/config.toml` add `wrap = true` among the top-level keys, above
       `comment_types`; verify `tuicr -w` (0.25) wraps a long line in a scratch repository.
-- [ ] 2.5 Update `docs/manual.html` (update-manual skill: followRemoteHEAD, lazygit update
+- [x] 2.5 Update `docs/manual.html` (update-manual skill: followRemoteHEAD, lazygit update
       reminders, tuicr wrap) and check `README.md` with update-readme; verify the manual names every
       key PR 1 adds.
 - [ ] 2.6 Create the stack with `gh stack`, with this branch as its first layer; open PR 1 and
