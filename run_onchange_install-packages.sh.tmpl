@@ -156,19 +156,10 @@ BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap{{ if eq
 # x86_64 macOS bottle — an Intel host would compile it on install and on every
 # upgrade. The tap formula unpacks a sha256-pinned prebuilt release tarball.
 #
-# linear (schpet/linear-cli) is called by the autonomous label-triage step. Its
-# BREW_VERSIONS row is the version that step was verified against. Raise the row
-# only after every check below passes on the candidate release:
-#   linear issue query --all-teams --json
-#     → {nodes, pageInfo}; every node carries labels.nodes[].name
-#   linear label list --json
-#     → {nodes, pageInfo}
-#   linear issue update <id> --add-label <name>
-#     → adds the label and keeps the existing ones; --label replaces the set
-#   linear label create -n <name> -c '#rrggbb'
-#     → creates the label with that color
-# Write checks run against a disposable issue and a disposable label, deleted
-# afterwards with linear issue delete and linear label delete.
+# linear (schpet/linear-cli) is read by the autonomous loop. Raise its
+# BREW_VERSIONS row only after a dry loop iteration (/autonomous:loop without
+# --apply) reads the Linear tasks without error on a host with the candidate
+# version installed.
 # googleworkspace-cli is the stonks sheet adapter's frozen read backend.
 # Before raising its BREW_VERSIONS row, check the candidate against your own sheet:
 #   gws sheets spreadsheets values get --params '{"spreadsheetId":"<spreadsheet-id>","range":"<tab>!A1:E5","valueRenderOption":"UNFORMATTED_VALUE"}'

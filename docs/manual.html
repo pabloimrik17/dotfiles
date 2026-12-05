@@ -2339,13 +2339,13 @@
                         Installed from the <code>schpet/tap</code> tap as
                         <code>schpet/tap/linear</code>, whose formula unpacks the sha256-pinned
                         release tarball. The install script freezes it at its
-                        <code>BREW_VERSIONS</code> row (<code>2.6.0</code>), the version the
-                        autonomous loop's <code>label-triage</code> step was verified against. A
-                        host that installs after a newer tap release gets that release and a drift
-                        warning. To raise the row, run the triage checklist next to the
-                        <code>BREW_PACKAGES</code> declaration on the candidate release, then
-                        <code>brew-upgrade-pinned schpet/tap/linear</code> and bump the row. On
-                        Linux, install it by hand at that version.
+                        <code>BREW_VERSIONS</code> row (<code>4.0.0</code>), the version the
+                        autonomous loop was verified against. A host that installs after a newer tap
+                        release gets that release and a drift warning. To raise the row, run
+                        <code>brew-upgrade-pinned schpet/tap/linear</code>, then a dry iteration of
+                        the autonomous loop (<code>/autonomous:loop</code> without
+                        <code>--apply</code>), and bump the row once it reads the Linear tasks
+                        without error. On Linux, install it by hand at that version.
                     </p>
                     <table>
                         <thead>

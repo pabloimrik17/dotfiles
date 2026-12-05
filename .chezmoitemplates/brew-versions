@@ -43,7 +43,7 @@ comment above BREW_VERSIONS in run_onchange_install-packages.sh.tmpl. */}}
     "mongosh|2.14.3"
 {{- end }}
     "ripgrep|15.2.0"
-    "schpet/tap/linear|2.6.0"
+    "schpet/tap/linear|4.0.0"
     "starship|1.26.0"
     "tarkah/tickrs/tickrs|0.15.0"
     "television|0.15.9"
