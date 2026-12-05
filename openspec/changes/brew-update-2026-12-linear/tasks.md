@@ -19,7 +19,8 @@ and close in its Dotfiles Rex session (rule R5). Set `DOTFILES_BREW_SYNC=no` on 
 ## 2. Stop the loop
 
 - [x] 2.1 On both hosts stop the autonomous loop (`/autonomous:loop-stop`) and verify no loop
-      process remains. Start none, with or without `--apply`, until group 5.
+      process remains. Start none with `--apply` until group 5; the dry iterations of 3.3 and
+      4.3 run once that host has linear and the plugin updated.
 - [x] 2.2 Merge the DATF release-please PR; verify the release is published and note the version.
 
 ## 3. Intel Mac
