@@ -57,8 +57,8 @@ and close in its Dotfiles Rex session (rule R5). Set `DOTFILES_BREW_SYNC=no` on 
       list remains there and the auth guidance names no 2.6.0.
 - [x] 6.3 Update `docs/manual.html` (the row value and "triage checklist" wording) with the
       update-manual skill; check `README.md` with update-readme.
-- [ ] 6.4 Open the PR on this branch and merge it after CI passes.
-- [ ] 6.5 Run `chezmoi update` on both hosts; verify the install script prints no drift warning
+- [x] 6.4 Open the PR on this branch and merge it after CI passes.
+- [x] 6.5 Run `chezmoi update` on both hosts; verify the install script prints no drift warning
       for linear.
 
 ## 7. Records

@@ -9,14 +9,12 @@ Installs schpet/linear-cli (`linear`) through Homebrew, frozen at the version th
 ### Requirement: linear is a frozen Homebrew formula from schpet/tap
 
 The macOS branch of the install script SHALL install `linear` as the qualified formula
-`schpet/tap/linear` in `BREW_PACKAGES`, and SHALL trust and register `schpet/tap` through
-`BREW_TAPS`. `pkg_bin` SHALL map the formula to the `linear` binary, so the pre-scan finds an
-installed copy.
+`schpet/tap/linear` in `BREW_PACKAGES`, with `schpet/tap` in `BREW_TAPS` and a `pkg_bin` mapping to
+the `linear` binary.
 
-`BREW_VERSIONS` SHALL declare `schpet/tap/linear|2.6.0`, the version the `label-triage` step was
-verified against. The freeze SHALL pin the formula and report drift from that row as it does for
-every frozen package (see `brew-version-pins`). `linear` SHALL NOT be a declared hold: a hold does
-not install a missing package, and a fresh host needs `linear`.
+`BREW_VERSIONS` SHALL declare one `schpet/tap/linear` row holding the reference version; this spec
+does not name the number. The freeze SHALL pin the formula and report drift (see
+`brew-version-pins`). `linear` SHALL NOT be a declared hold: a fresh host needs it installed.
 
 #### Scenario: Fresh macOS host installs and pins linear
 
@@ -33,7 +31,7 @@ not install a missing package, and a fresh host needs `linear`.
 #### Scenario: The verified version is declared
 
 - **WHEN** `BREW_VERSIONS` is read
-- **THEN** it holds exactly one `linear` row, `schpet/tap/linear|2.6.0`
+- **THEN** it holds exactly one `schpet/tap/linear` row, with a version
 
 #### Scenario: A newer tap release is reported, not installed over
 
@@ -49,8 +47,8 @@ not install a missing package, and a fresh host needs `linear`.
 ### Requirement: linear uses the frozen brew update path
 
 Only a reviewed bump of the `schpet/tap/linear` row SHALL move the declared version. Raising it
-SHALL require the triage checks to pass on the candidate release (see "The triage command surface
-is recorded and verified at the pinned version"). The upgrade SHALL go through
+SHALL require the candidate version to pass the dry loop iteration (see "A candidate version is
+verified by a dry loop iteration"). The upgrade SHALL go through
 `brew-upgrade-pinned schpet/tap/linear`. `update-extra` SHALL NOT update `linear`.
 
 #### Scenario: An upgrade with a row bump is silent
@@ -79,7 +77,7 @@ guidance, on both the macOS and the non-macOS branch. The guidance SHALL name:
 
 The guidance SHALL NOT recommend `--plaintext`, which writes the key to `credentials.toml`, or
 passing the key as a command-line argument. It SHALL NOT name `linear auth status`, which does not
-exist in 2.6.0. The repository SHALL NOT manage `~/.config/linear/`, a project `.linear.toml`, or
+exist. The repository SHALL NOT manage `~/.config/linear/`, a project `.linear.toml`, or
 any file that holds a Linear API key.
 
 #### Scenario: Guidance printed on macOS
@@ -95,9 +93,9 @@ any file that holds a Linear API key.
 
 #### Scenario: Status commands exist
 
-- **WHEN** `linear auth whoami` runs on an authenticated host with the pinned version installed
+- **WHEN** `linear auth whoami` runs on an authenticated host with the reference version installed
 - **THEN** it exits 0 and prints the workspace and user
-- **AND** the guidance names no `linear auth` subcommand that the pinned version rejects
+- **AND** the guidance names no `linear auth` subcommand that the reference version rejects
 
 #### Scenario: No credential enters the repository
 
@@ -123,38 +121,20 @@ The install script's final `info "Installation complete!"` block's `CLI tools:` 
 - **THEN** both its `CLI tools:` lines include `linear`, and the manual list is followed by the
   `linear` install hint
 
-### Requirement: The triage command surface is recorded and verified at the pinned version
+### Requirement: A candidate version is verified by a dry loop iteration
 
-The install script SHALL record, beside the `schpet/tap/linear` declaration, the commands the
-`label-triage` step relies on. Raising the declared version SHALL require every check to pass on
-the candidate release:
+The install script SHALL record, beside the `schpet/tap/linear` declaration, that raising the row
+requires a dry iteration of the autonomous loop (`/autonomous:loop` without `--apply`) to read the
+Linear tasks without error on a host with the candidate version installed. The script SHALL NOT
+list the `linear` commands the loop runs: the loop's own parsers are the check.
 
-- `linear issue query --all-teams --json` returns an object with `nodes` and `pageInfo`, and each
-  node carries `labels.nodes[].name`.
-- `linear label list --json` returns an object with `nodes` and `pageInfo`.
-- `linear issue update <id> --add-label <name>` adds a label and keeps the existing ones. (`--label`
-  replaces the whole set, so the check targets `--add-label`.)
-- `linear label create -n <name> -c '#rrggbb'` creates a label with that color.
-
-Write checks SHALL run against a disposable issue and a disposable label, which are deleted
-afterwards (`linear issue delete`, `linear label delete`).
-
-#### Scenario: Read checks pass at the pinned version
-
-- **WHEN** `linear issue query --all-teams --json` and `linear label list --json` run on an
-  authenticated host with the pinned version installed
-- **THEN** both exit 0 with objects carrying `nodes` and `pageInfo`, and every issue node carries
-  `labels.nodes`
-
-#### Scenario: Write flags are present at the pinned version
-
-- **WHEN** `linear issue update --help` and `linear label create --help` are read at the pinned
-  version
-- **THEN** `issue update` offers `--add-label`, documented as keeping existing labels, and
-  `label create` offers `-n, --name` and `-c, --color`
-
-#### Scenario: Checklist sits beside the declaration
+#### Scenario: The instruction sits beside the declaration
 
 - **WHEN** a maintainer reads the `schpet/tap/linear` declaration in the install script
-- **THEN** the commands above, the disposable-issue rule and the rule for raising its
-  `BREW_VERSIONS` row are written next to it
+- **THEN** the dry-iteration rule and the rule for raising its `BREW_VERSIONS` row are written next
+  to it, and no `linear` command list is
+
+#### Scenario: A candidate the loop cannot read is not recorded
+
+- **WHEN** the dry iteration fails to read Linear with the candidate version installed
+- **THEN** the `BREW_VERSIONS` row is not raised
