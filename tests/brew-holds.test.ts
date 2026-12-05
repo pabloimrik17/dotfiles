@@ -183,10 +183,10 @@ test.each(["personal", "work"])(
         });
         const declarations = rendered.match(/^BREW_HOLDS=\(\n([\s\S]*?)^\)/m)?.[1];
         expect(declarations).toBeDefined();
-        const entries = [...declarations!.matchAll(/^\s*"([^"]+)"\s*$/gm)].map((match) => match[1]);
-        expect(entries.length).toBeGreaterThan(0);
-        for (const entry of entries) {
-            const fields = entry.split("|");
+        for (const line of declarations!.split("\n").filter((line) => line.trim())) {
+            const entry = line.match(/^\s*"([^"]+)"\s*$/)?.[1];
+            expect(entry, line).toBeDefined();
+            const fields = entry!.split("|");
             expect(fields).toHaveLength(3);
             expect(fields.every((field) => field.trim().length > 0)).toBe(true);
         }
