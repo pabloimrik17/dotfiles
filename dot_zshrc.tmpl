@@ -129,14 +129,12 @@ eval "$(starship init zsh)"
 {{ if eq .chezmoi.os "darwin" -}}
 # Brew's git ahead of Apple's /usr/bin/git: on Apple Silicon /opt/homebrew/bin
 # reaches PATH after /usr/bin. Only the git keg moves, not all of brew.
+# Removed and prepended again, not guarded: in a login shell that inherits PATH
+# (every tmux pane), path_helper has already moved the entry behind /usr/bin.
 {{-   if eq .chezmoi.arch "arm64" }}
-if [[ ! "$PATH" == */opt/homebrew/opt/git/bin* ]]; then
-  PATH="/opt/homebrew/opt/git/bin:$PATH"
-fi
+path=(/opt/homebrew/opt/git/bin ${path:#/opt/homebrew/opt/git/bin})
 {{-   else }}
-if [[ ! "$PATH" == */usr/local/opt/git/bin* ]]; then
-  PATH="/usr/local/opt/git/bin:$PATH"
-fi
+path=(/usr/local/opt/git/bin ${path:#/usr/local/opt/git/bin})
 {{-   end }}
 {{ end }}
 # fzf - Fuzzy finder for command history and files

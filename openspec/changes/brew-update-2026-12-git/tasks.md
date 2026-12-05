@@ -21,8 +21,7 @@ Run every brew command through `zsh -ic '…'` (rule R10), with `HOMEBREW_NO_AUT
 ## 2. PR 1: config the current versions already accept
 
 - [x] 2.1 In `dot_zshrc.tmpl`, prepend brew's git keg bin with the OS/arch conditional the fzf
-      block uses (`/opt/homebrew/opt/git/bin`, `/usr/local/opt/git/bin`), skipping it when PATH
-      already has it (spec `zsh-config`). Verify the rendered `~/.zshrc` with
+      block uses (`/opt/homebrew/opt/git/bin`, `/usr/local/opt/git/bin`), removing any earlier copy of the entry (spec `zsh-config`). Verify the rendered `~/.zshrc` with
       `chezmoi execute-template` on the Intel Mac and that `bun test` passes; 2.6 checks both hosts.
 - [ ] 2.2 In `dot_gitconfig.tmpl` add `followRemoteHEAD = always` to `[fetch]`; verify
       `git config --global fetch.followRemoteHEAD` after the apply in 2.6 prints `always`.
@@ -65,9 +64,12 @@ Each step compiles one formula, except 3.7: llhttp cannot be upgraded alone (des
       llhttp` shows 1.9.7_3 and 9.5.0, `otool -L $(brew --prefix libgit2)/lib/libgit2.1.9.dylib`
       names `libllhttp.9.5.dylib`, `delta --version`, `bat --version`, `eza --version` and
       `tuicr --version` run, and `brew linkage --test libgit2` reports nothing broken.
-- [ ] 3.8 Only if 3.7 fails: run `ln -sfn ../Cellar/llhttp/9.4.3 /usr/local/opt/llhttp`, verify
-      `delta --version`, `bat --version`, `eza --version` and `tuicr --version` run again, then stop:
-      do not touch the work Mac, and report in the thread.
+- [ ] 3.8 Only if 3.7 fails: run `brew list --versions libgit2`. If it still shows 1.9.7_2 (the
+      old libgit2 needs `libllhttp.9.4.dylib`), run
+      `ln -sfn ../Cellar/llhttp/9.4.3 /usr/local/opt/llhttp` and verify `delta --version`,
+      `bat --version`, `eza --version` and `tuicr --version` run again. If it shows 1.9.7_3, leave
+      the link alone: the new libgit2 needs 9.5. Either way stop: do not touch the work Mac, and
+      report in the thread.
 
 ## 4. Intel Mac: the group
 
@@ -140,10 +142,10 @@ Before each `brew-upgrade-pinned <pkg>` below, run `brew unpin <pkg> && brew upg
       file tree joins single-child folders, and `tuicr -w --stdout` after one comment carries a
       `diff` block.
 - [ ] 6.5 Update `docs/manual.html` (update-manual skill: delta's 140-column threshold, the lazygit
-      renderer, the tuicr keys) and check `README.md` with update-readme; verify
-      `rg lazygit.gitconfig docs README.md dot_config` finds nothing.
+      renderer, the tuicr keys) and check `README.md` with update-readme; if 6.3
+      ran, verify `rg lazygit.gitconfig docs README.md dot_config` finds nothing.
 - [ ] 6.6 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes. Run
-      `chezmoi update` on both hosts and verify: `~/.config/delta/lazygit.gitconfig` is gone,
+      `chezmoi update` on both hosts and verify: `~/.config/delta/lazygit.gitconfig` is gone (if 6.3 ran),
       `brew list --pinned` lists git, git-delta, lazygit and tuicr, the install script prints no
       drift warning for them, lazygit's diff is themed, and `chezmoi status` is clean after
       starting lazygit.

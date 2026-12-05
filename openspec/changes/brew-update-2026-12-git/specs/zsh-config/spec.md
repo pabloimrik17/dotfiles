@@ -4,7 +4,7 @@
 
 ### Requirement: Brew git comes before the system git on PATH
 
-On macOS, the `.zshrc` SHALL prepend brew's git keg bin to PATH, unless it is already present. The
+On macOS, the `.zshrc` SHALL put brew's git keg bin first on PATH, removing any earlier copy of the entry. The
 path is chosen by an OS/arch template conditional: `/opt/homebrew/opt/git/bin` on ARM,
 `/usr/local/opt/git/bin` on Intel. Startup SHALL NOT call `brew`. Only git moves ahead; every
 other command keeps its PATH order. Linux is unchanged.
@@ -28,3 +28,8 @@ other command keeps its PATH order. Linux is unchanged.
 
 - **WHEN** a nested interactive zsh starts from a shell that already has the git keg bin on PATH
 - **THEN** the entry is not added a second time
+
+#### Scenario: Login shell that inherits PATH
+
+- **WHEN** a login zsh starts inside tmux, where `path_helper` has moved the inherited git keg entry behind `/usr/bin`
+- **THEN** the git keg bin is first on PATH again and appears once
