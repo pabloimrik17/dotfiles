@@ -14,13 +14,14 @@ comment above BREW_VERSIONS in run_onchange_install-packages.sh.tmpl. */}}
     "azure-cli|2.94.0"
 {{- end }}
     "bat|0.26.1"
-    "beads|1.3.0"
+    "beads|1.3.4"
 {{- if eq (get . "machineType" | default "") "work" }}
     "clawscli/tap/claws|0.18.1"
     "cocoapods|1.17.0_1"
     "commitizen|4.20.1"
 {{- end }}
     "direnv|2.37.1"
+    "dolt|2.8.0"
 {{- if eq (get . "machineType" | default "") "work" }}
     "elva-labs/elva/awsesh|1.6.1"
 {{- end }}

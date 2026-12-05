@@ -210,6 +210,7 @@ const sharedPackages = [
     "fd",
     "direnv",
     "beads",
+    "dolt",
     "gh",
     "tmux",
     "uv",

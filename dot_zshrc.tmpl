@@ -95,6 +95,9 @@ export OPENCODE_EXPERIMENTAL_LSP_TOOL=true
 export OPENCODE_ENABLE_EXA=true
 export OPENCODE_EXPERIMENTAL_OXFMT=true
 export OPENCODE_EXPERIMENTAL_FILEWATCHER=true
+# dolt is frozen below its newest release, so its release check would warn on every
+# `dolt version`, after a network call.
+export DOLT_DISABLE_VERSION_CHECKS=true
 
 # Secret env vars (age-encrypted source, mode 600). Edit with `chezmoi edit`.
 [[ -r "$XDG_CONFIG_HOME/zsh/secrets.zsh" ]] && source "$XDG_CONFIG_HOME/zsh/secrets.zsh"
