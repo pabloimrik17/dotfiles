@@ -60,7 +60,7 @@ None.
   `README.md`, `GLOSSARY.md`.
 - Host config: the work Mac loses `~/.local/bin/tuicr`; both hosts lose the deployed
   `~/.config/delta/lazygit.gitconfig`.
-- Intel Mac: up to nine source builds, each needing 13 GiB free (5 GiB free on 2026-12-05).
+- Intel Mac: ten source builds, each needing 13 GiB free (5 GiB free on 2026-12-05).
 - DATF gains a current `origin/HEAD` for its review-team base detection. monolab, knowledge: no
   impact. agentic-task: agentic-task-3x6d.28 (shadowed-package warning) and a memory for the soname
   rule; groups 6, 9 and 10 got notes.

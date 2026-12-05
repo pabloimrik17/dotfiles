@@ -23,6 +23,9 @@ See proposal.md for motivation. State measured on 2026-12-04 and 2026-12-05, not
   `/usr/bin`, and `dot_zshrc.tmpl` runs no `brew shellenv`. Apple's git, ruby, python3, bash and
   openssl therefore win over brew's. The install script's `command -v tuicr` check found the
   `~/.local/bin` copy, so brew never installed or pinned tuicr there, and the freeze cannot see it.
+- On the Intel Mac go 1.27.4 is current (lazygit 0.66.2 needs Go 1.26). rust 1.99.1 and cmake 4.4.4
+  are outdated and have no bottle. The libgit2 dry run keeps cmake because its compatibility version
+  matches; a dry run before each pinned upgrade checks rust the same way.
 - `dot_config/lazygit/config.yml.tmpl` is a template only for the delta path
   (`{{ .chezmoi.homeDir }}`) and for escaping lazygit's own `{{.SelectedFile.Name | quote}}`.
 
@@ -57,8 +60,8 @@ Decided in the grill of agentic-task-3x6d.8 on 2026-12-05 (chat rounds 1–2 and
    accepted the trade: between PR 1 and each host's upgrade, commit authors show lazygit's default
    colour instead of Lavender. `never` stops the startup menu; 0.67 still checks for releases and
    may show a corner note, and no value turns the check off.
-3. **Upgrade order.** On the Intel Mac: openssl@4, pkgconf, libgit2 (which brings llhttp), git
-   (which brings pcre2 and libunistring), git-delta, lazygit, tuicr, one build at a time. delta goes
+3. **Upgrade order.** On the Intel Mac: openssl@4, pkgconf, pcre2, libunistring, libgit2 (which
+   brings llhttp), git, git-delta, lazygit, tuicr, one build at a time. delta goes
    before lazygit: lazygit 0.66 keeps delta's rendering in the focused, stageable diff only when
    delta speaks OSC 1717 (0.20+). The work Mac follows the same order with bottles.
 4. **lazygit renders through delta with flags; `dot_config/delta/lazygit.gitconfig` goes.** The
@@ -297,11 +300,11 @@ dependencies, and any consumer in monolab, DATF code, agentic-task scripts or th
 
 ## Risks / Trade-offs
 
-- [Up to nine source builds on the Intel Mac, 5 GiB free today] → Free disk to 13 GiB before each
+- [Ten source builds on the Intel Mac, 5 GiB free today] → Free disk to 13 GiB before each
   build; a failed build stops the apply before the work Mac (rule R3.3).
 - [delta, bat (`cat`), eza (`ls`), tuicr and cargo fail while libgit2 compiles, and stay broken if
   the build fails] → Run it in its own tab and use nothing that loads libgit2 meanwhile. If the build
-  fails, point `/usr/local/opt/llhttp` back at the 9.4.3 keg (tasks.md 4.4).
+  fails, point `/usr/local/opt/llhttp` back at the 9.4.3 keg (tasks.md 3.8).
 - [The byte check fails] → Keep `lazygit.gitconfig` and the template, correct only the spec
   sentence, and ask in the thread.
 - [Lavender author colour lost between PR 1 and each host's upgrade] → Accepted by the owner.
