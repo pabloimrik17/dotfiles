@@ -33,7 +33,7 @@ See proposal.md for motivation. State measured on 2026-12-05, nothing upgraded:
 
 - Both hosts on beads 1.3.4 and dolt 2.8.0, with the store repaired by `bd recompute-blocked`.
 - The remote never holds data written by dolt 2.8.0 while a host still runs 2.3.x.
-- A failed Intel build leaves both hosts and the remote as they were.
+- A failed Intel build leaves the work Mac and the remote as they were.
 
 **Non-Goals:**
 

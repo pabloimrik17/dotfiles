@@ -6,7 +6,7 @@
 
 The brew packages list in `run_onchange_install-packages.sh.tmpl` SHALL include `beads` (the Homebrew formula that provides the `bd` CLI) so that the beads CLI is available on PATH for hooks to function. The `pkg_bin` mapping SHALL resolve `beads` to `bd` for the already-installed check.
 
-`beads` is a frozen package (`brew-version-pins`): it is installed when absent and pinned at its declared version.
+`beads` is a frozen package (`brew-version-pins`): it is installed when absent and the freeze pins the installed version.
 
 #### Scenario: Fresh machine setup
 

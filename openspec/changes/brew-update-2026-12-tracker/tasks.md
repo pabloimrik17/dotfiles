@@ -31,7 +31,8 @@ directory. Set `DOTFILES_BREW_SYNC=no` on every `chezmoi update`.
 ## 3. Freeze the store
 
 - [ ] 3.1 On both hosts, with the old versions: `bd dolt pull`, `bd conflicts list` (none),
-      `bd dolt push`; verify both report the same `dolt_log` head.
+      `bd dolt push`; pull again on the first host, then verify both report the same `dolt_log`
+      head.
 - [ ] 3.2 On both hosts run `bd backup init <directory outside the repo>` and `bd backup sync`;
       verify `bd backup status` reports the backup.
 - [ ] 3.3 On both hosts run `bd dolt stop`; verify no `dolt sql-server` process remains. Run no bd
