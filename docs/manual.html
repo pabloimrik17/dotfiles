@@ -4091,6 +4091,15 @@
                         <code>.beads/config.yaml</code> can neither disable nor re-enable it.
                     </p>
 
+                    <h3>dolt release check (off)</h3>
+                    <p>
+                        The shell exports <code>DOLT_DISABLE_VERSION_CHECKS=true</code>. dolt is a
+                        frozen package, behind its newest release by design; without the variable
+                        <code>dolt version</code> warns whenever a newer release exists, which it
+                        looks up over the network once a week. <code>.zshrc</code> sets it, so
+                        interactive shells and what they start have it; other shells do not.
+                    </p>
+
                     <h3>claude-swap accounts and quota (macOS)</h3>
                     <p>
                         Chezmoi pins

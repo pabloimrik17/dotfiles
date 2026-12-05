@@ -21,7 +21,8 @@ whenever brew upgrades it as a dependency of `beads`.
 ### Requirement: A frozen dolt does not check for newer releases
 
 The interactive shell SHALL export `DOLT_DISABLE_VERSION_CHECKS=true`. A frozen dolt is behind the
-newest release by design, and without the variable `dolt version` calls the network and warns.
+newest release by design, and without the variable `dolt version` warns about each newer release,
+which it looks up over the network once a week.
 
 #### Scenario: dolt does not announce newer releases
 
