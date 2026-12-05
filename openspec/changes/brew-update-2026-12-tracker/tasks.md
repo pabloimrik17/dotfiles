@@ -6,21 +6,21 @@ directory. Set `DOTFILES_BREW_SYNC=no` on every `chezmoi update`.
 
 ## 1. Before anything changes
 
-- [ ] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers beads 1.3.4 and dolt
+- [x] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers beads 1.3.4 and dolt
       2.8.0. If either moved, review the new releases as in design.md, send anything breaking or
       worth adopting to the inbox thread "Brew 2026-12 · Tracker" and wait for the answer.
 - [ ] 1.2 Confirm the work Mac is reachable through Rex and no other agent session is using bd on
       either host; if the work Mac is unreachable, stop and ask in the thread (rule R4).
-- [ ] 1.3 On the Intel Mac free disk until `df -g /System/Volumes/Data` shows at least 13 GiB.
+- [x] 1.3 On the Intel Mac free disk until `df -g /System/Volumes/Data` shows at least 13 GiB.
 
 ## 2. PR 1: lift the hold
 
-- [ ] 2.1 Remove the beads entry from `.chezmoitemplates/brew-holds`; verify the rendered install
+- [x] 2.1 Remove the beads entry from `.chezmoitemplates/brew-holds`; verify the rendered install
       script and `brew-sync-frozen` both carry an empty `BREW_HOLDS`.
-- [ ] 2.2 Update `tests/brew-holds.test.ts` and `tests/install-script.test.ts`, which require at
+- [x] 2.2 Update `tests/brew-holds.test.ts` and `tests/install-script.test.ts`, which require at
       least one `BREW_HOLDS` entry, so an empty list passes and a malformed entry still fails;
       `bun test` passes.
-- [ ] 2.3 Update `docs/manual.html` and `README.md` where they name beads as held (update-manual
+- [x] 2.3 Update `docs/manual.html` and `README.md` where they name beads as held (update-manual
       and update-readme skills); verify no text still says beads is held.
 - [ ] 2.4 Create the stack with `gh stack`, with this branch as its first layer, open PR 1 and
       merge it after CI passes.
