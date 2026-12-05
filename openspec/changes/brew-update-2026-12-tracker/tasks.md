@@ -37,55 +37,77 @@ directory. Set `DOTFILES_BREW_SYNC=no` on every `chezmoi update`.
 - [ ] 3.3 On both hosts run `bd dolt stop`; verify no `dolt sql-server` process remains. Run no bd
       command on a host from here until its upgrade is done.
 
-## 4. Intel Mac
+## 4. Rehearsal on a copy
 
-- [ ] 4.1 `brew install icu4c@79`, then mark it as a dependency (`brew tab --no-installed-on-request
+bd 1.3.4 was released when dolt 2.7.0 was current, so upstream did not test it against 2.8.0. This
+group tests the pair with upstream's prebuilt binaries before brew changes anything.
+
+- [ ] 4.1 On the Intel Mac download `beads_1.3.4_darwin_amd64.tar.gz` (gastownhall/beads v1.3.4)
+      and `dolt-darwin-amd64.tar.gz` (dolthub/dolt, the version reviewed in 1.1) into a scratch
+      directory outside every repo; check the beads archive against the release `checksums.txt`.
+      Install nothing: verify `which bd dolt` still resolves to the brew binaries.
+- [ ] 4.2 In a shell whose `PATH` starts with the scratch binaries, create a scratch workspace
+      outside every repo (`bd init`, server mode, no remote) and restore the backup of 3.2 into it
+      (`bd backup restore <backup directory>`; read `--help` first). Verify `bd version` reports
+      1.3.4, the running `dolt sql-server` is the scratch binary, and the issue count matches the
+      real store.
+- [ ] 4.3 In the scratch workspace run `bd list --limit 3`, `bd doctor` without `--fix`,
+      `bd sql "select max(version) from schema_migrations"` (66) and `bd recompute-blocked --json`;
+      each exits 0. Never add a remote or push from the copy.
+- [ ] 4.4 Stop the scratch server and delete the scratch workspace and binaries; verify no
+      `dolt sql-server` process remains and the real `.beads` directory is unchanged.
+- [ ] 4.5 If any step of this group fails, stop before group 5: brew and the real store are
+      untouched. Report the failure in the thread and wait.
+
+## 5. Intel Mac
+
+- [ ] 5.1 `brew install icu4c@79`, then mark it as a dependency (`brew tab --no-installed-on-request
       icu4c@79`; check the flag with `brew tab --help`); verify `brew list --versions icu4c@79`.
-- [ ] 4.2 With 13 GiB free and no `dolt sql-server` running, `brew upgrade dolt`; verify
+- [ ] 5.2 With 13 GiB free and no `dolt sql-server` running, `brew upgrade dolt`; verify
       `dolt version` reports 2.8.0 or the version reviewed in 1.1.
-- [ ] 4.3 With 13 GiB free, `brew-upgrade-pinned beads`; verify `bd version` reports 1.3.4,
+- [ ] 5.3 With 13 GiB free, `brew-upgrade-pinned beads`; verify `bd version` reports 1.3.4,
       `which -a bd` shows one binary and `brew list --pinned` lists beads.
-- [ ] 4.4 Verify the tracker: `bd list --limit 3`, `bd doctor` without `--fix` (no errors),
+- [ ] 5.4 Verify the tracker: `bd list --limit 3`, `bd doctor` without `--fix` (no errors),
       `bd dolt status` (running on the new binary), `bd dolt pull` and `bd conflicts list` (none),
       `bd sql "select max(version) from schema_migrations"` (66).
-- [ ] 4.5 If any step of this group fails, stop: do not touch the work Mac, do not push, and report
+- [ ] 5.5 If any step of this group fails, stop: do not touch the work Mac, do not push, and report
       in the thread.
 
-## 5. Work Mac
+## 6. Work Mac
 
-- [ ] 5.1 `brew upgrade dolt`, then `brew-upgrade-pinned beads`; verify `dolt version`, `bd version`
+- [ ] 6.1 `brew upgrade dolt`, then `brew-upgrade-pinned beads`; verify `dolt version`, `bd version`
       and `brew list --versions icu4c@79` match the Intel Mac.
-- [ ] 5.2 Repeat the checks of 4.4 on the work Mac.
+- [ ] 6.2 Repeat the checks of 5.4 on the work Mac.
 
-## 6. Repair and sync
+## 7. Repair and sync
 
-- [ ] 6.1 On the Intel Mac run `bd recompute-blocked --json` and record `rows_corrected`; then
+- [ ] 7.1 On the Intel Mac run `bd recompute-blocked --json` and record `rows_corrected`; then
       `bd dolt push`.
-- [ ] 6.2 On the work Mac run `bd dolt pull`, `bd conflicts list` (none),
+- [ ] 7.2 On the work Mac run `bd dolt pull`, `bd conflicts list` (none),
       `bd recompute-blocked --json` and `bd dolt push`; on the Intel Mac `bd dolt pull`.
-- [ ] 6.3 Verify both hosts return the same count for
+- [ ] 7.3 Verify both hosts return the same count for
       `bd sql "select count(*) from issues where is_blocked=1"` and that `bd ready` lists work.
-- [ ] 6.4 Verify `claude plugin list --json` shows the beads plugin at the same version as
+- [ ] 7.4 Verify `claude plugin list --json` shows the beads plugin at the same version as
       `bd version` on both hosts.
 
-## 7. PR 2: declare dolt and record the versions
+## 8. PR 2: declare dolt and record the versions
 
-- [ ] 7.1 Add `dolt` to `BREW_PACKAGES`; set the `beads` and `dolt` rows in
+- [ ] 8.1 Add `dolt` to `BREW_PACKAGES`; set the `beads` and `dolt` rows in
       `.chezmoitemplates/brew-versions` to the versions installed on the Intel Mac, in alphabetical
       position; verify with `bun test` (freeze tests: every package has one row).
-- [ ] 7.2 Export `DOLT_DISABLE_VERSION_CHECKS=true` in `dot_zshrc.tmpl`; verify `dolt version` in a
+- [ ] 8.2 Export `DOLT_DISABLE_VERSION_CHECKS=true` in `dot_zshrc.tmpl`; verify `dolt version` in a
       new interactive shell prints no out-of-date warning.
-- [ ] 7.3 Update `docs/manual.html` and `README.md` for the declared dolt and the variable
+- [ ] 8.3 Update `docs/manual.html` and `README.md` for the declared dolt and the variable
       (update-manual and update-readme skills); verify the package lists match `BREW_PACKAGES`.
-- [ ] 7.4 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes.
-- [ ] 7.5 Run `chezmoi update` on both hosts; verify `brew list --pinned` lists dolt, the freeze
+- [ ] 8.4 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes.
+- [ ] 8.5 Run `chezmoi update` on both hosts; verify `brew list --pinned` lists dolt, the freeze
       record lists it, and the install script prints no drift warning for beads or dolt.
 
-## 8. Records
+## 9. Records
 
-- [ ] 8.1 Rewrite the Beads memory `this-host-second-computer-runs-bd-pinned-to` with the new
+- [ ] 9.1 Rewrite the Beads memory `this-host-second-computer-runs-bd-pinned-to` with the new
       versions and the end of the hold; verify with `bd memories pinned`.
-- [ ] 8.2 Run `openspec validate brew-update-2026-12-tracker --strict`; it passes.
+- [ ] 9.2 Run `openspec validate brew-update-2026-12-tracker --strict`; it passes.
 
 ## Workflow follow-up
 

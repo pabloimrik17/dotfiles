@@ -77,6 +77,11 @@ Decided in the grill of agentic-task-3x6d.4 on 2026-12-05.
    under bd 1.3.0 (see the dossier, #7899).
 9. **`DOLT_DISABLE_VERSION_CHECKS=true` in `dot_zshrc.tmpl`.** It covers interactive shells only,
    until agentic-task-zsdv gives non-interactive shells the same environment.
+10. **Rehearsal on a copy before brew changes anything** (added 2026-12-05, after the grill).
+    Upstream's prebuilt bd 1.3.4 and dolt 2.8.0 for Intel macOS run against a scratch workspace
+    restored from the backup. A failure there costs nothing: brew and the real store are untouched.
+    It does not cover pull and push, because a copy must not sync; the 2.6.0 merge change is first
+    exercised in the real apply.
 
 ## Changelog dossier
 
@@ -156,8 +161,9 @@ formulae.
 ## Risks / Trade-offs
 
 - [bd 1.3.4 was released when dolt 2.7.0 was current; upstream did not test it against a 2.8.0
-  server] → The Intel Mac is verified (read, `bd doctor`, `bd dolt pull`, `bd recompute-blocked` as
-  the write test) before the work Mac is touched.
+  server] → Decision 10 rehearses the pair on a copy before brew changes anything. The rehearsal
+  cannot pull or push, so the Intel Mac is still verified (read, `bd doctor`, `bd dolt pull`,
+  `bd recompute-blocked`) before the work Mac is touched.
 - [A bd command from any agent session can start the old server during the upgrade] → Run the apply
   with no other agent sessions on the host, and check for a `dolt sql-server` process right before
   each `brew upgrade`.
@@ -175,4 +181,4 @@ formulae.
 ## Migration Plan
 
 tasks.md is the plan. Order: refresh brew data, PR 1, `chezmoi update`, push and backup, stop
-servers, Intel Mac, work Mac, recompute and sync, PR 2, `chezmoi update`.
+servers, rehearsal on a copy, Intel Mac, work Mac, recompute and sync, PR 2, `chezmoi update`.
