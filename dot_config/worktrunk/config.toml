@@ -1,3 +1,4 @@
+#:schema https://worktrunk.dev/schema/user-config.json
 # Worktrunk user configuration
 # Managed by chezmoi — edit the source, not ~/.config/worktrunk/config.toml
 
@@ -37,25 +38,56 @@ copy = "wt step copy-ignored"
 [[pre-start]]
 save-base = "[ -d .claude ] && echo '{{ base_worktree_path | default(primary_worktree_path) }}' > .claude/.worktree-base || true"
 
-# Sync .claude/settings.local.json back to the base worktree on merge/remove.
+# Merge the command approvals Claude Code saved in this worktree's
+# .claude/settings.local.json into the base worktree named by .claude/.worktree-base,
+# so they outlive the worktree. Arrays in permissions are unioned; elsewhere the
+# worktree wins.
 #
-# Why: Claude Code accumulates command approvals in settings.local.json during
-# a worktree session. Without this hook, those approvals are lost when the
-# worktree is removed.
+# `wt step prune` runs this hook for several worktrees at once (0.81+), so the
+# read-merge-replace of the base file happens under a lock. The lock is a mkdir
+# because macOS ships no flock(1). A killed run leaves the lock behind; later runs
+# then skip the merge and name the directory to delete.
 #
-# How it works:
-#   1. Read base worktree path from .claude/.worktree-base
-#   2. Guard: skip silently if base path missing, no local settings, or base dir gone
-#   3. If base already has settings → jq deep merge (object merge + array union
-#      for permissions.allow/deny, worktree wins on conflict, dedup via unique,
-#      empty deny array deleted to keep base settings tidy).
-#      Written atomically via .tmp + mv.
-#   4. If base has no settings → plain cp (mkdir -p the base .claude/ first)
-#   5. On any failure: warn to stderr, never block worktree removal (|| true)
-#
-# Requires: jq (logs warning if missing/fails)
+# Never blocks removal: every failure warns on stderr and exits 0.
 [pre-remove]
-sync-claude = "bash -c 'BASE_WT=$(cat .claude/.worktree-base 2>/dev/null || echo); [ -n \"$BASE_WT\" ] && [ -f .claude/settings.local.json ] && [ -d \"$BASE_WT\" ] && { if [ -f \"$BASE_WT/.claude/settings.local.json\" ]; then jq -s \".[0] as \\$b | .[1] as \\$w | (\\$b * \\$w) | .permissions.allow = ([(\\$b.permissions.allow // [])[], (\\$w.permissions.allow // [])[]] | unique) | .permissions.deny = ([(\\$b.permissions.deny // [])[], (\\$w.permissions.deny // [])[]] | unique) | if .permissions.deny == [] then del(.permissions.deny) else . end\" \"$BASE_WT/.claude/settings.local.json\" .claude/settings.local.json > \"$BASE_WT/.claude/settings.local.json.tmp\" && mv \"$BASE_WT/.claude/settings.local.json.tmp\" \"$BASE_WT/.claude/settings.local.json\" || echo \"warn: claude settings merge failed\" >&2; else mkdir -p \"$BASE_WT/.claude\" && cp .claude/settings.local.json \"$BASE_WT/.claude/settings.local.json\" || echo \"warn: claude settings copy failed\" >&2; fi; } || true'"
+sync-claude = '''
+[ -f .claude/settings.local.json ] || exit 0
+base=$(cat .claude/.worktree-base 2>/dev/null) || exit 0
+[ -n "$base" ] && [ -d "$base" ] || exit 0
+
+dir="$base/.claude"
+target="$dir/settings.local.json"
+lock="$dir/.sync-claude.lock"
+mkdir -p "$dir" || { echo "warn: claude settings merge failed: cannot create $dir" >&2; exit 0; }
+
+tries=0
+until mkdir "$lock" 2>/dev/null; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 50 ]; then
+    echo "warn: claude settings merge skipped: $lock is held; delete it if no wt removal is running" >&2
+    exit 0
+  fi
+  sleep 0.1
+done
+tmp=""
+trap 'rm -f "$tmp"; rmdir "$lock" 2>/dev/null' EXIT
+trap 'exit 0' HUP INT TERM
+
+# Same directory as the target, so the mv is a rename.
+tmp=$(mktemp "$target.XXXXXX") || { echo "warn: claude settings merge failed: mktemp" >&2; exit 0; }
+# Checked under the lock: a concurrent removal may have just created the base file.
+if [ -f "$target" ]; then
+  jq -s '
+    .[0] as $b | .[1] as $w | ($b * $w)
+    | .permissions.allow = ([($b.permissions.allow // [])[], ($w.permissions.allow // [])[]] | unique)
+    | .permissions.deny = ([($b.permissions.deny // [])[], ($w.permissions.deny // [])[]] | unique)
+    | if .permissions.deny == [] then del(.permissions.deny) else . end
+  ' "$target" .claude/settings.local.json > "$tmp"
+else
+  cat .claude/settings.local.json > "$tmp"
+fi && mv "$tmp" "$target" || echo "warn: claude settings merge failed" >&2
+exit 0
+'''
 
 [[post-start]]
 install-deps = """
@@ -148,8 +180,6 @@ exclude = [
     "node_modules/",
     ".next/",
     ".nx/",
-    ".nx/cache/",
-    ".nx/workspace-data/",
     ".turbo/",
     ".expo/",
     ".cache/",
@@ -234,7 +264,7 @@ DIFF STAT:
 # Resolves the path via `wt config state logs --format=json` + jq, matching
 # `<source>:<hook_type>:<name>` against each hook_output entry. {{ args[0] }} is
 # already shell-escaped by worktrunk so it must NOT be wrapped in extra quotes.
-wtlog = '''id={{ args[0] }}; [ -n "$id" ] || { echo "usage: wt wtlog <source:hook_type:name>" >&2; exit 2; }; path="$(wt config state logs --format=json | jq -r --arg id "$id" '.hook_output[] | select((.source + ":" + .hook_type + ":" + .name) == $id) | .path' | head -1)"; [ -n "$path" ] || { echo "hook log not found: $id" >&2; exit 1; }; tail -f "$path"'''
+wtlog = '''id={{ args[0] | default("") }}; [ -n "$id" ] || { echo "usage: wt wtlog <source:hook_type:name>" >&2; exit 2; }; path="$(wt config state logs --format=json | jq -r --arg id "$id" '.hook_output[] | select((.source + ":" + .hook_type + ":" + .name) == $id) | .path' | head -1)"; [ -n "$path" ] || { echo "hook log not found: $id" >&2; exit 1; }; tail -f "$path"'''
 
 # Quick CI + branches snapshot.
 wtci = "wt list --full --branches"
