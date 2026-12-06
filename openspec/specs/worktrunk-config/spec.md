@@ -102,7 +102,8 @@ The user config SHALL define a `[step.copy-ignored]` section with an `exclude` l
 #### Scenario: Exclude list covers Nx state subdirectories
 
 - **WHEN** `wt config show` is executed
-- **THEN** the reported `[step.copy-ignored].exclude` list SHALL include `.nx/cache/` and `.nx/workspace-data/` alongside `.nx/`
+- **THEN** the reported `[step.copy-ignored].exclude` list SHALL include `.nx/`, which also covers `.nx/cache/` and `.nx/workspace-data/` when a `.gitignore` lists them as separate entries
+- **AND** the list SHALL NOT include `.nx/cache/` or `.nx/workspace-data/` as entries of their own
 
 #### Scenario: Exclude list covers bundler and transpiler caches
 
@@ -317,7 +318,7 @@ The user config SHALL define a `[pre-start].save-base` hook that records the syn
 
 ### Requirement: Global pre-remove sync-claude hook merges Claude permissions back to base worktree
 
-The user config SHALL define a `[pre-remove].sync-claude` hook that, when the worktree being removed contains a `.claude/settings.local.json` and a `.claude/.worktree-base` file pointing to a still-existing base worktree, deep-merges the worktree's `settings.local.json` back into the base worktree's copy. The merge SHALL union the `permissions.allow` and `permissions.deny` arrays (worktree values taking precedence on conflicts) and SHALL be written atomically (`.tmp` + `mv`). The hook SHALL never block worktree removal: any failure is logged to stderr and exits 0.
+The user config SHALL define a `[pre-remove].sync-claude` hook. When the removed worktree has `.claude/settings.local.json` and a `.claude/.worktree-base` naming an existing base worktree, the hook SHALL deep-merge that file into the base's copy, unioning `permissions.allow` and `permissions.deny` (worktree values win on conflicts), and write it atomically: a temporary file unique to the run, then `mv`. Any failure SHALL be logged to stderr and exit 0, so removal is never blocked.
 
 #### Scenario: Approvals merged on remove
 
@@ -439,3 +440,34 @@ For a recognized lockfile, the hook SHALL use an installed nvm Node matching the
 
 - **WHEN** the hook activates a matching installed Node
 - **THEN** the log SHALL contain a `[install-deps]` marker identifying the selected version before installation starts
+
+### Requirement: Config declares its JSON schema
+
+The first line of the worktrunk user config SHALL be `#:schema https://worktrunk.dev/schema/user-config.json`, so editors that read TOML schema directives (Taplo, Tombi) complete and check its keys. worktrunk reads the line as a comment.
+
+#### Scenario: Schema line deployed
+
+- **WHEN** the user runs `chezmoi apply`
+- **THEN** the first line of `~/.config/worktrunk/config.toml` SHALL be `#:schema https://worktrunk.dev/schema/user-config.json`
+
+#### Scenario: worktrunk ignores the schema line
+
+- **WHEN** `wt config show` is executed
+- **THEN** it SHALL report no config warning or error
+
+### Requirement: sync-claude serializes merges into one base worktree
+
+Removals that share a base worktree can run at the same time: `wt step prune` runs pre-remove hooks concurrently. The `sync-claude` hook SHALL hold a lock on the base worktree's settings from reading them to replacing them, and SHALL release it on every exit the shell can trap. A run killed outright leaves the lock behind; later runs SHALL then warn and name it. A lock not taken within a bounded wait SHALL count as a merge failure.
+
+#### Scenario: Concurrent removals sharing a base keep every entry
+
+- **GIVEN** two worktrees created from the same base worktree, each with a different new entry in `permissions.allow`
+- **WHEN** both are removed at the same time, as `wt step prune` does
+- **THEN** the base worktree's `.claude/settings.local.json` SHALL contain both entries
+- **AND** no temporary or lock file SHALL remain in the base worktree's `.claude/`
+
+#### Scenario: Lock not taken in time
+
+- **GIVEN** another run holds the lock past the bounded wait
+- **WHEN** the hook gives up waiting
+- **THEN** it SHALL print a warning to stderr and exit 0, leaving the base worktree's settings unchanged

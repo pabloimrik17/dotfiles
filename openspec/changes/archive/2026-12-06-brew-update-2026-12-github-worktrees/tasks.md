@@ -117,7 +117,7 @@ Check each config change before the merge through a copy of the new config passe
 - [x] 5.7 Update `docs/manual.html` per design decision 9 with the update-manual skill, and check
       `README.md` with update-readme. Verify every `wt` command section 5 names runs `--help` on
       0.83 and `rg -n 'wt (create|commit|cd)\b' docs/manual.html` finds nothing.
-- [ ] 5.8 Open the PR and merge it after CI passes. On the Intel Mac run `chezmoi update`. On the
+- [x] 5.8 Open the PR and merge it after CI passes. On the Intel Mac run `chezmoi update`. On the
       work Mac pull the chezmoi source (`chezmoi git -- pull --ff-only`), then apply only the
       group's files with `chezmoi apply --no-tty <paths>` (the owner keeps three files locally
       modified there) and run the install script. On both hosts verify:
