@@ -7,8 +7,6 @@ show_volumes: true
 symbols:
     - ACM
     - ADBE
-    - ADSK
-    - AGI
     - AMT
     - ATMU
     - AVGO
@@ -20,22 +18,22 @@ symbols:
     - CPNG
     - CPRT
     - CW
-    - DUOL
     - EXLS
+    - FN
     - GOOG
-    - HLI
     - INTU
     - LMAT
     - LVS
     - MCD
-    - MSFT
+    - NFLX
     - NKE
     - NOMD
     - NOW
+    - NVDA
     - ODD
     - PLNT
     - PNR
+    - PODD
     - RMBS
-    - UHS
-    - VEEV
     - VRT
+    - WMS
