@@ -35,3 +35,6 @@ Library/Application Support/lazygit/config.yml
 .config/opencode/plugins/superpowers.js
 .config/opencode/skills/superpowers
 .config/opencode/superpowers
+
+# Obsolete: lazygit's delta renderer reads ~/.gitconfig and overrides it with flags.
+.config/delta/lazygit.gitconfig
