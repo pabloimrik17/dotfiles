@@ -2,7 +2,7 @@
 
 ### Requirement: Install worktrunk OpenCode plugin
 
-On macOS, after the brew packages, the install script SHALL run `wt config plugins opencode install --yes` when both `wt` and `opencode` are on PATH. `wt` writes the plugin file, so it always matches the installed worktrunk; chezmoi SHALL NOT manage it. The install script embeds the `BREW_VERSIONS` block, so a change to the worktrunk row re-runs it and refreshes the plugin.
+On macOS, after the brew packages and the frozen-package sync, the install script SHALL run `wt config plugins opencode install --yes` when both `wt` and `opencode` are on PATH. `wt` writes the plugin file, so it always matches the installed worktrunk; chezmoi SHALL NOT manage it. The install script embeds the `BREW_VERSIONS` block, so a change to the worktrunk row re-runs it and refreshes the plugin.
 
 #### Scenario: Plugin installed
 
