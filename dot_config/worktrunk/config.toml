@@ -44,9 +44,10 @@ save-base = "[ -d .claude ] && echo '{{ base_worktree_path | default(primary_wor
 # worktree wins.
 #
 # `wt step prune` runs this hook for several worktrees at once (0.81+), so the
-# read-merge-replace of the base file happens under a lock. The lock is a mkdir
-# because macOS ships no flock(1). A killed run leaves the lock behind; later runs
-# then skip the merge and name the directory to delete.
+# read-merge-replace of the base file happens under a lock: a file created under
+# noclobber (set -C), which opens it with O_EXCL. macOS ships no flock(1), and
+# uutils' mkdir, the default on recent Ubuntu, is not atomic. A killed run leaves
+# the lock behind; later runs then skip the merge and name the file to delete.
 #
 # Never blocks removal: every failure warns on stderr and exits 0.
 [pre-remove]
@@ -61,7 +62,7 @@ lock="$dir/.sync-claude.lock"
 mkdir -p "$dir" || { echo "warn: claude settings merge failed: cannot create $dir" >&2; exit 0; }
 
 tries=0
-until mkdir "$lock" 2>/dev/null; do
+until (set -C; : > "$lock") 2>/dev/null; do
   tries=$((tries + 1))
   if [ "$tries" -ge 50 ]; then
     echo "warn: claude settings merge skipped: $lock is held; delete it if no wt removal is running" >&2
@@ -70,7 +71,7 @@ until mkdir "$lock" 2>/dev/null; do
   sleep 0.1
 done
 tmp=""
-trap 'rm -f "$tmp"; rmdir "$lock" 2>/dev/null' EXIT
+trap 'rm -f "$tmp" "$lock"' EXIT
 trap 'exit 0' HUP INT TERM
 
 # Same directory as the target, so the mv is a rename.

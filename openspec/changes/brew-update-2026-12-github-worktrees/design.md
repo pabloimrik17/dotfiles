@@ -53,13 +53,14 @@ Answers from the Inbox thread "Brew 2026-12 · GitHub and worktrees", 2026-12-06
    the working tree, so a branch cut before the guard keeps the old hook. Before `wt merge` or
    `wt step squash` on such a branch, merge or rebase `develop` into it. Today that means
    `monolab.feature-qup-infra` and `monolab.feature-investlab-portfolio-instruments`.
-3. **`sync-claude` takes a lock and a temp file of its own.** The lock is a `mkdir` of
-   `$BASE_WT/.claude/.sync-claude.lock` with a bounded retry; `mkdir` is atomic, and macOS ships
-   no `flock(1)`. The temp file comes from `mktemp` in the same directory, so `mv` stays a
-   rename. A trap removes both on any exit. The first-time copy runs under the lock too and
+3. **`sync-claude` takes a lock and a temp file of its own.** The lock is the file
+   `$BASE_WT/.claude/.sync-claude.lock`, created under `set -C` (an `O_EXCL` open) with a bounded
+   retry: macOS ships no `flock(1)`, and uutils' `mkdir`, the default on recent Ubuntu, is not
+   atomic. The temp file comes from `mktemp` in the same directory, so `mv` stays a
+   rename. A trap removes both on any exit the shell can catch. The first-time copy runs under the lock too and
    checks again whether the base has a file, so the second of two concurrent removals merges
    instead of overwriting. A lock left by a killed run makes later merges warn and skip; the
-   warning names the directory to delete. The hook becomes a multi-line script, like
+   warning names the file to delete. The hook becomes a multi-line script, like
    `install-deps`.
 4. **`wtlog` uses `{{ args[0] | default("") }}`.** It renders the same on 0.77 and 0.83.
 5. **One dotfiles PR, after both hosts upgrade.** Between the upgrade and the merge, `wt wtlog`

@@ -1,4 +1,5 @@
 import { afterEach, expect, setDefaultTimeout, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -94,7 +95,7 @@ test.each([
     const wt = await t.worktree("wt", settings, basePath === undefined ? t.base : basePath);
 
     expect(await t.run(wt)).toEqual({ exitCode: 0, stderr: "" });
-    expect(await Bun.file(path.join(t.base, ".claude")).exists()).toBe(false);
+    expect(existsSync(path.join(t.base, ".claude"))).toBe(false);
 });
 
 test("a failed merge warns, exits 0 and leaves the base as it was", async () => {
@@ -135,7 +136,7 @@ test("a lock held past the wait warns, exits 0 and leaves the base as it was", a
     const t = await setup();
     await t.writeBase({ permissions: { allow: ["a"] } });
     const lock = path.join(t.base, ".claude/.sync-claude.lock");
-    await mkdir(lock);
+    await writeFile(lock, "");
     const wt = await t.worktree("wt", { permissions: { allow: ["b"] } });
 
     const result = await t.run(wt);

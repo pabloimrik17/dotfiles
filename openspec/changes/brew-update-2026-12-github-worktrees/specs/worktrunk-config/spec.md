@@ -16,7 +16,7 @@ The first line of the worktrunk user config SHALL be `#:schema https://worktrunk
 
 ### Requirement: sync-claude serializes merges into one base worktree
 
-Removals that share a base worktree can run at the same time: `wt step prune` runs pre-remove hooks concurrently. The `sync-claude` hook SHALL hold a lock on the base worktree's settings from reading them to replacing them, and SHALL release it however it exits. A lock not taken within a bounded wait SHALL count as a merge failure.
+Removals that share a base worktree can run at the same time: `wt step prune` runs pre-remove hooks concurrently. The `sync-claude` hook SHALL hold a lock on the base worktree's settings from reading them to replacing them, and SHALL release it on every exit the shell can trap. A run killed outright leaves the lock behind; later runs SHALL then warn and name it. A lock not taken within a bounded wait SHALL count as a merge failure.
 
 #### Scenario: Concurrent removals sharing a base keep every entry
 
