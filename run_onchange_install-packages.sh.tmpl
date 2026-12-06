@@ -1293,6 +1293,20 @@ offer_brew_sync() {
 offer_brew_sync
 
 # ------------------------------------------------------------------
+# Group 3.5: worktrunk's OpenCode plugin
+# ------------------------------------------------------------------
+# wt writes ~/.config/opencode/plugins/worktrunk.ts itself, so the file always
+# matches the installed worktrunk; chezmoi does not manage it. It runs after the
+# brew sync, which can upgrade worktrunk. The BREW_VERSIONS block above re-runs
+# this script when the worktrunk row changes.
+if command -v wt &>/dev/null && command -v opencode &>/dev/null; then
+    info "worktrunk OpenCode plugin: installing or refreshing..."
+    wt config plugins opencode install --yes || error "Failed to install worktrunk's OpenCode plugin"
+else
+    info "Skipping worktrunk's OpenCode plugin (needs wt and opencode on PATH)."
+fi
+
+# ------------------------------------------------------------------
 # Group 4: Brew casks (GUI apps) — unified structured list
 # Format: "cask-name|AppName|Category|Description"
 #
