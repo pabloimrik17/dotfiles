@@ -8,14 +8,14 @@ ticker portfolio configuration — display preferences, watchlist, cost-basis po
 
 ### Requirement: ticker config is managed by chezmoi as an age-encrypted file deployed to ~/.ticker.yaml
 
-A chezmoi-managed encrypted file `encrypted_dot_ticker.yaml.age` SHALL live at the chezmoi source root. On `chezmoi apply`, chezmoi SHALL decrypt it using the age identity at `~/.config/chezmoi/key.txt` and write the plaintext to `~/.ticker.yaml` with mode 600. The plaintext path is the first candidate in the `ticker` binary's config-lookup precedence (verified against upstream `internal/cli/cli.go`), so the file is picked up automatically when `ticker` is launched without arguments.
+A chezmoi-managed encrypted file `encrypted_private_dot_ticker.yaml.age` SHALL live at the chezmoi source root. On `chezmoi apply`, chezmoi SHALL decrypt it using the age identity at `~/.config/chezmoi/key.txt` and write the plaintext to `~/.ticker.yaml` with mode 600, set by the `private_` source attribute. The plaintext path is the first candidate in the `ticker` binary's config-lookup precedence (verified against upstream `internal/cli/cli.go`), so the file is picked up automatically when `ticker` is launched without arguments.
 
 The file in the repository SHALL never appear in clear text — only the encrypted `.age` artifact is committed. The repository is public, and the file's plaintext contents include cost-basis positions that must not be exposed.
 
 #### Scenario: Encrypted file deployed on chezmoi apply
 
 - **WHEN** `chezmoi apply` runs on a macOS host with a valid `~/.config/chezmoi/key.txt`
-- **THEN** chezmoi decrypts `encrypted_dot_ticker.yaml.age` and writes the plaintext to `~/.ticker.yaml` with mode 600
+- **THEN** chezmoi decrypts `encrypted_private_dot_ticker.yaml.age` and writes the plaintext to `~/.ticker.yaml` with mode 600
 
 #### Scenario: Apply fails loudly without the identity
 
@@ -25,7 +25,7 @@ The file in the repository SHALL never appear in clear text — only the encrypt
 #### Scenario: Repository content is opaque
 
 - **WHEN** the repository is browsed on GitHub or cloned without the identity
-- **THEN** `encrypted_dot_ticker.yaml.age` is the only ticker-related artifact present, and its bytes are AEAD-ciphertext
+- **THEN** `encrypted_private_dot_ticker.yaml.age` is the only ticker-related artifact present, and its bytes are AEAD-ciphertext
 
 ### Requirement: Display preferences match the curated UX
 

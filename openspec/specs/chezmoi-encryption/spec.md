@@ -46,7 +46,7 @@ Encrypted files in the source tree SHALL use the chezmoi naming convention: a fi
 #### Scenario: Encrypted ticker config follows the naming convention
 
 - **WHEN** the source tree is inspected
-- **THEN** the file at `encrypted_dot_ticker.yaml.age` exists and chezmoi maps it to the target `~/.ticker.yaml`
+- **THEN** the file at `encrypted_private_dot_ticker.yaml.age` exists and chezmoi maps it to the target `~/.ticker.yaml`
 
 ### Requirement: Bootstrap flow is documented in README and manual
 

@@ -121,7 +121,7 @@ the machine's age identity at `~/.config/chezmoi/key.txt`; restore that file fro
 manager with mode `0600` before applying. For the first identity, run `age-keygen -o
 ~/.config/chezmoi/key.txt`, save the complete file to the password manager, and keep the committed
 recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted artifacts such as
-`encrypted_dot_ticker.yaml.age` irrecoverable.
+`encrypted_private_dot_ticker.yaml.age` irrecoverable.
 
 1. Install [chezmoi](https://www.chezmoi.io/install/):
 
