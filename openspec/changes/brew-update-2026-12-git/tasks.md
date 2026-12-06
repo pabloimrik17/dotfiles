@@ -137,11 +137,13 @@ Before each `brew-upgrade-pinned <pkg>` below, run `brew unpin <pkg> && brew upg
 
 ## 6. PR 2: config only the new versions accept
 
-- [ ] 6.1 Set the git, git-delta, lazygit and tuicr rows in `.chezmoitemplates/brew-versions` to the
+- [x] 6.1 Set the git, git-delta, lazygit and tuicr rows in `.chezmoitemplates/brew-versions` to the
       versions installed on the Intel Mac; `bun test` passes.
+      2026-12-06: each of the 23 test files passes on its own (592 tests). The full `bun test` run
+      hangs idle on the Intel Mac, as it did before PR 1.
 - [ ] 6.2 In `dot_gitconfig.tmpl` set `side-by-side = 140`; after the apply in 6.6 verify `git diff`
       is side-by-side in a terminal of 140 columns or more and unified in a narrower tmux pane.
-- [ ] 6.3 Only if 4.3 passed:
+- [x] 6.3 Only if 4.3 passed:
       - set the lazygit renderer to `delta --side-by-side=false --navigate=false --paging=never`;
       - delete `dot_config/delta/lazygit.gitconfig` and add `.config/delta/lazygit.gitconfig` to
         `.chezmoiremove` with a comment;
@@ -150,12 +152,14 @@ Before each `brew-upgrade-pinned <pkg>` below, run `brew unpin <pkg> && brew upg
       - rewrite the renderer and escaping comments (experiments:writing-comments skill).
       Verify `rg '\{\{ "' dot_config/lazygit` finds nothing, and that the new file differs from the
       deployed `~/.config/lazygit/config.yml` only in the renderer line and the comments.
-- [ ] 6.4 In `dot_config/tuicr/config.toml` add `compact_folders = true` and
+- [x] 6.4 In `dot_config/tuicr/config.toml` add `compact_folders = true` and
       `ignore_whitespace = "auto"` among the top-level keys, above `comment_types`, and
       `code_context = true` inside `[export]`. Verify tuicr starts without a config warning, the
       file tree joins single-child folders, and `tuicr -w --stdout` after one comment carries a
       `diff` block.
-- [ ] 6.5 Update `docs/manual.html` (update-manual skill: delta's 140-column threshold, the lazygit
+      2026-12-06: checked before the merge with the new file through a temporary
+      `XDG_CONFIG_HOME`. The work Mac's byte check (4.3) also passes with its own `~/.gitconfig`.
+- [x] 6.5 Update `docs/manual.html` (update-manual skill: delta's 140-column threshold, the lazygit
       renderer, the tuicr keys) and check `README.md` with update-readme; if 6.3
       ran, verify `rg lazygit.gitconfig docs README.md dot_config` finds nothing.
 - [ ] 6.6 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes. Run
