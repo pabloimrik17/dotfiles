@@ -9,17 +9,17 @@ Use scratch repositories under the scratchpad for every `wt` check that is not i
 
 ## 1. Before anything changes
 
-- [ ] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers gh 2.106.1 and
+- [x] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers gh 2.106.1 and
       worktrunk 0.83.0. If either moved, review the new releases as in design.md, send anything
       breaking or worth adopting to the inbox thread "Brew 2026-12 · GitHub and worktrees" and
       wait.
-- [ ] 1.2 Confirm the work Mac is reachable through Rex; if not, stop and ask in the thread
+- [x] 1.2 Confirm the work Mac is reachable through Rex; if not, stop and ask in the thread
       (rule R4).
-- [ ] 1.3 On the work Mac record `gh --version`, `wt --version` and
+- [x] 1.3 On the work Mac record `gh --version`, `wt --version` and
       `ls -l /etc/xdg/worktrunk/config.toml "/Library/Application Support/worktrunk/config.toml"` in
       the thread. If `/etc/xdg/worktrunk/config.toml` exists, stop and ask: 0.81 stops reading it on
       macOS.
-- [ ] 1.4 On the work Mac, search every repository's `.husky/`, `lefthook`, `.pre-commit-config.yaml`
+- [x] 1.4 On the work Mac, search every repository's `.husky/`, `lefthook`, `.pre-commit-config.yaml`
       and `.git/hooks/` for `validate-branch-name`, `symbolic-ref`, `branch --show-current` and
       `rev-parse --abbrev-ref`, as the review did on the Intel Mac (design.md, Consumers). Report the
       hits in the thread. Each unguarded hook in a repository the work Mac squashes with `wt` needs
@@ -27,13 +27,13 @@ Use scratch repositories under the scratchpad for every `wt` check that is not i
 
 ## 2. monolab guard, before any upgrade
 
-- [ ] 2.1 In a monolab worktree created with `--base develop`, wrap `validate-branch-name` in
+- [x] 2.1 In a monolab worktree created with `--base develop`, wrap `validate-branch-name` in
       `.husky/pre-commit` with `if git symbolic-ref -q HEAD >/dev/null; then … fi`. Verify on wt 0.77
       that a commit on a branch named `bad-name` is still rejected and that a commit on a detached
       HEAD (`git switch --detach`) passes the hook.
-- [ ] 2.2 Open the PR to `develop` and merge it after CI passes; verify `develop`'s
+- [x] 2.2 Open the PR to `develop` and merge it after CI passes; verify `develop`'s
       `.husky/pre-commit` carries the guard.
-- [ ] 2.3 List in the thread the open monolab branches whose `.husky/pre-commit` lacks the guard
+- [x] 2.3 List in the thread the open monolab branches whose `.husky/pre-commit` lacks the guard
       (`git -C <worktree> grep -c symbolic-ref HEAD -- .husky/pre-commit` finds nothing), with the
       rule from design decision 2: merge or rebase `develop` into one before `wt merge` or
       `wt step squash` on it. On 2026-12-06 that was `monolab.feature-qup-infra` and
@@ -45,51 +45,51 @@ Before each `brew-upgrade-pinned <pkg>` below, run `brew unpin <pkg> && brew upg
 If it lists anything besides `<pkg>` (go for gh, rust for worktrunk), run `brew pin <pkg>`, stop and
 ask in the thread (design decision 10).
 
-- [ ] 3.1 With 13 GiB free, `brew-upgrade-pinned gh`; verify `gh --version` prints 2.106.1,
+- [x] 3.1 With 13 GiB free, `brew-upgrade-pinned gh`; verify `gh --version` prints 2.106.1,
       `gh auth status` passes, `gh api user --jq .login` prints the account,
       `gh skill list --scope user --json skillName` runs and `brew list --pinned` lists gh.
-- [ ] 3.2 With 13 GiB free, `brew-upgrade-pinned worktrunk`; verify `wt --version` prints 0.83.0,
+- [x] 3.2 With 13 GiB free, `brew-upgrade-pinned worktrunk`; verify `wt --version` prints 0.83.0,
       `brew list --pinned` lists worktrunk, `wt config show` reports no warning, and
       `wt config update --output=-` reports nothing to migrate (scenario "Config update finds nothing
       to migrate"). If it migrates anything, stop and report in the thread.
-- [ ] 3.3 Claude Code plugin: `wt config plugins claude hook --help` exits 0. In a scratch
+- [x] 3.3 Claude Code plugin: `wt config plugins claude hook --help` exits 0. In a scratch
       repository, `claude --worktree gp4-plugin` starts in a worktree at the configured
       `worktree-path` that `wt list` lists, and leaving the session with removal removes it. The owner
       runs this step if it needs an interactive terminal.
-- [ ] 3.4 Templates under semi-strict MiniJinja. In a scratch repository with a change,
+- [x] 3.4 Templates under semi-strict MiniJinja. In a scratch repository with a change,
       `wt step commit --dry-run` renders the prompt; on a branch with two commits,
       `wt step squash --dry-run` renders it. `wt config alias dry-run` renders each alias, with and
       without an argument; only `wtlog` without an argument may fail, until group 5. A
       `wt switch --create gp4-tpl` and `wt remove gp4-tpl` in the scratch repository run `copy`,
       `save-base`, `install-deps` and `sync-claude` with no template error. Any other failure: stop
       and report in the thread.
-- [ ] 3.5 DATF: in a scratch repository, `wt -C <repo> switch --create gp4-datf --no-cd --format=json`
+- [x] 3.5 DATF: in a scratch repository, `wt -C <repo> switch --create gp4-datf --no-cd --format=json`
       prints one JSON object with `action` `created` and an existing `path`; the same without
       `--create` prints `existing`; `wt -C <repo> remove gp4-datf --no-delete-branch --foreground
       --format=json` exits 0 and keeps the branch.
-- [ ] 3.6 ghd-aoe: on an open pull request of dotfiles, `wt -C <dotfiles> switch pr:<N> -x pwd -- -P`
+- [x] 3.6 ghd-aoe: on an open pull request of dotfiles, `wt -C <dotfiles> switch pr:<N> -x pwd -- -P`
       prints the worktree's path as its last non-empty stdout line; remove that worktree afterwards.
-- [ ] 3.7 monolab: in a worktree created from `develop` after 2.2, on a scratch branch with two
+- [x] 3.7 monolab: in a worktree created from `develop` after 2.2, on a scratch branch with two
       commits, `wt step squash` creates the squash commit and the pre-commit hook passes; remove the
       worktree and branch afterwards.
-- [ ] 3.8 If any step of groups 1 to 3 fails, stop: do not touch the work Mac, and report in the
+- [x] 3.8 If any step of groups 1 to 3 fails, stop: do not touch the work Mac, and report in the
       thread.
 
 ## 4. Work Mac
 
-- [ ] 4.1 `brew-upgrade-pinned gh` (bottle); verify as in 3.1.
-- [ ] 4.2 `brew-upgrade-pinned worktrunk` (bottle); verify as in 3.2, and that
+- [x] 4.1 `brew-upgrade-pinned gh` (bottle); verify as in 3.1.
+- [x] 4.2 `brew-upgrade-pinned worktrunk` (bottle); verify as in 3.2, and that
       `wt config plugins claude hook --help` exits 0.
-- [ ] 4.3 Verify `brew list --versions gh worktrunk` matches the Intel Mac.
+- [x] 4.3 Verify `brew list --versions gh worktrunk` matches the Intel Mac.
 
 ## 5. Dotfiles PR, after both hosts upgrade
 
 Check each config change before the merge through a copy of the new config passed with
 `WORKTRUNK_CONFIG_PATH`.
 
-- [ ] 5.1 Set the gh and worktrunk rows in `.chezmoitemplates/brew-versions` to the versions installed
+- [x] 5.1 Set the gh and worktrunk rows in `.chezmoitemplates/brew-versions` to the versions installed
       on the Intel Mac; `bun test` passes (file by file if the full run hangs, as in group 3).
-- [ ] 5.2 Rewrite `[pre-remove].sync-claude` as a multi-line script per design decision 3 (lock,
+- [x] 5.2 Rewrite `[pre-remove].sync-claude` as a multi-line script per design decision 3 (lock,
       `mktemp`, trap, re-check of the base file under the lock), using the experiments:writing-comments
       skill. In a scratch repository verify:
       - two worktrees from one base, each with a different new `permissions.allow` entry, removed
@@ -98,23 +98,23 @@ Check each config change before the merge through a copy of the new config passe
       - the same with no settings file in the base;
       - a pre-made lock directory makes the hook warn, exit 0 and leave the base unchanged;
       - the seven scenarios of the existing requirement still hold.
-- [ ] 5.3 Change `wtlog` to `id={{ args[0] | default("") }}`; verify `wt wtlog` prints its usage line
+- [x] 5.3 Change `wtlog` to `id={{ args[0] | default("") }}`; verify `wt wtlog` prints its usage line
       and exits 2, `wt wtlog nope:x:y` prints `hook log not found` and exits 1, and
       `wt wtlog user:post-start:install-deps` tails the log.
-- [ ] 5.4 Nx check (design decision 6): in monolab, with `.nx/cache/` and `.nx/workspace-data/`
+- [x] 5.4 Nx check (design decision 6): in monolab, with `.nx/cache/` and `.nx/workspace-data/`
       populated, run `wt step copy-ignored --dry-run --to <scratch worktree>` with the config minus
       the two entries; neither directory is listed. Then delete the two entries; verify
       `wt config show` no longer lists them. If either directory is listed, keep the entries, remove
       the copy-ignored block from `specs/worktrunk-config/spec.md` and re-run
       `openspec validate brew-update-2026-12-github-worktrees --strict`.
-- [ ] 5.5 Make `#:schema https://worktrunk.dev/schema/user-config.json` the first line of
+- [x] 5.5 Make `#:schema https://worktrunk.dev/schema/user-config.json` the first line of
       `dot_config/worktrunk/config.toml`; verify `wt config show` reports no warning.
 - [ ] 5.6 In `run_onchange_install-packages.sh.tmpl`, after the opencode block (Group 1.5), run
       `wt config plugins opencode install --yes` when `wt` and `opencode` are on PATH, and skip
       with a message otherwise. Verify by running the step: `~/.config/opencode/plugins/worktrunk.ts`
       exists, a second run reports it up to date, and a run with `opencode` off PATH skips. The
       owner then starts an OpenCode session with a worktree and checks that `wt list` lists it.
-- [ ] 5.7 Update `docs/manual.html` per design decision 9 with the update-manual skill, and check
+- [x] 5.7 Update `docs/manual.html` per design decision 9 with the update-manual skill, and check
       `README.md` with update-readme. Verify every `wt` command section 5 names runs `--help` on
       0.83 and `rg -n 'wt (create|commit|cd)\b' docs/manual.html` finds nothing.
 - [ ] 5.8 Open the PR and merge it after CI passes. On the Intel Mac run `chezmoi update`. On the
@@ -128,7 +128,7 @@ Check each config change before the merge through a copy of the new config passe
 
 ## 6. Records
 
-- [ ] 6.1 Run `openspec validate brew-update-2026-12-github-worktrees --strict`; it passes.
+- [x] 6.1 Run `openspec validate brew-update-2026-12-github-worktrees --strict`; it passes.
 
 ## Workflow follow-up
 
