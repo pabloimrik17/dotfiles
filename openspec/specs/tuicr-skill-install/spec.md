@@ -114,7 +114,7 @@ The installed skill SHALL be the agent-side half of the review loop: it discover
 
 ### Requirement: The skill's comment-type vocabulary tolerates the curated ids
 
-The skill's documented legend (`issue`, `suggestion`, `note`, `praise`) SHALL NOT constrain the ids configured in `tuicr-config`. `tuicr review comments` emits the configured `comment_type` string verbatim and never the `definition`, so ids outside the legend — `question` and `nit` — reach the agent as plain English rather than as an error. The same tolerance covers writes: upstream also has agents write findings with `--type note`, an id absent from the curated config. tuicr accepts it as an unconfigured custom type — colored via its own hardcoded per-id fallback rather than a configured badge, and left out of the Tab cycle — and, from tuicr 0.26.0, prints a non-blocking stderr warning. No config change is required.
+The skill's documented legend (`issue`, `suggestion`, `note`, `praise`) SHALL NOT constrain the ids configured in `tuicr-config`. `tuicr review comments` emits the configured `comment_type` string verbatim and never the `definition`, so ids outside the legend — `question` and `nit` — reach the agent as plain English rather than as an error. The same tolerance covers writes: since tuicr 0.30 the skill leaves `--type` out (stored as `none`) unless the config defines the type, and an unconfigured id such as `note` is still accepted as a custom type — hardcoded fallback color, outside the Tab cycle — with a non-blocking stderr warning. No config change is required.
 
 #### Scenario: Unmapped ids degrade to plain English
 
@@ -127,7 +127,12 @@ The skill's documented legend (`issue`, `suggestion`, `note`, `praise`) SHALL NO
 - **WHEN** an agent runs `tuicr review add --type note`
 - **THEN** tuicr stores the comment as an unconfigured custom type rather than erroring
 - **AND** it renders with tuicr's hardcoded fallback color for `note`, outside the Tab-cycle set
-- **AND** tuicr 0.26.0+ prints a non-blocking warning to stderr instead of rejecting the write
+- **AND** tuicr prints a non-blocking warning to stderr that lists the configured types, instead of rejecting the write
+
+#### Scenario: Agent comments default to untyped
+
+- **WHEN** an agent following the skill runs `tuicr review add` without `--type`
+- **THEN** tuicr stores the comment with `comment_type` `none` and prints no warning
 
 ### Requirement: Non-macOS manual instructions include tuicr
 
