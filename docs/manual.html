@@ -1669,7 +1669,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>wt create &lt;name&gt;</code></td>
+                                <td><code>wt switch --create &lt;name&gt;</code></td>
                                 <td>Create worktree + auto-install deps (bun/pnpm/npm)</td>
                             </tr>
                             <tr>
@@ -1684,12 +1684,16 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td><code>wt commit</code></td>
+                                <td><code>wt step commit</code></td>
                                 <td>Commit with AI-generated message (Claude Haiku)</td>
                             </tr>
                             <tr>
-                                <td><code>wt cd &lt;name&gt;</code></td>
+                                <td><code>wt switch &lt;name&gt;</code></td>
                                 <td>Switch to worktree directory</td>
+                            </tr>
+                            <tr>
+                                <td><code>wt switch -</code></td>
+                                <td>Return to the previous worktree</td>
                             </tr>
                             <tr>
                                 <td><code>wt step &lt;alias&gt;</code></td>
@@ -1701,6 +1705,25 @@
                             <tr>
                                 <td><code>wt merge --no-ff</code></td>
                                 <td>Merge with semi-linear history (no fast-forward)</td>
+                            </tr>
+                            <tr>
+                                <td><code>wt merge --branch &lt;name&gt;</code></td>
+                                <td>Merge another branch without switching to its worktree</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <code
+                                        >wt switch --create --base refs/wt-backup/&lt;name&gt;
+                                        --no-hooks recovery/&lt;name&gt;</code
+                                    >
+                                </td>
+                                <td>
+                                    Recover work discarded by <code>wt remove --force</code> or
+                                    swept into a squash: wt backs it up to
+                                    <code>refs/wt-backup/&lt;name&gt;</code> first and prints this
+                                    command with the backup's SHA; list backups with
+                                    <code>git for-each-ref refs/wt-backup</code>
+                                </td>
                             </tr>
                             <tr>
                                 <td><code>wt wtpr</code></td>
@@ -1766,7 +1789,7 @@
                                 <td>pre-remove</td>
                                 <td>
                                     Syncs <code>.claude/settings.local.json</code> back to base via
-                                    jq merge
+                                    jq merge, under a lock so concurrent removals keep every entry
                                 </td>
                             </tr>
                         </tbody>
@@ -1774,8 +1797,8 @@
 
                     <div class="flow-only">
                         <strong>Flow: Isolated feature work</strong><br />
-                        <code>wt create feat-x</code> &rarr; auto deps install &rarr; code &rarr;
-                        <code>wt commit</code> (AI message) &rarr; merge
+                        <code>wt switch --create feat-x</code> &rarr; auto deps install &rarr; code
+                        &rarr; <code>wt step commit</code> (AI message) &rarr; merge
                     </div>
                 </div>
             </details>
