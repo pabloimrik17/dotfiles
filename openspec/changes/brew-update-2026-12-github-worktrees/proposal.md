@@ -36,7 +36,8 @@ monolab's pre-commit hook on a detached HEAD, the `sync-claude` hook under concu
 - Beads: agentic-task-k7jc (DATF waits for pull request events with `gh event listen`; blocked
   until Event Streams is enabled for the account). agentic-task-4wv loses its gh-dash `b`/`B`
   item; those bindings were removed on 2026-10-02.
-- Not adopted: gh expiring tokens (preview), experimental `wt switch --path`.
+- Not adopted: gh expiring tokens (preview), experimental `wt switch --path`, and opening the
+  `wt switch` picker without its preview.
 
 ## Capabilities
 

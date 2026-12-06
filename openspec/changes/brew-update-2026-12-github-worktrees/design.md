@@ -98,13 +98,11 @@ Answers from the Inbox thread "Brew 2026-12 · GitHub and worktrees", 2026-12-06
     - gh expiring tokens: preview, and gh-dash, gh-enhance and gh-stack were not checked for
       refresh. Revisit when the feature leaves preview.
     - `wt switch --path`: experimental.
+    - `[switch.picker] preview = false`: the picker keeps its preview, which the config pages
+      through `delta`.
     - `gh event listen` goes to agentic-task-k7jc, blocked until Event Streams is enabled for the
       account.
 
-## Open Questions
-
-- `[switch.picker] preview = false` (0.81) was not in the review questions; it is asked in the
-  thread. The config sets `[switch.picker] pager`, which only the preview uses.
 
 ## Changelog dossier
 
@@ -159,7 +157,7 @@ consumer reads.
 | `wt merge --branch`, `wt switch -` returns to the previous worktree, experimental `wt switch --path` | 0.81 | adopt: manual for `--branch` and `switch -`; `--path` not adopted | dotfiles |
 | `#:schema` line for Taplo and Tombi completion | 0.83 | adopt | dotfiles |
 | OpenCode worktrees go through worktrunk after `wt config plugins opencode install` | 0.81 | adopt: install script | dotfiles, host config |
-| `[switch.picker] preview = false` | 0.81 | open question | dotfiles |
+| `[switch.picker] preview = false` | 0.81 | not adopted (decision 12) | dotfiles |
 | Codex activity hooks move to `worktrunk-markers`; `wt config plugins pi` targets Pi | 0.78, 0.82 | nothing to do: neither plugin is installed | — |
 | SSH remotes on a non-default port need port-qualified approvals | 0.82 | nothing to do: every remote uses port 22 | — |
 | Removal never deletes locked, nested or untracked-only worktrees; foreground hooks run in the shell's job group; faster `wt list`; CI status skips unpushed branches | 0.78–0.83 | nothing to do | — |
