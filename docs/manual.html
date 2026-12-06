@@ -1722,7 +1722,9 @@
                                     swept into a squash: wt backs it up to
                                     <code>refs/wt-backup/&lt;name&gt;</code> first and prints this
                                     command with the backup's SHA; list backups with
-                                    <code>git for-each-ref refs/wt-backup</code>
+                                    <code>git for-each-ref refs/wt-backup</code>. Ignored files and
+                                    changes inside submodules are not backed up, and a squash backs
+                                    up only what it stages
                                 </td>
                             </tr>
                             <tr>
@@ -1789,7 +1791,10 @@
                                 <td>pre-remove</td>
                                 <td>
                                     Syncs <code>.claude/settings.local.json</code> back to base via
-                                    jq merge, under a lock so concurrent removals keep every entry
+                                    jq merge, under a lock so concurrent removals keep every entry.
+                                    If the lock stays held for about 5 s, it warns and skips the
+                                    merge; delete <code>.claude/.sync-claude.lock</code> in the base
+                                    worktree only when no removal is running
                                 </td>
                             </tr>
                         </tbody>
@@ -4681,6 +4686,17 @@
                                         >superpowers@git+https://github.com/obra/superpowers.git</code
                                     >
                                     package; workflows use OpenCode's native skill discovery
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>worktrunk</td>
+                                <td>
+                                    Creates OpenCode's worktrees through worktrunk and shows 🤖/💬
+                                    in
+                                    <code>wt list</code>; the install script runs
+                                    <code>wt config plugins opencode install --yes</code>, which
+                                    writes
+                                    <code>~/.config/opencode/plugins/worktrunk.ts</code>
                                 </td>
                             </tr>
                         </tbody>
