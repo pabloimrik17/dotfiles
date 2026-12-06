@@ -1390,9 +1390,10 @@
                             <tr>
                                 <td><code>delta</code></td>
                                 <td>
-                                    Pager: side-by-side diffs, line numbers, navigate mode,
-                                    color-moved. Supports external subcommands (<code>delta rg</code
-                                    >, <code>delta diff</code>)
+                                    Pager: side-by-side diffs from 140 columns, unified below (split
+                                    tmux panes, previews), line numbers, navigate mode, color-moved.
+                                    Supports external subcommands (<code>delta rg</code>,
+                                    <code>delta diff</code>)
                                 </td>
                             </tr>
                             <tr>
@@ -1409,7 +1410,9 @@
                                     <kbd>V</kbd> opens <code>tuicr -w</code> to self-review the
                                     working tree (<kbd>W</kbd> is lazygit's universal diffing menu,
                                     so it is not free); diffs render through <code>delta</code> via
-                                    <code>git.diffRenderers</code>.
+                                    <code>git.diffRenderers</code>, reading
+                                    <code>~/.gitconfig</code>
+                                    with side-by-side and navigate turned off.
                                     <code>update.method: never</code>
                                     &mdash; brew and the freeze choose the version, so lazygit opens
                                     no update menu
@@ -1577,9 +1580,14 @@
                                     <code>show_pr_checks</code>, <code>username</code>,
                                     <code>diff_view</code> (<code>side-by-side</code>),
                                     <code>wrap</code> (long lines wrap;
-                                    <code>:set wrap!</code> toggles it), five
-                                    <code>comment_types</code>, and the
-                                    <code>[export] intro</code>
+                                    <code>:set wrap!</code> toggles it),
+                                    <code>compact_folders</code> (a folder chain with one child each
+                                    takes one row),
+                                    <code>ignore_whitespace = "auto"</code> (whitespace-only changes
+                                    hidden where indentation is not syntax), five
+                                    <code>comment_types</code>, and in <code>[export]</code> the
+                                    <code>intro</code> and <code>code_context</code> (the export
+                                    quotes the commented lines)
                                 </td>
                             </tr>
                         </tbody>

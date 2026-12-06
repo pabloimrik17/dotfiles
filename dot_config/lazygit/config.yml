@@ -47,37 +47,32 @@ gui:
 update:
     method: never
 
-# Render diffs through delta with the Catppuccin Mocha theme (0.64.0 key name).
-# `--config` points delta at a standalone file instead of ~/.gitconfig, because
-# lazygit does not inherit the git pager and `--no-gitconfig` would drop the
-# theme. Only `diffRenderers` is written here: the superseded `git.pagers` key
-# triggers lazygit's migration, which rewrites this whole chezmoi-managed file.
+# Render diffs through delta (0.64.0 key name): lazygit does not inherit the git
+# pager. delta still reads ~/.gitconfig and its Catppuccin include; the flags turn
+# off side-by-side and navigate, which do not fit lazygit's panel (a flag
+# overrides a gitconfig switch since delta 0.21).
+# Only `diffRenderers` is written here: the superseded `git.pagers` key triggers
+# lazygit's migration, which rewrites this whole chezmoi-managed file.
 # A single entry means there is nothing to cycle, so no keybinding is needed.
-#
-# The path is expanded by chezmoi (hence the .tmpl suffix), not left as `~`:
-# lazygit execs the renderer without a shell, and delta given an unexpanded
-# literal `~` exits 0, warns about nothing, and silently falls back to its
-# built-in defaults -- the Catppuccin theme just disappears (delta 0.19.2).
 git:
     diffRenderers:
-        - command: delta --config {{ .chezmoi.homeDir }}/.config/delta/lazygit.gitconfig --paging=never
+        - command: delta --side-by-side=false --navigate=false --paging=never
 
 # Open the selected file rendered via the mdview dispatcher (glow / mdfried).
 # `output: terminal` hands the terminal to the viewer and resumes lazygit on exit
 # (the modern, non-deprecated form of `subprocess: true` — using the deprecated
 # key makes lazygit migrate + rewrite this whole file, which drifts from chezmoi).
 # This views a whole document; diffs remain delta's job (unchanged).
-# The `{{ "{{" }}...{{ "}}" }}` below is lazygit's own template, quoted so chezmoi
-# emits it literally instead of trying to resolve `.SelectedFile`.
+# `{{.SelectedFile...}}` is lazygit's own template: keep this file out of chezmoi
+# templating (no .tmpl suffix), or chezmoi tries to resolve it.
 customCommands:
     - key: "g"
       context: "files"
-      command: "mdview {{ "{{.SelectedFile.Name | quote}}" }}"
+      command: "mdview {{.SelectedFile.Name | quote}}"
       output: terminal
       description: "Open file rendered (mdview: glow/mdfried)"
     # V (reView), not W: W is lazygit's universal `diffingMenu`, so it is live
     # in the files context too and binding it here would shadow a built-in.
-    # Plain `tuicr -w` uses no lazygit templates, so no chezmoi {{ "{{" }} escaping.
     - key: "V"
       context: "files"
       command: "tuicr -w"
