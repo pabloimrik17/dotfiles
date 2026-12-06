@@ -141,7 +141,7 @@ Before each `brew-upgrade-pinned <pkg>` below, run `brew unpin <pkg> && brew upg
       versions installed on the Intel Mac; `bun test` passes.
       2026-12-06: each of the 23 test files passes on its own (592 tests). The full `bun test` run
       hangs idle on the Intel Mac, as it did before PR 1.
-- [ ] 6.2 In `dot_gitconfig.tmpl` set `side-by-side = 140`; after the apply in 6.6 verify `git diff`
+- [x] 6.2 In `dot_gitconfig.tmpl` set `side-by-side = 140`; after the apply in 6.6 verify `git diff`
       is side-by-side in a terminal of 140 columns or more and unified in a narrower tmux pane.
 - [x] 6.3 Only if 4.3 passed:
       - set the lazygit renderer to `delta --side-by-side=false --navigate=false --paging=never`;
@@ -162,15 +162,22 @@ Before each `brew-upgrade-pinned <pkg>` below, run `brew unpin <pkg> && brew upg
 - [x] 6.5 Update `docs/manual.html` (update-manual skill: delta's 140-column threshold, the lazygit
       renderer, the tuicr keys) and check `README.md` with update-readme; if 6.3
       ran, verify `rg lazygit.gitconfig docs README.md dot_config` finds nothing.
-- [ ] 6.6 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes. Run
+- [x] 6.6 Add the second layer with `gh stack`, open PR 2 and merge it after CI passes. Run
       `chezmoi update` on both hosts and verify: `~/.config/delta/lazygit.gitconfig` is gone (if 6.3 ran),
       `brew list --pinned` lists git, git-delta, lazygit and tuicr, the install script prints no
       drift warning for them, lazygit's diff is themed, and `chezmoi status` is clean after
       starting lazygit.
+      2026-12-06: PR 2 is pabloimrik17/dotfiles#295. `gh stack add` refused a stack whose only
+      layer had merged, so PR 2 is a new stack on main. On both hosts `git diff` is side-by-side at
+      140 and 160 columns and unified at 139 and 100. On the work Mac the three drifted files were
+      skipped: the group's files went in with a targeted `chezmoi apply` and `side-by-side = 140`
+      with `git config --global`. The install script ran on both hosts with no drift warning for
+      the four tools; its gh extension, GUI app, Mela, Codex plugin and skills.sh prompts were
+      declined.
 
 ## 7. Records
 
-- [ ] 7.1 Run `openspec validate brew-update-2026-12-git --strict`; it passes.
+- [x] 7.1 Run `openspec validate brew-update-2026-12-git --strict`; it passes.
 
 ## Workflow follow-up
 

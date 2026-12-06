@@ -3,7 +3,9 @@
 ## Purpose
 
 Configure git-delta to use the official Catppuccin Mocha theme for diffs and blame output via an included gitconfig.
+
 ## Requirements
+
 ### Requirement: delta uses official Catppuccin theme with diff blending
 
 The gitconfig SHALL include the official `catppuccin.gitconfig` via `[include]` directive and activate the mocha flavor via `features = catppuccin-mocha` in the `[delta]` section. This provides:
@@ -39,11 +41,11 @@ The install script SHALL download `catppuccin.gitconfig` from the official `catp
 - **WHEN** the file already exists
 - **THEN** download is skipped with an info message
 
-### Requirement: A standalone delta config serves lazygit's diff renderer
+### Requirement: lazygit renders diffs through delta with the user's gitconfig
 
-The dotfiles SHALL provide a chezmoi-managed, self-contained delta configuration file suitable for passing to delta as an explicit config, and lazygit SHALL be configured to render diffs through delta using it.
+lazygit SHALL render diffs through delta reading the user's gitconfig, with `--side-by-side=false --navigate=false --paging=never` on the command line. The Catppuccin theme comes from the same `[include]` the terminal uses, so the dotfiles SHALL NOT keep a separate delta config for lazygit.
 
-lazygit does not inherit the user's git pager. Pointing it at delta with the user's normal gitconfig is not viable — the flag that isolates delta from the ambient gitconfig also discards the Catppuccin theme. A small standalone file that includes the existing Catppuccin delta config and selects the feature gives lazygit the themed renderer without disturbing the terminal `git diff` path.
+lazygit does not inherit the git pager, and side-by-side and navigate do not suit its panel. Since delta 0.21 a flag can turn off a switch that gitconfig turns on; `--no-gitconfig` would drop the theme.
 
 The renderer SHALL be declared under lazygit's current key name. Writing the superseded key name triggers lazygit's config migration, which rewrites the whole chezmoi-managed file — the drift hazard this repo already guards against elsewhere.
 
@@ -55,7 +57,7 @@ The renderer SHALL be declared under lazygit's current key name. Writing the sup
 #### Scenario: Terminal git diff is unaffected
 
 - **WHEN** the user runs `git diff` in a terminal
-- **THEN** its output SHALL be unchanged by the presence of the lazygit-specific delta config
+- **THEN** its output SHALL be unchanged by lazygit's renderer flags, which apply only to lazygit's own delta invocation
 
 #### Scenario: No config migration is triggered
 
@@ -68,3 +70,12 @@ The renderer SHALL be declared under lazygit's current key name. Writing the sup
 - **WHEN** exactly one diff renderer is configured
 - **THEN** lazygit SHALL NOT bind a renderer-cycling key, and no keybinding entry is required in the managed config
 
+#### Scenario: Focused diff keeps delta's rendering
+
+- **WHEN** the user focuses a diff in lazygit ≥0.66 to stage lines, with delta ≥0.20
+- **THEN** the focused view keeps delta's Catppuccin rendering instead of falling back to a raw git diff
+
+#### Scenario: No lazygit-only delta file remains
+
+- **WHEN** `chezmoi apply` has run on a host that had the old standalone file
+- **THEN** `~/.config/delta/lazygit.gitconfig` does not exist
