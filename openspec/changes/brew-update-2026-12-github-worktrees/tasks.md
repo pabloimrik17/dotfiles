@@ -58,8 +58,8 @@ ask in the thread (design decision 10).
       runs this step if it needs an interactive terminal.
 - [x] 3.4 Templates under semi-strict MiniJinja. In a scratch repository with a change,
       `wt step commit --dry-run` renders the prompt; on a branch with two commits,
-      `wt step squash --dry-run` renders it. `wt config alias dry-run` renders each alias, with and
-      without an argument; only `wtlog` without an argument may fail, until group 5. A
+      `wt step squash --dry-run` renders it. `wt config alias dry-run <name>` renders each alias, with
+      and without an argument (`-- <arg>`); only `wtlog` without an argument may fail, until group 5. A
       `wt switch --create gp4-tpl` and `wt remove gp4-tpl` in the scratch repository run `copy`,
       `save-base`, `install-deps` and `sync-claude` with no template error. Any other failure: stop
       and report in the thread.
@@ -96,7 +96,7 @@ Check each config change before the merge through a copy of the new config passe
         together (`wt remove --foreground a & wt remove --foreground b & wait`) leave both entries
         in the base and no temp or lock file;
       - the same with no settings file in the base;
-      - a pre-made lock directory makes the hook warn, exit 0 and leave the base unchanged;
+      - a pre-made lock file makes the hook warn, exit 0 and leave the base unchanged;
       - the seven scenarios of the existing requirement still hold.
 - [x] 5.3 Change `wtlog` to `id={{ args[0] | default("") }}`; verify `wt wtlog` prints its usage line
       and exits 2, `wt wtlog nope:x:y` prints `hook log not found` and exits 1, and
@@ -109,7 +109,7 @@ Check each config change before the merge through a copy of the new config passe
       `openspec validate brew-update-2026-12-github-worktrees --strict`.
 - [x] 5.5 Make `#:schema https://worktrunk.dev/schema/user-config.json` the first line of
       `dot_config/worktrunk/config.toml`; verify `wt config show` reports no warning.
-- [ ] 5.6 In `run_onchange_install-packages.sh.tmpl`, after the opencode block (Group 1.5), run
+- [x] 5.6 In `run_onchange_install-packages.sh.tmpl`, after the brew sync offer, run
       `wt config plugins opencode install --yes` when `wt` and `opencode` are on PATH, and skip
       with a message otherwise. Verify by running the step: `~/.config/opencode/plugins/worktrunk.ts`
       exists, a second run reports it up to date, and a run with `opencode` off PATH skips. The
@@ -118,8 +118,9 @@ Check each config change before the merge through a copy of the new config passe
       `README.md` with update-readme. Verify every `wt` command section 5 names runs `--help` on
       0.83 and `rg -n 'wt (create|commit|cd)\b' docs/manual.html` finds nothing.
 - [ ] 5.8 Open the PR and merge it after CI passes. On the Intel Mac run `chezmoi update`. On the
-      work Mac apply only the group's files with `chezmoi apply --no-tty <paths>` (the owner keeps
-      three files locally modified there) and run the install script. On both hosts verify:
+      work Mac pull the chezmoi source (`chezmoi git -- pull --ff-only`), then apply only the
+      group's files with `chezmoi apply --no-tty <paths>` (the owner keeps three files locally
+      modified there) and run the install script. On both hosts verify:
       - `head -1 ~/.config/worktrunk/config.toml` prints the schema line;
       - `~/.config/opencode/plugins/worktrunk.ts` exists;
       - `brew list --pinned` lists gh and worktrunk;
