@@ -46,7 +46,7 @@ Use the experiments:writing-comments skill for every comment touched.
 - [x] 3.2 Re-encrypt the five files (decision 4). Write a temporary config in the scratchpad with
       `encryption = "age"`, the identity `~/.config/chezmoi/key.txt` and the new recipient. For each
       source file run one pipeline:
-      `chezmoi decrypt <src> | chezmoi --config <tmp> encrypt --output <src>.new && mv <src>.new <src>`.
+      `set -o pipefail; chezmoi decrypt <src> | chezmoi --config <tmp> encrypt --output <src>.new && mv <src>.new <src>`.
       Owner: run it if auto mode blocks the agent. Verify for each file that `age-inspect` reports
       post-quantum only, the file starts with `-----BEGIN AGE ENCRYPTED FILE-----`, and
       `chezmoi --source <this worktree> cat <target> | shasum` matches the 1.3 baseline. Delete the
@@ -68,8 +68,8 @@ Use the experiments:writing-comments skill for every comment touched.
 
 ## 4. After PR A merges, both hosts on age 1.3.2
 
-- [ ] 4.1 Intel: `chezmoi update`, then `chezmoi init` before any other chezmoi command
-      (decision 5). Verify `chezmoi dump-config` shows the `age1pq1` recipient and the `[env]`
+- [ ] 4.1 Intel: `chezmoi git pull -- --autostash --rebase`, then `chezmoi init` before any other
+      chezmoi command (decision 5), then `DOTFILES_BREW_SYNC=no chezmoi apply`. Verify `chezmoi dump-config` shows the `age1pq1` recipient and the `[env]`
       entry, and the checks pass against the baseline.
 - [ ] 4.2 Work Mac: `chezmoi git pull -- --autostash --rebase`, `chezmoi init`, then
       `chezmoi apply --no-tty` of the five encrypted targets. Verify as in 4.1.
@@ -83,8 +83,8 @@ Use the experiments:writing-comments skill for every comment touched.
 
 - [ ] 5.1 age: `brew unpin age && brew upgrade --dry-run age` lists only age; otherwise
       `brew pin age`, stop and ask. With 13 GiB free, `brew-upgrade-pinned age`. Verify
-      `age --version` prints v1.4.0, `brew list --pinned` lists age, `chezmoi cat <target>` writes
-      nothing to stderr for each encrypted target, and the checks pass. With a temporary config
+      `age --version` prints v1.4.0, `brew list --pinned` lists age, `chezmoi cat <target> >/dev/null`
+      writes nothing to stderr for each encrypted target, and the checks pass. With a temporary config
       holding the classic recipient and the `[env]` entry, `echo test | chezmoi --config <tmp>
       encrypt` exits non-zero with "refusing to encrypt to recipients that are not post-quantum".
 - [ ] 5.2 chezmoi: `brew upgrade --dry-run chezmoi` lists only chezmoi; with 13 GiB free,
@@ -126,3 +126,5 @@ Use the experiments:writing-comments skill for every comment touched.
 ## Workflow follow-up
 
 - Archive the change in its own PR, as the earlier groups did, and close agentic-task-3x6d.19.
+- The archive PR edits the Purpose of `openspec/specs/chezmoi-encryption/spec.md`, which still says
+  "per-host private identity": a delta cannot change it.

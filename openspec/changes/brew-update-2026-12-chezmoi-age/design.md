@@ -178,5 +178,6 @@ Classes: adopt, simplify, remove a workaround, breaking, nothing to do. Findings
 4. Intel: age, then chezmoi. Work Mac: the same.
 5. PR B merges; `chezmoi update` on both hosts pins chezmoi; the change is archived.
 
-Rollback before step 4: revert A and restore the classic identity from the password manager. After
-step 4 brew offers no older version (rule R8): a failure stops the apply and is reported.
+Rollback before step 4: revert A, restore the classic identity from the password manager and run
+`chezmoi init` on each host before any other chezmoi command, so the rendered recipient is classic.
+After step 4 brew offers no older version (rule R8): a failure stops the apply and is reported.
