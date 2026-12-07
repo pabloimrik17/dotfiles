@@ -95,6 +95,12 @@ describe("AoE owns its Claude Code hooks", () => {
         const live = convergedWith(aoe[version]);
         expect(merge(live)).toBe(live);
     });
+
+    // AoE 1.26 writes settings.json without a final newline.
+    test("a converged file without a final newline is kept byte-identical", () => {
+        const live = convergedWith(aoe["1.26"]).replace(/\n$/, "");
+        expect(merge(live)).toBe(live);
+    });
 });
 
 describe("Live hook groups pass through the merge", () => {

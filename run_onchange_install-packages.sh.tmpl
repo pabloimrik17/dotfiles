@@ -859,7 +859,7 @@ if [ -d "$TMUX_CATPPUCCIN_DIR" ]; then
         git -C "$TMUX_CATPPUCCIN_DIR" -c advice.detachedHead=false checkout -q "$TMUX_CATPPUCCIN_TAG"; then
         info "  tmux Catppuccin plugin moved to $TMUX_CATPPUCCIN_TAG"
     else
-        warn "Could not move $TMUX_CATPPUCCIN_DIR to $TMUX_CATPPUCCIN_TAG; left as it is"
+        warn "Could not move $TMUX_CATPPUCCIN_DIR to $TMUX_CATPPUCCIN_TAG; left as it is. Until it moves, messages paint only part of the status line. Retry: git -C \"$TMUX_CATPPUCCIN_DIR\" fetch --depth 1 origin tag $TMUX_CATPPUCCIN_TAG && git -C \"$TMUX_CATPPUCCIN_DIR\" checkout $TMUX_CATPPUCCIN_TAG"
     fi
 else
     info "  Installing tmux Catppuccin plugin ($TMUX_CATPPUCCIN_TAG)..."

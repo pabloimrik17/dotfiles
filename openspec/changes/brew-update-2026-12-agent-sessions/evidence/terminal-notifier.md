@@ -118,12 +118,14 @@ Every delivery goes through withAuthorization: (AD.m:652 -> 602).
   notification..." on stdout (2.0.0 AppDelegate.m:241, 270-276); 3.1.0's -group path prints nothing.
 - Worst case for a hook: 10 s then exit 4 (service unreachable); unbounded while a first-run permission prompt is pending
   (section 1). Normal case latency: NOT MEASURED.
-- Click on one of our notifications (no -activate/-execute/-open): macOS relaunches the bundle with no arguments
-  (AD.m:21-23, 575-576, 583-591); the handler removes the notification and exits 0 (AD.m:1005-1036). Nothing else happens.
+- Click on one of our notifications: macOS relaunches the bundle with no arguments (AD.m:21-23, 575-576, 583-591);
+  the handler removes the notification and exits 0 (AD.m:1005-1036). Since this change our hooks pass
+  `-activate com.mitchellh.ghostty` (design decision 11), so the click also brings Ghostty forward; it does not select the
+  session's tab or pane. Without `-activate`, `-execute` or `-open` nothing else happens.
 
 ## 4. Options we and bgnotify pass
 
-Our three hooks (dot_config/private_agent-of-empires/modify_private_config.toml:89-94): -title, -message, -sound, -group.
+Our three hooks (dot_config/private_agent-of-empires/modify_private_config.toml): -title, -message, -sound, -group, -activate.
 
 | Option                                                                                                                                                                                                                      | 3.1.0                                                                                                  | Evidence                   |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
