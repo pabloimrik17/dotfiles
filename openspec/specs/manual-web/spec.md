@@ -97,7 +97,8 @@ Each section SHALL reflect current shipped tool capabilities. The Codex section 
 #### Scenario: Atuin section includes AI and daemon
 
 - **WHEN** user views the Navigation & Search section
-- **THEN** the atuin table SHALL include `atuin ai "query"` for AI command generation and a note about daemon-backed fast search
+- **THEN** the atuin note SHALL say that on macOS the daemon runs as a launchd agent and that it records history, without claiming an in-memory search index
+- **AND** the atuin table SHALL NOT list `?`, `atuin ai` or `TERMINAL.md`, which atuin 18.25 removed
 
 #### Scenario: Delta section includes subcommands
 

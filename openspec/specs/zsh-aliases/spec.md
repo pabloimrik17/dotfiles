@@ -108,20 +108,6 @@ The zshrc SHALL export `BAT_THEME="Catppuccin Mocha"` so that bat and delta use 
 - **WHEN** user runs `bat` on any file
 - **THEN** syntax highlighting uses the Catppuccin Mocha color scheme
 
-### Requirement: direnv hook with guard
-
-The zshrc SHALL initialize direnv via `eval "$(direnv hook zsh)"`, guarded by `command -v direnv` so it is a no-op when direnv is not installed.
-
-#### Scenario: direnv installed
-
-- **WHEN** direnv is available on PATH
-- **THEN** the direnv hook is initialized and `.envrc` files auto-load on directory change
-
-#### Scenario: direnv not installed
-
-- **WHEN** direnv is not available on PATH
-- **THEN** the guard skips initialization silently with no error output
-
 ### Requirement: fd as explicit brew dependency
 
 The install script SHALL include `fd` in the `BREW_PACKAGES` array so it is installed explicitly rather than assumed present.
@@ -130,15 +116,6 @@ The install script SHALL include `fd` in the `BREW_PACKAGES` array so it is inst
 
 - **WHEN** user runs the install script and confirms the brew packages group
 - **THEN** `fd` is installed alongside the other CLI tools
-
-### Requirement: direnv as brew dependency
-
-The install script SHALL include `direnv` in the `BREW_PACKAGES` array.
-
-#### Scenario: Fresh machine install
-
-- **WHEN** user runs the install script and confirms the brew packages group
-- **THEN** `direnv` is installed alongside the other CLI tools
 
 ### Requirement: wsc shortcut for worktree-with-claude
 

@@ -11,7 +11,7 @@ TBD - created by archiving change mac-dev-setup. Update Purpose after archive.
 In every render, the `BREW_PACKAGES` array SHALL contain the following 32 packages:
 
 `git`, `git-delta`, `starship`, `eza`, `bat`, `zoxide`, `atuin`, `fzf`, `ripgrep`,
-`lazygit`, `worktrunk`, `terminal-notifier`, `fd`, `direnv`, `beads`, `gh`, `tmux`,
+`lazygit`, `worktrunk`, `terminal-notifier`, `fd`, `beads`, `dolt`, `gh`, `tmux`,
 `uv`, `mas`, `wget`, `television`, `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`,
 `age`, `mole`, `aoe`, `glow`, `mdfried`, `AlexsJones/llmfit/llmfit`, `tuicr`,
 `schpet/tap/linear`, `googleworkspace-cli`
@@ -50,6 +50,11 @@ capability requires.
 
 - **WHEN** the install script is rendered for machine type `personal`
 - **THEN** the `BREW_PACKAGES` array contains exactly 32 entries
+
+#### Scenario: direnv absent from array
+
+- **WHEN** the install script is loaded
+- **THEN** the `BREW_PACKAGES` array does NOT contain `direnv`
 
 #### Scenario: opencode absent from array
 

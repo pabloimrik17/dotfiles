@@ -6,7 +6,7 @@ The config SHALL set `daemon.enabled = true` and `daemon.autostart = true`. On m
 
 #### Scenario: Launchd agent appears on the first command that needs the daemon
 
-- **WHEN** an interactive shell with atuin 18.26 records a command on a Mac with the managed config and no `sh.atuin.daemon` agent
+- **WHEN** an interactive shell with atuin 18.26 records a command on a Mac with the managed config, no `~/.atuin/config.toml` (atuin reads that file first) and no `sh.atuin.daemon` agent
 - **THEN** `~/Library/LaunchAgents/sh.atuin.daemon.plist` exists and `launchctl print gui/$(id -u)/sh.atuin.daemon` succeeds
 
 #### Scenario: History survives a daemon that cannot start
