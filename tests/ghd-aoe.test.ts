@@ -68,6 +68,8 @@ interface FixtureState {
         noTransition?: "restore" | "unarchive";
         refresh?: "fail" | "missing" | "omit-state";
         refreshPending?: boolean;
+        staleReads?: number;
+        staleRemaining?: number;
     };
     failures: {
         wt?: boolean;
@@ -836,9 +838,9 @@ describe("session revival", () => {
                 lifecycle: { refresh },
                 diagnostic:
                     refresh === "fail"
-                        ? "after restore: Unable to list"
+                        ? "after restore: Unable to inspect"
                         : refresh === "missing"
-                          ? "disappeared after restore"
+                          ? "Session not found"
                           : "state: missing",
             })),
         ]) {
@@ -859,6 +861,7 @@ describe("session revival", () => {
                 fixture.failures = scenario.failures;
                 fixture.lifecycle = scenario.lifecycle;
                 await writeFixture(harness, fixture);
+                harness.env.GHD_AOE_REVIVE_TIMEOUT_MS = "300";
 
                 const failed = await run(harness, modality);
                 expect(failed.exitCode).toBe(1);
@@ -1085,18 +1088,45 @@ describe("session revival", () => {
             expect(
                 aoe.filter((call) => call.args.includes("session")).map((call) => call.args),
             ).toEqual(
-                scenario.operations.map((operation) => [
-                    "--profile",
-                    "secondary",
-                    "session",
-                    operation,
-                    before.id,
+                scenario.operations.flatMap((operation) => [
+                    ["--profile", "secondary", "session", operation, before.id],
+                    ["--profile", "secondary", "session", "show", before.id, "--json"],
                 ]),
             );
-            expect(aoe.filter((call) => call.args.includes("list"))).toHaveLength(
-                1 + scenario.operations.length,
-            );
+            expect(aoe.filter((call) => call.args.includes("list"))).toHaveLength(1);
         });
+    }
+});
+
+describe("session revival with lagging daemon reads", () => {
+    for (const modality of ["normal", "review"] as const) {
+        for (const scenario of hiddenCases) {
+            test(`${modality} revival of ${scenario.label} waits out lagging daemon reads`, async () => {
+                const harness = await setup();
+                expect((await run(harness, modality)).exitCode).toBe(0);
+                const fixture = await readFixture(harness);
+                Object.assign(fixture.sessions[0]!, {
+                    state: scenario.state,
+                    archivedBeforeTrash: scenario.archivedBeforeTrash,
+                    agent_session_id: "00000000-0000-4000-8000-000000000123",
+                });
+                fixture.runtime = [];
+                fixture.lifecycle = { staleReads: 2 };
+                await writeFixture(harness, fixture);
+                await writeFile(harness.logPath, "");
+
+                const result = await run(harness, modality);
+                expect(result.stderr).toBe("");
+                expect(result.exitCode).toBe(0);
+                expect(result.stdout).toContain(fixture.sessions[0]!.id);
+                expect((await readFixture(harness)).sessions[0]!.state).toBe("live");
+                expect(
+                    (await calls(harness))
+                        .filter((call) => ["restore", "unarchive"].includes(call.args[3]!))
+                        .map((call) => call.args[3]),
+                ).toEqual(scenario.operations);
+            });
+        }
     }
 });
 
