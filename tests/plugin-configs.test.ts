@@ -161,13 +161,14 @@ async function encryptedTemplateFixture() {
     ];
     const keygen = run([...base, "age-keygen", "--output", identity]);
     expect(keygen.exitCode, keygen.stderr).toBe(0);
-    const recipient = run([...base, "age-keygen", "--convert", identity]);
-    expect(recipient.exitCode, recipient.stderr).toBe(0);
+    const publicKey = /^# public key: (age1\S+)$/m.exec(await readFile(identity, "utf8"));
+    if (!publicKey) throw new Error("age-keygen --output wrote no '# public key:' line");
+    const recipient = publicKey[1];
     await writeFile(
         config,
         JSON.stringify({
             encryption: "age",
-            age: { identity, recipient: recipient.stdout.trim() },
+            age: { identity, recipient },
         }),
     );
 
