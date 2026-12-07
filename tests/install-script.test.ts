@@ -208,7 +208,6 @@ const sharedPackages = [
     "worktrunk",
     "terminal-notifier",
     "fd",
-    "direnv",
     "beads",
     "dolt",
     "gh",

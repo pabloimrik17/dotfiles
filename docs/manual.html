@@ -738,7 +738,11 @@
 
                     <h3>atuin (history)</h3>
                     <p class="note">
-                        Daemon-backed in-memory search indexing enabled for fast results.
+                        On macOS the atuin daemon runs as a launchd agent
+                        (<code>sh.atuin.daemon</code>); it records history. <kbd>Ctrl</kbd>+<kbd
+                            >R</kbd
+                        >
+                        searches in the default fuzzy mode, backed by SQLite.
                     </p>
                     <table>
                         <thead>
@@ -751,21 +755,6 @@
                             <tr>
                                 <td><kbd>Ctrl</kbd>+<kbd>R</kbd></td>
                                 <td>Full-text history search (replaces fzf Ctrl+R)</td>
-                            </tr>
-                            <tr>
-                                <td><kbd>?</kbd><code>describe what you want</code></td>
-                                <td>
-                                    AI-powered command generation from natural language (type
-                                    <kbd>?</kbd> at start of line)
-                                </td>
-                            </tr>
-                            <tr>
-                                <td><code>~/.config/atuin/TERMINAL.md</code></td>
-                                <td>
-                                    Stack/keybindings/conventions context auto-loaded by
-                                    <code>atuin ai</code> to inform <kbd>?</kbd> suggestions (zsh +
-                                    bun-only, owned keybindings, workflow shortcuts)
-                                </td>
                             </tr>
                         </tbody>
                     </table>
