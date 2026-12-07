@@ -14,20 +14,20 @@ targets by `shasum`, and pass `--exclude=encrypted` to `chezmoi diff` and to
 
 ## 1. Before anything changes
 
-- [ ] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers chezmoi 2.74.2 and
+- [x] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers chezmoi 2.74.2 and
       age 1.4.0. If either moved, review the new releases as in design.md, including what else
       could interest us, send anything breaking or worth adopting to the thread and wait.
-- [ ] 1.2 Confirm the work Mac is reachable through Rex (rule R4). On both hosts
+- [x] 1.2 Confirm the work Mac is reachable through Rex (rule R4). On both hosts
       `stat -f %Sp ~/.config/chezmoi/key.txt` prints `-rw-------`; otherwise `chmod 600` it and
       say so in the thread (decision 10).
-- [ ] 1.3 Baseline on each host, saved in the scratchpad: `chezmoi status`,
+- [x] 1.3 Baseline on each host, saved in the scratchpad: `chezmoi status`,
       `chezmoi apply --dry-run --verbose --exclude=encrypted`,
       `chezmoi data --format json | jq -r .machineType`, `chezmoi doctor`, and
       `chezmoi cat <target> | shasum` for the five encrypted targets.
 
 ## 2. Post-quantum identity on both hosts
 
-- [ ] 2.1 Intel: in a new mode 700 directory in the scratchpad run `age-keygen -pq -o id.txt`,
+- [x] 2.1 Intel: in a new mode 700 directory in the scratchpad run `age-keygen -pq -o id.txt`,
       append `id.txt` to `~/.config/chezmoi/key.txt` and delete the directory. Record the
       `age1pq1…` line of `age-keygen -y ~/.config/chezmoi/key.txt`. Verify
       `grep -c '^AGE-SECRET-KEY-1' key.txt` and `grep -c '^AGE-SECRET-KEY-PQ-1' key.txt` both print
@@ -40,10 +40,10 @@ targets by `shasum`, and pass `--exclude=encrypted` to `chezmoi diff` and to
 
 Use the experiments:writing-comments skill for every comment touched.
 
-- [ ] 3.1 `.chezmoi.toml.tmpl`: `recipient` becomes the `age1pq1…` recipient; add an `[env]` table
+- [x] 3.1 `.chezmoi.toml.tmpl`: `recipient` becomes the `age1pq1…` recipient; add an `[env]` table
       with `AGE_PQC_REQUIRED = "ALLOW_ONLY_DECRYPT"`. Verify the config rendered as in
       `tests/claude-swap.test.ts` holds both, and the file is byte-identical after the commit hooks.
-- [ ] 3.2 Re-encrypt the five files (decision 4). Write a temporary config in the scratchpad with
+- [x] 3.2 Re-encrypt the five files (decision 4). Write a temporary config in the scratchpad with
       `encryption = "age"`, the identity `~/.config/chezmoi/key.txt` and the new recipient. For each
       source file run one pipeline:
       `chezmoi decrypt <src> | chezmoi --config <tmp> encrypt --output <src>.new && mv <src>.new <src>`.
@@ -51,14 +51,14 @@ Use the experiments:writing-comments skill for every comment touched.
       post-quantum only, the file starts with `-----BEGIN AGE ENCRYPTED FILE-----`, and
       `chezmoi --source <this worktree> cat <target> | shasum` matches the 1.3 baseline. Delete the
       temporary config.
-- [ ] 3.3 `tests/plugin-configs.test.ts`: take the recipient from the `# public key:` line of the
+- [x] 3.3 `tests/plugin-configs.test.ts`: take the recipient from the `# public key:` line of the
       file `chezmoi age-keygen --output` writes, not from `age-keygen --convert` (decision 11).
       Verify `bun test tests/plugin-configs.test.ts` passes.
-- [ ] 3.4 A new test for the `chezmoi-encryption` deltas: every `encrypted_*.age` file is armored
+- [x] 3.4 A new test for the `chezmoi-encryption` deltas: every `encrypted_*.age` file is armored
       and its decoded header holds only `mlkem768x25519` stanzas; the rendered config has an
       `age1pq1` recipient and the `[env]` entry. Verify it fails against main's files and passes
       against the re-encrypted ones.
-- [ ] 3.5 `README.md` (the Setup prerequisite) and `docs/manual.html` (the key generation row and
+- [x] 3.5 `README.md` (the Setup prerequisite) and `docs/manual.html` (the key generation row and
       the restore flow), with the update-readme and update-manual skills:
       `age-keygen -pq -o ~/.config/chezmoi/key.txt`, mode 600 required, one identity for every
       Mac. Verify `rg -n 'age-keygen -o' README.md docs/manual.html` finds nothing.
