@@ -77,16 +77,16 @@ Use the experiments:writing-comments skill for every comment touched.
       that records history; README drops direnv; any mention of the fzf options changed above.
 - [x] 4.8 `zsh -n` on the rendered `~/.zshrc` (`chezmoi execute-template < dot_zshrc.tmpl`),
       `bun test`, and `openspec validate brew-update-2026-12-shell --strict` pass.
-- [ ] 4.9 Open the PR and merge it.
+- [x] 4.9 Open the PR and merge it.
 
 ## 5. After the merge, both hosts
 
-- [ ] 5.1 `chezmoi update` (Intel) or the pull plus a path-limited `chezmoi apply --no-tty` of this
+- [x] 5.1 `chezmoi update` (Intel) or the pull plus a path-limited `chezmoi apply --no-tty` of this
       group's files and the install script (work Mac). Confirm no drift warning for the group, the
       direnv pin is released, and `~/.config/atuin/TERMINAL.md` and `permissions.ai.toml` are gone.
-- [ ] 5.2 `brew uninstall direnv`, then `brew autoremove --dry-run`: remove bash only if it is
+- [x] 5.2 `brew uninstall direnv`, then `brew autoremove --dry-run`: remove bash only if it is
       listed, and nothing else without asking in the thread.
-- [ ] 5.3 Delete `~/.fzf.zsh` and `~/.fzf.bash` where present, and
+- [x] 5.3 Delete `~/.fzf.zsh` and `~/.fzf.bash` where present, and
       `~/.local/share/atuin/ai_sessions.db*` (design decision 3).
-- [ ] 5.4 In a new shell: no `_direnv_hook` function, the prompt as in 2.1, `cd` jumps as before.
-- [ ] 5.5 Delete the zoxide backups, then archive the change.
+- [x] 5.4 In a new shell: no `_direnv_hook` function, the prompt as in 2.1, `cd` jumps as before.
+- [x] 5.5 Delete the zoxide backups, then archive the change.
