@@ -73,6 +73,7 @@ None.
   owner grants the notification permission by hand. On the Intel Mac the owner switches
   `xcode-select` to Xcode for one build and back.
 - Intel Mac: six source builds plus node, each needing 13 GiB free; 11 GiB are free today.
-- DATF, ghd-aoe: no code change; the apply checks both against 1.26 on the Intel Mac before the work
-  Mac is touched. monolab, knowledge: no impact.
+- DATF: no code change. ghd-aoe: one fix, found when the apply checked both against 1.26 on the
+  Intel Mac: it waits for a revived session to settle (agentic-task-3x6d.13.1), merged before the
+  work Mac is touched. monolab, knowledge: no impact.
 - agentic-task: six tasks to evaluate later; agentic-task-4wv items 1 and 2 are re-run by the apply.

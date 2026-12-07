@@ -845,15 +845,26 @@ else
 fi
 
 # ------------------------------------------------------------------
-# tmux plugin: Catppuccin (pinned to v2.3.0)
+# tmux plugin: Catppuccin (pinned to v2.3.2)
 # ------------------------------------------------------------------
 TMUX_CATPPUCCIN_DIR="$HOME/.config/tmux/plugins/catppuccin/tmux"
+TMUX_CATPPUCCIN_TAG="v2.3.2"
 if [ -d "$TMUX_CATPPUCCIN_DIR" ]; then
-    info "  tmux Catppuccin plugin — already installed, skipping"
+    # An empty HEAD (not a git checkout) never matches, so it goes to the warning.
+    catppuccin_head="$(git -C "$TMUX_CATPPUCCIN_DIR" rev-parse -q --verify HEAD 2>/dev/null)"
+    catppuccin_tag="$(git -C "$TMUX_CATPPUCCIN_DIR" rev-parse -q --verify "refs/tags/$TMUX_CATPPUCCIN_TAG^{commit}" 2>/dev/null)"
+    if [ -n "$catppuccin_head" ] && [ "$catppuccin_head" = "$catppuccin_tag" ]; then
+        info "  tmux Catppuccin plugin — already at $TMUX_CATPPUCCIN_TAG, skipping"
+    elif git -C "$TMUX_CATPPUCCIN_DIR" fetch -q --depth 1 origin tag "$TMUX_CATPPUCCIN_TAG" &&
+        git -C "$TMUX_CATPPUCCIN_DIR" -c advice.detachedHead=false checkout -q "$TMUX_CATPPUCCIN_TAG"; then
+        info "  tmux Catppuccin plugin moved to $TMUX_CATPPUCCIN_TAG"
+    else
+        warn "Could not move $TMUX_CATPPUCCIN_DIR to $TMUX_CATPPUCCIN_TAG; left as it is"
+    fi
 else
-    info "  Installing tmux Catppuccin plugin (v2.3.0)..."
+    info "  Installing tmux Catppuccin plugin ($TMUX_CATPPUCCIN_TAG)..."
     mkdir -p "$(dirname "$TMUX_CATPPUCCIN_DIR")"
-    if git clone --depth 1 --branch v2.3.0 \
+    if git clone --depth 1 --branch "$TMUX_CATPPUCCIN_TAG" \
         "https://github.com/catppuccin/tmux.git" "$TMUX_CATPPUCCIN_DIR"; then
         info "  tmux Catppuccin plugin installed successfully"
     else

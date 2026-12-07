@@ -187,6 +187,14 @@ Xcode 26.3 building this project on macOS 15.8.3: NOT VERIFIED (not run).
 | Removed/neutered: -sender, -appIcon (warn + ignore, AD.m:429-438), -ignoreDnD (accepted, sets time-sensitive level which                  |
 | needs an entitlement the build lacks: AD.m:462-464, 704-708; README:407-411). We use none of them; bgnotify uses -sender in two branches. |
 
+## Version probe
+
+`terminal-notifier -version` prints `terminal-notifier X.Y.Z.` and exits 0 on both 2.0.0 and 3.1.0,
+before any authorization or stdin code (2.0.0 AppDelegate.m:107-112, 126-129; 3.1.0 AppDelegate.m:258-263,
+377-380). 2.0.0 has no `-diagnose`: with stdin not a tty it reads stdin as the message and posts it.
+Confirmed on the Intel Mac after the upgrade (2026-12-06): `-version` prints `terminal-notifier 3.1.0.`,
+and `-diagnose` exits 3 with "authorization not requested yet".
+
 ## Not verified (explicit list)
 
 - Whether the existing 2.0.0 permission carries over to 3.1.0 on this machine.

@@ -1,0 +1,30 @@
+{{ if eq .chezmoi.os "darwin" -}}
+#!/bin/bash
+# AoE's notification hooks discard terminal-notifier's stderr and exit status,
+# so a revoked permission would go unreported.
+
+warn() {
+    echo "[dotfiles] WARNING: $*" >&2
+}
+
+command -v terminal-notifier >/dev/null 2>&1 || exit 0
+
+# 2.0.0 and 3.x print "terminal-notifier X.Y.Z." for -version. 2.0.0 has no
+# -diagnose: it would read stdin as the message and post it.
+output="$(terminal-notifier -version 2>/dev/null)" || exit 0
+read -r _ version _ <<<"$output"
+major="${version%%.*}"
+case "$major" in
+    "" | *[!0-9]*) exit 0 ;;
+esac
+[ "$major" -ge 3 ] || exit 0
+
+terminal-notifier -diagnose >/dev/null 2>&1
+status=$?
+case "$status" in
+    0) ;;
+    3) warn "terminal-notifier is not authorized to post notifications. Allow it in System Settings > Notifications; details: terminal-notifier -diagnose" ;;
+    *) warn "terminal-notifier -diagnose failed with exit status $status; run it for details" ;;
+esac
+exit 0
+{{ end -}}

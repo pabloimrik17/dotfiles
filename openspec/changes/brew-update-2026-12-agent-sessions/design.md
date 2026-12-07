@@ -63,7 +63,7 @@ Answers from the Inbox thread "Brew 2026-12 · Agent sessions", 2026-12-06.
    that names System Settings > Notifications; any other failure prints one line; the apply never
    fails for it. With no GUI session the check takes terminal-notifier's 10 s timeout. The hooks
    themselves stay as they are: no `osascript` fallback.
-6. **AoE owns its Claude Code hooks.** The settings template drops the ten AoE hook groups, and the
+6. **AoE owns its Claude Code hooks.** The settings template drops the nine AoE hook groups (ten commands), and the
    merge stops treating `hooks.<Event>` arrays as managed: live groups, AoE's included, pass
    through. A new machine gets them the first time AoE launches a session. The merge still deletes
    `hooks.PreCompact`.
@@ -88,13 +88,16 @@ Answers from the Inbox thread "Brew 2026-12 · Agent sessions", 2026-12-06.
 11. **A click on an AoE notification focuses Ghostty**: `-activate com.mitchellh.ghostty` on the
     three hooks.
 12. **`favorite` is Mocha yellow**, `#f9e2af`.
-13. **ghd-aoe and DATF change no code.** The first `aoe` after the upgrade is run by hand: it
+13. **DATF changes no code; ghd-aoe gets one fix.** The first `aoe` after the upgrade is run by hand: it
     migrates in-process and can outlast ghd-aoe's 30 s limit. The apply then checks, on the Intel
     Mac and before the work Mac: `aoe add` and its `ID:` line, a duplicate `add` (exit 1),
     `list --json` with `state`, `session show --json`, `group list --json`, `ps --json`,
     `session capture`, `session start`, `remove --purge`, ghd-aoe on a real pull request including
     a trashed session (`reviveSession` runs for the first time), DATF's profile, and live send on
-    tmux 3.8.
+    tmux 3.8. The check found that `session restore` and `unarchive` write storage directly while
+    `list` and `session show` read the daemon, which reports the old state for about 0.25 s, so
+    `reviveSession` failed on a trashed session. ghd-aoe now re-reads with `session show` every
+    250 ms, up to 5 s (agentic-task-3x6d.13.1), merged before the work Mac (rule R3.2).
 14. **Between the upgrade and the merge**, `chezmoi apply` on an upgraded host would re-add
     `trash_retention_days` and reimpose the 1.14 hooks. Do not apply
     `~/.config/agent-of-empires/config.toml` or `~/.claude/settings.json` on an upgraded host until
@@ -148,6 +151,7 @@ agents (pi, omp, hermes, opencode, codex, vibe, prime) were read and affect noth
 | `aoe add -p <unknown>` fails instead of creating the profile                                                                                                                                                                                                                                                                                    | 1.16         | nothing to do: the apply checks DATF's configured profile exists on both hosts                                     | DATF           |
 | `list --json` gains `state` (`live`, `archived`, `trashed`); an empty profile prints `[]` instead of text                                                                                                                                                                                                                                       | 1.15         | nothing to do, but ghd-aoe's `reviveSession` (dead code on 1.14) starts running: the apply tests it                | dotfiles       |
 | Every flag and field ghd-aoe and DATF use is unchanged: the `ID:` line, `Default profile:`, `status`, `agent_session_id`, `ps --json` `session`, group `path`, `Session not found`                                                                                                                                                              | —            | nothing to do                                                                                                      | dotfiles, DATF |
+| `restore` and `unarchive` write storage directly; the next daemon read (`list`, `session show`) still reports the old state for about 0.25 s (measured in the apply) | 1.22–1.26 | fix: ghd-aoe waits for the state to settle (decision 13) | dotfiles |
 | `aoe add` still creates terminal (tmux) sessions by default; `acp.structured_view` defaults to `auto`                                                                                                                                                                                                                                           | 1.22.1       | nothing to do                                                                                                      | —              |
 | New theme role `favorite` (falls back to `accent`); no role is required; our file has no unknown key. Closes the August debt: 28 roles, all mapped but this one                                                                                                                                                                                 | 1.19         | adopt: add the role                                                                                                | dotfiles       |
 | `session.confirm_delete` defaults to true; `theme.color_mode`, `session.agent_status_hooks` and `tmux.mouse` also equal their defaults                                                                                                                                                                                                          | 1.15         | simplify: the managed rows go (decision 7)                                                                         | dotfiles       |

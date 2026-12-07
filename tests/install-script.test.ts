@@ -1283,3 +1283,102 @@ test.each(["personal", "work"])("no brew entry in the %s render names twg", (mac
         ).toBe(false);
     }
 });
+
+// Runs the Catppuccin tmux plugin step against a temporary HOME. git rewrites the
+// GitHub URL to a local repository with tags v2.3.0 and v2.3.2, or to a missing
+// path when the repository is unreachable.
+async function catppuccinFixture() {
+    const { root } = await scratch("install-script-catppuccin-");
+    const origin = path.join(root, "origin");
+    const home = path.join(root, "home");
+    await mkdir(origin);
+    await mkdir(home);
+    const git = (...args: string[]) => {
+        const result = run([
+            "git",
+            "-C",
+            origin,
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            ...args,
+        ]);
+        expect(result.exitCode, result.stderr).toBe(0);
+    };
+    git("init", "-q");
+    for (const tag of ["v2.3.0", "v2.3.2"]) {
+        git("commit", "-q", "--allow-empty", "-m", tag);
+        git("tag", tag);
+    }
+    const plugin = path.join(home, ".config", "tmux", "plugins", "catppuccin", "tmux");
+    const env = (reachable: boolean) => ({
+        HOME: home,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: `url.file://${reachable ? origin : path.join(root, "missing")}.insteadOf`,
+        GIT_CONFIG_VALUE_0: "https://github.com/catppuccin/tmux.git",
+    });
+    const script = path.join(root, "catppuccin.sh");
+    await writeFile(
+        script,
+        `${shellHelpers}${section(render("darwin"), "# tmux plugin: Catppuccin", "# Group: gh CLI extensions")}`,
+    );
+    const step = (reachable = true) => {
+        const result = run(["/bin/bash", script], env(reachable));
+        expect(result.exitCode, result.stderr).toBe(0);
+        return result.stdout;
+    };
+    const checkout = (tag: string) => {
+        const result = run(
+            [
+                "git",
+                "clone",
+                "-q",
+                "--depth",
+                "1",
+                "--branch",
+                tag,
+                "https://github.com/catppuccin/tmux.git",
+                plugin,
+            ],
+            env(true),
+        );
+        expect(result.exitCode, result.stderr).toBe(0);
+    };
+    const describe = () => run(["git", "-C", plugin, "describe", "--tags"]).stdout.trim();
+    return { plugin, step, checkout, describe };
+}
+
+test("a fresh install clones the pinned Catppuccin tag shallowly", async () => {
+    const fixture = await catppuccinFixture();
+    const output = fixture.step();
+    expect(output).toContain("INFO:   tmux Catppuccin plugin installed successfully");
+    expect(fixture.describe()).toBe("v2.3.2");
+    expect(
+        run(["git", "-C", fixture.plugin, "rev-parse", "--is-shallow-repository"]).stdout.trim(),
+    ).toBe("true");
+});
+
+test("a checkout already at the pinned tag fetches nothing", async () => {
+    const fixture = await catppuccinFixture();
+    fixture.checkout("v2.3.2");
+    const output = fixture.step(false);
+    expect(output).toContain("INFO:   tmux Catppuccin plugin — already at v2.3.2, skipping");
+    expect(output).not.toContain("WARN:");
+});
+
+test("an older Catppuccin checkout moves to the pinned tag", async () => {
+    const fixture = await catppuccinFixture();
+    fixture.checkout("v2.3.0");
+    const output = fixture.step();
+    expect(output).toContain("INFO:   tmux Catppuccin plugin moved to v2.3.2");
+    expect(fixture.describe()).toBe("v2.3.2");
+});
+
+test("a Catppuccin checkout that cannot fetch the tag is left alone with a warning", async () => {
+    const fixture = await catppuccinFixture();
+    fixture.checkout("v2.3.0");
+    const output = fixture.step(false);
+    expect(output).toContain(`WARN: Could not move ${fixture.plugin} to v2.3.2; left as it is`);
+    expect(fixture.describe()).toBe("v2.3.0");
+});

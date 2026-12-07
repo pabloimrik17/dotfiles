@@ -3337,8 +3337,8 @@
                     <p>
                         For a persistent managed opt-out, change <code>tui</code> to
                         <code>"default"</code> in <code>dot_claude/modify_settings.json.tmpl</code>
-                        and apply it. Ordinary tmux sessions need mouse mode for wheel scrolling
-                        (already enabled by these dotfiles); fullscreen is incompatible with
+                        and apply it. Ordinary tmux sessions need mouse mode for wheel scrolling (on
+                        by default since tmux 3.8); fullscreen is incompatible with
                         <code>tmux -CC</code>. See the
                         <a href="https://code.claude.com/docs/en/fullscreen"
                             >official fullscreen guide</a
@@ -5408,8 +5408,8 @@
                             <tr>
                                 <td>Theme</td>
                                 <td>
-                                    <code>catppuccin-mocha</code> (custom), <code>truecolor</code>,
-                                    unread sessions in teal
+                                    <code>catppuccin-mocha</code> (custom) &mdash; unread sessions
+                                    in teal, the favourites star in yellow
                                 </td>
                             </tr>
                             <tr>
@@ -5417,18 +5417,13 @@
                                 <td><code>claude</code></td>
                             </tr>
                             <tr>
-                                <td>Delete guard</td>
-                                <td>
-                                    <code>confirm_delete = true</code> &mdash; confirmation before
-                                    deleting a session from the TUI
-                                </td>
-                            </tr>
-                            <tr>
                                 <td>Trash retention</td>
                                 <td>
-                                    <code>trash_retention_days = 10</code> &mdash; a trashed session
-                                    keeps its transcript and worktree for 10 days, then AoE purges
-                                    it (schema default is 30)
+                                    <code>trash_retention_minutes = 14400</code> &mdash; a trashed
+                                    session keeps its transcript and worktree for 10 days, then AoE
+                                    purges it (schema default is 30 days); restore one with
+                                    <kbd>Ctrl</kbd>+<kbd>K</kbd> &rarr;
+                                    <em>Restore selected Trash session</em>
                                 </td>
                             </tr>
                             <tr>
@@ -5439,21 +5434,40 @@
                                 </td>
                             </tr>
                             <tr>
+                                <td>Idle stop</td>
+                                <td>
+                                    <code>auto_stop_idle_secs = 14400</code> &mdash; a session left
+                                    Idle with no tmux client attached stops after 4 hours. The stop
+                                    kills its tmux session (scrollback, unsent input, background
+                                    processes); a restart resumes the same conversation
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Daemon</td>
+                                <td>
+                                    any <code>aoe</code> command starts a background daemon that
+                                    outlives the TUI; <code>aoe daemon status</code> /
+                                    <code>stop</code> / <code>restart</code>
+                                </td>
+                            </tr>
+                            <tr>
                                 <td>Status hooks</td>
                                 <td>
                                     <code>terminal-notifier</code> on waiting/idle/error &mdash;
                                     distinct sounds (Glass / &mdash; / Basso),
                                     <code>$AOE_SESSION_TITLE</code>;
                                     <code>-group "aoe-$AOE_SESSION_ID"</code> replaces the session's
-                                    previous notification
+                                    previous notification; <code>-activate</code> focuses Ghostty on
+                                    click. The daemon runs them, so they fire with the TUI closed
                                 </td>
                             </tr>
                             <tr>
                                 <td>Sound</td>
                                 <td>
-                                    <code>enabled = true</code> &mdash; state-transition audio
-                                    (assets via <code>aoe sounds install</code>,
-                                    <code>.chezmoiignore</code>d)
+                                    <code>enabled = true</code> &mdash; waiting plays
+                                    <code>waiting.wav</code>, error plays <code>error.wav</code>;
+                                    start, running and idle are silent. TUI open only (assets via
+                                    <code>aoe sounds install</code>, <code>.chezmoiignore</code>d)
                                 </td>
                             </tr>
                             <tr>
@@ -5487,20 +5501,16 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td>tmux mouse</td>
-                                <td>
-                                    <code>auto</code> &mdash; defers to
-                                    <code>~/.tmux.conf</code> (<code>mouse on</code>); no second
-                                    source of truth
-                                </td>
-                            </tr>
-                            <tr>
                                 <td>Worktree submodules</td>
                                 <td><code>init_submodules = false</code></td>
                             </tr>
                             <tr>
                                 <td>Update check</td>
                                 <td><code>off</code> &mdash; updates via brew + chezmoi</td>
+                            </tr>
+                            <tr>
+                                <td>Telemetry</td>
+                                <td><code>[telemetry] enabled = false</code></td>
                             </tr>
                         </tbody>
                     </table>
@@ -5535,13 +5545,57 @@
                             <tr>
                                 <td>Status column</td>
                                 <td>
-                                    self-gating session-status hooks across eight events, baked into
-                                    <code>~/.claude/settings.json</code>, report Claude state to AoE
-                                    (no-op when <code>$AOE_INSTANCE_ID</code> is unset). An apply
-                                    replaces only the hook groups AoE itself claims (every command
-                                    ends in <code>0 # aoe-hooks</code> or carries the legacy
-                                    <code>aoe-hooks/$AOE_INSTANCE_ID</code> path); groups other
-                                    tools add, such as Rex's <code>SessionStart</code> hook, survive
+                                    AoE writes its own session-status hook groups into
+                                    <code>~/.claude/settings.json</code> when it launches a session
+                                    (no-op when <code>$AOE_INSTANCE_ID</code> is unset). The chezmoi
+                                    merge passes every <code>hooks</code> group through, AoE's and
+                                    other tools' (such as Rex's <code>SessionStart</code>), and only
+                                    deletes <code>hooks.PreCompact</code>. A new machine gets AoE's
+                                    groups with its first session
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Session list</td>
+                                <td>
+                                    <kbd>g</kbd> group by (status, repository owner&hellip;);
+                                    <kbd>y</kbd> hide stopped sessions in groups; <kbd>f</kbd>
+                                    favourite, pinned to the top of its group in every sort;
+                                    <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Notification permission</td>
+                                <td>
+                                    terminal-notifier posts only once macOS allows it: System
+                                    Settings &gt; Notifications. First grant:
+                                    <code
+                                        >open -n "$(brew --prefix
+                                        terminal-notifier)/terminal-notifier.app" --args -message
+                                        test</code
+                                    >. <code>chezmoi apply</code> warns when it is missing (<code
+                                        >terminal-notifier -diagnose</code
+                                    >)
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>tmux 3.8</td>
+                                <td>
+                                    <code>mouse</code> is on by default; <kbd>Ctrl</kbd>+drag in a
+                                    pane opens a floating pane, <kbd>Alt</kbd>+drag moves one;
+                                    <kbd>prefix</kbd> <kbd>Tab</kbd> switches windows,
+                                    <kbd>prefix</kbd> <kbd>⇧</kbd>+<kbd>Tab</kbd> sessions
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Upgrading aoe or tmux</td>
+                                <td>
+                                    one window per host: quit the TUI and run
+                                    <code>aoe daemon stop</code>, upgrade from a terminal outside
+                                    tmux, run <code>aoe</code> once by hand (it migrates and can
+                                    take a minute), then <code>tmux kill-server</code> from outside
+                                    tmux so the new tmux takes over (it ends every session). On the
+                                    Intel Mac aoe builds from source and needs <code>node</code>,
+                                    uninstalled afterwards
                                 </td>
                             </tr>
                         </tbody>
