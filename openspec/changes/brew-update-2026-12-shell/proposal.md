@@ -21,7 +21,7 @@ one-way conversion, and direnv, installed and hooked into every prompt, has neve
 - Remove direnv from dotfiles and uninstall it on both hosts, with bash where only direnv needed it.
 - Remove Atuin AI from dotfiles: the `[ai]` block, `TERMINAL.md`, the AI permissions file (live
   copies deleted through `.chezmoiremove`), the zshrc comments, the manual rows and the
-  `atuin-ai-context` capability.
+  `atuin-ai-context` capability. Each host deletes the old `?` sessions (`ai_sessions.db`).
 - `starship.toml`: drop the 14 values equal to starship's defaults and the ~55 entries that never
   render (`[os.symbols]`, `[memory_usage]`, symbols of disabled modules).
 - Small debt: television's dead `z` trigger, `FZF_CTRL_T_OPTS` (a copy of the default preview),

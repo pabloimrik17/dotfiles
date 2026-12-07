@@ -86,6 +86,7 @@ Use the experiments:writing-comments skill for every comment touched.
       direnv pin is released, and `~/.config/atuin/TERMINAL.md` and `permissions.ai.toml` are gone.
 - [ ] 5.2 `brew uninstall direnv`, then `brew autoremove --dry-run`: remove bash only if it is
       listed, and nothing else without asking in the thread.
-- [ ] 5.3 Delete `~/.fzf.zsh` and `~/.fzf.bash` where present.
+- [ ] 5.3 Delete `~/.fzf.zsh` and `~/.fzf.bash` where present, and
+      `~/.local/share/atuin/ai_sessions.db*` (design decision 3).
 - [ ] 5.4 In a new shell: no `_direnv_hook` function, the prompt as in 2.1, `cd` jumps as before.
 - [ ] 5.5 Delete the zoxide backups, then archive the change.

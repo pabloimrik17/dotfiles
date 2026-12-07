@@ -71,8 +71,9 @@ Answers from the Inbox thread "Brew 2026-12 · Shell", 2026-12-07.
    loading `TERMINAL.md` (#4646), and 18.26 ignores `[ai]` without a warning; nothing in 18.26
    reads `TERMINAL.md` or `permissions.ai.toml`. The `[ai]` block, both files, the `?`-widget
    comments in `dot_zshrc.tmpl`, the manual rows and the specs go. `.chezmoiremove` deletes the live
-   copies. `~/.local/share/atuin/ai_sessions.db*` stays: the threads task decides whether to import
-   it.
+   copies. `~/.local/share/atuin/ai_sessions.db*` holds the 19 conversations of the removed `?`
+   agent; nothing in 18.26 reads it (the threads import reads each agent's own store), so it is
+   deleted by hand on both hosts.
 4. **The atuin daemon runs under launchd.** With `daemon.autostart = true`, atuin 18.24.2 or newer
    installs `~/Library/LaunchAgents/sh.atuin.daemon.plist` and an "atuin" Login Item on its first
    command (#4517); macOS shows a notice once. The agent runs the stable `bin/atuin` link, so later
