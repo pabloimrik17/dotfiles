@@ -76,7 +76,8 @@ Answers from the Inbox thread "Brew 2026-12 · Search and view", 2026-12-07.
 6. **glow's new links are accepted** (owner). 3.1 turns on inline OSC 8 links whenever
    `TERM_PROGRAM` names a known terminal (ghostty, iTerm.app, WezTerm, vscode and others), also when
    stdout is a pipe or a preview, and then prints the link text without the URL. Inside tmux and
-   Rex `TERM_PROGRAM` is not on the list, so nothing changes there. fzf supports OSC 8 in its
+   Rex `TERM_PROGRAM` is not on the list: there glow still emits OSC 8 links and keeps the URL
+   after the link text (seen with 3.1.0 under `TERM_PROGRAM=rex` and with it empty). fzf supports OSC 8 in its
    preview. television is unverified: if its preview draws the links badly, only that preview gets
    an empty `TERM_PROGRAM` (glow has no option for this), with a `television-markdown-channel`
    spec delta added then.

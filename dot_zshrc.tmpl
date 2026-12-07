@@ -162,7 +162,7 @@ export FZF_DEFAULT_OPTS="
   --height 40%
   --layout=reverse
   --border
-  --preview 'case {} in *.md|*.markdown) CLICOLOR_FORCE=1 glow -s dark -- {};; *) bat --color=always --style=numbers --line-range=:500 -- {};; esac'
+  --preview 'case {} in *.md|*.markdown) CLICOLOR_FORCE=1 glow -s dark -- {};; *) bat --color=always -n --line-range=:500 -- {};; esac'
   --preview-window=60%
   --bind='ctrl-/:toggle-preview'
   --color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8
@@ -383,15 +383,12 @@ _update_extra_step() {
 # Catppuccin Mocha assets — same URLs as run_onchange_install-packages.sh.tmpl.
 _update_extra_catppuccin() {
   local base="https://raw.githubusercontent.com/catppuccin"
-  curl -fsSLo "$(bat --config-dir)/themes/Catppuccin Mocha.tmTheme" \
-    "$base/bat/main/themes/Catppuccin%20Mocha.tmTheme" &&
   curl -fsSLo "$HOME/.config/delta/catppuccin.gitconfig" \
     "$base/delta/main/catppuccin.gitconfig" &&
   curl -fsSLo "$HOME/.zsh/catppuccin_mocha-zsh-syntax-highlighting.zsh" \
     "$base/zsh-syntax-highlighting/main/themes/catppuccin_mocha-zsh-syntax-highlighting.zsh" &&
   curl -fsSLo "$HOME/.config/atuin/themes/catppuccin-mocha-blue.toml" \
-    "$base/atuin/main/themes/mocha/catppuccin-mocha-blue.toml" &&
-  bat cache --build
+    "$base/atuin/main/themes/mocha/catppuccin-mocha-blue.toml"
 }
 
 # Download-then-run so a failed download reports ✗ (curl | bash exits 0 when

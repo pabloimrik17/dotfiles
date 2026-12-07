@@ -10,11 +10,11 @@ shows at least 13 available. Steps marked "Owner:" need the owner; ask in the in
 
 ## 1. Before anything changes
 
-- [ ] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers fd 10.5.2, glow
+- [x] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers fd 10.5.2, glow
       3.1.0, bat 0.27.0 and ripgrep 16.0.0. If any moved, review the new releases as in design.md,
       including what else could interest us, send anything breaking or worth adopting to the
       thread and wait.
-- [ ] 1.2 Confirm the work Mac is reachable through Rex; if not, stop and ask in the thread (rule R4).
+- [x] 1.2 Confirm the work Mac is reachable through Rex; if not, stop and ask in the thread (rule R4).
 
 ## 2. Intel Mac
 
@@ -23,18 +23,18 @@ dry-run may list only that package; for ripgrep it may also list asciidoctor, ru
 libtool (design decision 4). If it lists anything else, `brew pin <pkg>`, stop and ask. Then, with
 13 GiB free, `brew-upgrade-pinned <pkg>` and verify `brew list --pinned` lists it.
 
-- [ ] 2.1 fd. Verify `fd --version` prints 10.5.2. In a new shell, Alt+C and Ctrl+T on an empty
+- [x] 2.1 fd. Verify `fd --version` prints 10.5.2. In a new shell, Alt+C and Ctrl+T on an empty
       prompt list directories and files, hidden ones included and `.git` excluded.
 - [ ] 2.2 glow. Verify `glow --version` prints 3.1.0 and `glow README.md | head` renders. Owner, in
       Ghostty outside tmux: a `.md` file in the fzf preview (Ctrl+T) and in `tv markdown` shows its
       links as readable text; `md` on a directory opens the TUI, and a document with a local image
       shows it. If television draws the links badly, report it in the thread (design decision 6).
-- [ ] 2.3 bat, with the cache rebuilt in the same command:
+- [x] 2.3 bat, with the cache rebuilt in the same command:
       `brew-upgrade-pinned bat && bat cache --build`. Verify `bat --version` prints 0.27.0 and
       `cat README.md` shows Catppuccin Mocha colours with no cache error. In `tv rg-edit` the
       preview has line numbers and the matched line highlighted. `git diff` through delta is
       unchanged.
-- [ ] 2.4 ripgrep. Before the upgrade check 13 GiB free; the upgrade builds libyaml, libtool, ruby
+- [x] 2.4 ripgrep. Before the upgrade check 13 GiB free; the upgrade builds libyaml, libtool, ruby
       and asciidoctor first. Verify `rg --version` prints 16.0.0 with PCRE2, `rgi`, `rgf` and
       `rgl` return matches in this repository, and `tv rg-edit` lists `file:line:content` entries.
 - [ ] 2.5 `brew uninstall asciidoctor`, then `brew autoremove --dry-run`: remove ruby, libyaml and
@@ -43,27 +43,27 @@ libtool (design decision 4). If it lists anything else, `brew pin <pkg>`, stop a
 
 ## 3. Work Mac
 
-- [ ] 3.1 For each of fd, glow, bat and ripgrep, in that order: the dry-run as its own step,
+- [x] 3.1 For each of fd, glow, bat and ripgrep, in that order: the dry-run as its own step,
       reading "Would upgrade N dependents"; stop if it lists anything outside this group. Then
       `brew-upgrade-pinned <pkg>` (bottles; for bat, `&& bat cache --build` in the same command)
       and verify as in 2.1 to 2.4.
-- [ ] 3.2 Verify `brew list --versions ripgrep fd bat glow` matches the Intel Mac.
+- [x] 3.2 Verify `brew list --versions ripgrep fd bat glow` matches the Intel Mac.
 
 ## 4. Dotfiles PR, after both hosts upgrade
 
 Use the experiments:writing-comments skill for every comment touched.
 
-- [ ] 4.1 `.chezmoitemplates/brew-versions`: set the ripgrep, fd, bat and glow rows to the versions
+- [x] 4.1 `.chezmoitemplates/brew-versions`: set the ripgrep, fd, bat and glow rows to the versions
       installed on the Intel Mac.
-- [ ] 4.2 `dot_zshrc.tmpl`: in the `FZF_DEFAULT_OPTS` preview replace `--style=numbers` with `-n`;
+- [x] 4.2 `dot_zshrc.tmpl`: in the `FZF_DEFAULT_OPTS` preview replace `--style=numbers` with `-n`;
       in `_update_extra_catppuccin` delete the bat download and the final `bat cache --build`,
       keeping the other three downloads chained.
-- [ ] 4.3 `run_onchange_install-packages.sh.tmpl`: delete the "Bat theme: Catppuccin Mocha" block
+- [x] 4.3 `run_onchange_install-packages.sh.tmpl`: delete the "Bat theme: Catppuccin Mocha" block
       and the three "Bat theme" lines of the non-macOS instructions. Adjust any test in `tests/`
       that asserts them.
-- [ ] 4.4 `docs/manual.html` and `README.md` (update-manual and update-readme skills): anything
+- [x] 4.4 `docs/manual.html` and `README.md` (update-manual and update-readme skills): anything
       that describes the bat theme download or its cache rebuild.
-- [ ] 4.5 `zsh -n` on the rendered `~/.zshrc` (`chezmoi execute-template < dot_zshrc.tmpl`),
+- [x] 4.5 `zsh -n` on the rendered `~/.zshrc` (`chezmoi execute-template < dot_zshrc.tmpl`),
       `bun test`, and `openspec validate brew-update-2026-12-search-view --strict` pass.
 - [ ] 4.6 Open the PR and merge it.
 
