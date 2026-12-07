@@ -38,3 +38,7 @@ Library/Application Support/lazygit/config.yml
 
 # Obsolete: lazygit's delta renderer reads ~/.gitconfig and overrides it with flags.
 .config/delta/lazygit.gitconfig
+
+# Obsolete: atuin 18.25 removed Atuin AI, the only reader of these files.
+.config/atuin/TERMINAL.md
+.config/atuin/permissions.ai.toml

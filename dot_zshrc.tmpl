@@ -163,19 +163,18 @@ export FZF_DEFAULT_OPTS="
   --layout=reverse
   --border
   --preview 'case {} in *.md|*.markdown) CLICOLOR_FORCE=1 glow -s dark -- {};; *) bat --color=always --style=numbers --line-range=:500 -- {};; esac'
-  --preview-window=right:60%
+  --preview-window=60%
   --bind='ctrl-/:toggle-preview'
   --color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8
   --color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#F5E0DC
   --color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8
   --color=selected-bg:#45475A,border:#6C7086,label:#CDD6F4
 "
-export FZF_CTRL_T_OPTS="--preview 'case {} in *.md|*.markdown) CLICOLOR_FORCE=1 glow -s dark -- {};; *) bat --color=always --style=numbers --line-range=:500 -- {};; esac'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always -- {} | head -200'"
 
 # television - Smart fuzzy finder with context-aware autocomplete
 # Init order: fzf → tv → atuin. tv overrides fzf's Ctrl+T with smart
-# autocomplete; atuin then overrides tv's Ctrl+R for AI-powered history.
+# autocomplete; atuin then overrides tv's Ctrl+R for history.
 if command -v tv &>/dev/null; then
   eval "$(tv init zsh)"
   # Wrap Ctrl+T: empty prompt → fzf file picker, non-empty → tv smart autocomplete.
@@ -191,9 +190,7 @@ if command -v tv &>/dev/null; then
   zle -N tv-smart-autocomplete _tv_ctrl_t_wrapper
 fi
 
-# atuin - Modern shell history (replaces fzf's Ctrl+R). The `?` AI widget comes
-# with this init too (gated on `[ai] enabled` in config.toml + ATUIN_NOBIND
-# unset), so no separate `atuin ai init zsh` line is needed.
+# atuin - Modern shell history (replaces fzf's Ctrl+R)
 eval "$(atuin init zsh --disable-up-arrow)"
 
 # Worktrunk - Git worktree management (cd integration + completions)
@@ -421,9 +418,6 @@ update-extra() {
   echo "\nupdate-extra: $_ue_ok ok, $_ue_failed failed"
   (( _ue_failed == 0 ))
 }
-
-# Tool environment
-command -v direnv &>/dev/null && eval "$(direnv hook zsh)"
 
 # User-local binaries (Claude Code, plannotator, etc.)
 export PATH="$HOME/.local/bin:$PATH"

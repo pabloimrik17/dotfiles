@@ -35,4 +35,3 @@ smart_autocomplete = "ctrl-t"
 "dirs" = ["cd", "ls", "rmdir"]
 "npm-scripts" = ["bun run"]
 "brew-packages" = ["brew uninstall", "brew info"]
-"zoxide" = ["z"]
