@@ -294,6 +294,8 @@ To scan by hand:
 mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml
 ```
 
+If you have turned mise's auto-install off, run `mise install` first; otherwise `mise x` runs whichever `osv-scanner` is on your PATH.
+
 Exit 0 means no advisories remain after the acceptances in `osv-scanner.toml`. Exit 1 means advisories were found, not necessarily blocking ones: CI blocks at CVSS 7.0 or more, or when a finding is unscored and not all of its advisories are LOW or MODERATE. Any other code is a scan error.
 
 Accepted advisories live only in `osv-scanner.toml`, each with an `effectiveUntil` date at most 90 days ahead, a reason, `Owner: pfe` and a follow-up task.

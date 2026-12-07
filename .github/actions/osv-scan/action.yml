@@ -18,6 +18,7 @@ runs:
               cache: false
 
         # Exit 1 means findings; any other non-zero exit is a scanner error.
+        # jq -e takes its status from the last document only, so the output must be exactly one.
         - name: Scan for advisories
           shell: bash
           run: |
@@ -30,8 +31,8 @@ runs:
                       exit "$status"
                       ;;
               esac
-              jq -e '.results | type == "array"' "$RUNNER_TEMP/osv.json" > /dev/null || {
-                  echo "::error::osv-scanner output has no results array."
+              jq -e -s 'length == 1 and (.[0].results | type == "array")' "$RUNNER_TEMP/osv.json" > /dev/null || {
+                  echo "::error::osv-scanner output is not one JSON document with a results array."
                   exit 1
               }
 
