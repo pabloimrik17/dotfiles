@@ -59,7 +59,8 @@ Answers from the Inbox thread "Brew 2026-12 · Shell", 2026-12-07.
    to `~/.rustup/toolchains` (which does not exist on the Intel Mac). 1.28.0 drops any channel that
    is not a valid toolchain name (`is_valid_toolchain_name`, `src/modules/rust.rs`). It also fixes
    GHSA-pm3v-fg6w-qmc6 and GHSA-xx2g-fvcw-25r5; 1.27.0 fixed GHSA-x486-6jjc-phfp and
-   GHSA-679r-jwc5-r5m3. No interim change: the group 6 apply is the next one in line.
+   GHSA-679r-jwc5-r5m3. No interim change (owner, after the review): the group 6 apply is next in
+   line; until then, no `cd` into clones of unknown origin.
 2. **direnv is removed** from `BREW_PACKAGES`, `BREW_VERSIONS`, `dot_zshrc.tmpl`, the README and
    the specs, and uninstalled on both hosts after the merge. bash goes with it on a host where
    `brew autoremove` lists it. A Beads task evaluates direnv again and, if it comes back, configures
