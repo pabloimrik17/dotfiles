@@ -2,11 +2,11 @@
 
 ### Requirement: Daemon runs under launchd with autostart
 
-The config SHALL set `daemon.enabled = true` and `daemon.autostart = true`. On macOS, atuin 18.24.2 or newer then installs the launchd agent `sh.atuin.daemon` in `~/Library/LaunchAgents` and an "atuin" Login Item the first time an atuin command runs; that agent is accepted and not managed by chezmoi. The daemon records history; Ctrl+R searches with atuin's default `fuzzy` mode, in SQLite.
+The config SHALL set `daemon.enabled = true` and `daemon.autostart = true`. On macOS, atuin 18.24.2 or newer then installs the launchd agent `sh.atuin.daemon` in `~/Library/LaunchAgents` and an "atuin" Login Item the first time a command that needs the daemon runs, such as the history hook of an interactive shell; that agent is accepted and not managed by chezmoi. The daemon records history; Ctrl+R searches with atuin's default `fuzzy` mode, in SQLite.
 
-#### Scenario: Launchd agent appears on first command
+#### Scenario: Launchd agent appears on the first command that needs the daemon
 
-- **WHEN** an atuin 18.26 command runs on a Mac with the managed config and no `sh.atuin.daemon` agent
+- **WHEN** an interactive shell with atuin 18.26 records a command on a Mac with the managed config and no `sh.atuin.daemon` agent
 - **THEN** `~/Library/LaunchAgents/sh.atuin.daemon.plist` exists and `launchctl print gui/$(id -u)/sh.atuin.daemon` succeeds
 
 #### Scenario: History survives a daemon that cannot start

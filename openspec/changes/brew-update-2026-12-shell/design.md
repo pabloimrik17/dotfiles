@@ -4,13 +4,13 @@
 
 See proposal.md for motivation. State read on 2026-12-07, nothing upgraded:
 
-|          | Intel personal Mac (reference host) | Work Mac (arm64, macOS 27.2.1) | Candidate |
-| -------- | ----------------------------------- | ------------------------------ | --------- |
-| starship | 1.26.0, pinned                      | 1.26.0, pinned                 | 1.28.0    |
-| zoxide   | 0.10.0, pinned                      | 0.10.0, pinned                 | 0.11.0    |
-| atuin    | 18.22.0, pinned                     | 18.22.0, pinned                | 18.26.0   |
-| fzf      | 0.74.4, pinned                      | 0.74.4, pinned                 | 0.75.0    |
-| direnv   | 2.37.1, pinned                      | 2.37.1, pinned                 | removed   |
+|          | Intel personal Mac (reference host) | Work Mac (arm64, macOS 27.2.1) | Candidate                          |
+| -------- | ----------------------------------- | ------------------------------ | ---------------------------------- |
+| starship | 1.26.0, pinned                      | 1.26.0, pinned                 | 1.28.0                             |
+| zoxide   | 0.10.0, pinned                      | 0.10.0, pinned                 | 0.11.0                             |
+| atuin    | 18.22.0, pinned                     | 18.22.0, pinned                | 18.26.0                            |
+| fzf      | 0.74.4, pinned                      | 0.74.4, pinned                 | 0.75.0                             |
+| direnv   | 2.37.1, pinned                      | 2.37.1, pinned                 | removed                            |
 | bash     | 5.3.15, a dependency of direnv only | 5.3.20                         | removed where only direnv needs it |
 
 - The snapshot named starship 1.27.0; brew offers 1.28.0 (released 2026-12-06), so the range read
@@ -135,62 +135,62 @@ in `evidence/<package>.md`.
 
 ### starship 1.26.0 → 1.28.0 (1.27.0, 1.28.0)
 
-| Finding | Class | Lands in |
-| --- | --- | --- |
-| GHSA-r2hw (high), GHSA-pm3v, GHSA-xx2g fixed in 1.28.0; GHSA-x486, GHSA-679r in 1.27.0 | adopt (decision 1) | the tool |
-| No Intel or arm64 Sonoma bottle from 1.27.0 | breaking (build) | Intel Mac (decision 9) |
-| 14 values equal to defaults; ~55 entries that never render | simplify (decision 7) | dotfiles |
-| Ahead/behind counted in-process instead of `git for-each-ref`; same output by the source | nothing to do (checked in the apply) | — |
-| git status scan no longer capped at 3 threads | nothing to do (decision 12) | — |
-| jj modules, `starship statusline` `effort` variable, zsh init, SSH hostname, symlink and escaping fixes | nothing to do | — |
+| Finding                                                                                                 | Class                                | Lands in               |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------ | ---------------------- |
+| GHSA-r2hw (high), GHSA-pm3v, GHSA-xx2g fixed in 1.28.0; GHSA-x486, GHSA-679r in 1.27.0                  | adopt (decision 1)                   | the tool               |
+| No Intel or arm64 Sonoma bottle from 1.27.0                                                             | breaking (build)                     | Intel Mac (decision 9) |
+| 14 values equal to defaults; ~55 entries that never render                                              | simplify (decision 7)                | dotfiles               |
+| Ahead/behind counted in-process instead of `git for-each-ref`; same output by the source                | nothing to do (checked in the apply) | —                      |
+| git status scan no longer capped at 3 threads                                                           | nothing to do (decision 12)          | —                      |
+| jj modules, `starship statusline` `effort` variable, zsh init, SSH hostname, symlink and escaping fixes | nothing to do                        | —                      |
 
 ### zoxide 0.10.0 → 0.11.0
 
-| Finding | Class | Lands in |
-| --- | --- | --- |
-| Database moves to `~/.local/share/zoxide/db.txt`; one-way conversion; no lock | breaking (decision 6) | host config |
-| `__zoxide_doctor` unchanged, with its `[[ $- == *i* ]]` guard | nothing to do | — |
-| zsh init: completion registration no longer leaves status 1 without `compinit` | nothing to do | — |
-| `cdi` no longer panics on a closed pipe; excluded directories drop their old entry | nothing to do | — |
-| television's `z` trigger was dead before this range | simplify (decision 8) | dotfiles |
-| No x86_64 bottle (0.10.0 had a `sonoma` one) | breaking (build) | Intel Mac |
+| Finding                                                                            | Class                 | Lands in    |
+| ---------------------------------------------------------------------------------- | --------------------- | ----------- |
+| Database moves to `~/.local/share/zoxide/db.txt`; one-way conversion; no lock      | breaking (decision 6) | host config |
+| `__zoxide_doctor` unchanged, with its `[[ $- == *i* ]]` guard                      | nothing to do         | —           |
+| zsh init: completion registration no longer leaves status 1 without `compinit`     | nothing to do         | —           |
+| `cdi` no longer panics on a closed pipe; excluded directories drop their old entry | nothing to do         | —           |
+| television's `z` trigger was dead before this range                                | simplify (decision 8) | dotfiles    |
+| No x86_64 bottle (0.10.0 had a `sonoma` one)                                       | breaking (build)      | Intel Mac   |
 
 ### atuin 18.22.0 → 18.26.0 (18.23.0 to 18.26.0, 3 betas, 18.24.7 without a release)
 
-| Finding | Class | Lands in |
-| --- | --- | --- |
-| Atuin AI removed (18.25, #4764); `TERMINAL.md` unread (18.24.5, #4646); `[ai]` ignored | remove a workaround (decision 3) | dotfiles |
-| launchd agent and Login Item with `autostart` (18.24.2, #4517) | breaking (decision 4) | host config, dotfiles specs |
-| Ctrl+T bound to `atuin resume` when threads are on; the popup offers to turn them on | breaking, latent (decision 5) | apply |
-| Ctrl+R never used the daemon index (`fuzzy` is the default) | nothing to do (spec fix, decision 4) | dotfiles |
-| History end no longer starts the daemon; a record is kept locally when it cannot | nothing to do | — |
-| Data under `~/.atuin` for new installs; the legacy paths still win here | nothing to do | — |
-| `--disable-up-arrow` hidden, still honoured | nothing to do (decision 8) | — |
-| `atuin setup` rewrites `~/.zshrc` and `config.toml` | nothing to do: never run it on a managed host | — |
-| Workspace filter on by default; Ctrl+R still starts in global | nothing to do | — |
-| Secrets filter drops more commands from history | nothing to do | — |
-| Threads, `atuin mcp`, `atuin hook` | candidates (decision 11) | agentic-task |
-| No x86_64 bottle; build adds a C++ (Luau) step; needs rust, protobuf, pkgconf | breaking (build) | Intel Mac |
+| Finding                                                                                | Class                                         | Lands in                    |
+| -------------------------------------------------------------------------------------- | --------------------------------------------- | --------------------------- |
+| Atuin AI removed (18.25, #4764); `TERMINAL.md` unread (18.24.5, #4646); `[ai]` ignored | remove a workaround (decision 3)              | dotfiles                    |
+| launchd agent and Login Item with `autostart` (18.24.2, #4517)                         | breaking (decision 4)                         | host config, dotfiles specs |
+| Ctrl+T bound to `atuin resume` when threads are on; the popup offers to turn them on   | breaking, latent (decision 5)                 | apply                       |
+| Ctrl+R never used the daemon index (`fuzzy` is the default)                            | nothing to do (spec fix, decision 4)          | dotfiles                    |
+| History end no longer starts the daemon; a record is kept locally when it cannot       | nothing to do                                 | —                           |
+| Data under `~/.atuin` for new installs; the legacy paths still win here                | nothing to do                                 | —                           |
+| `--disable-up-arrow` hidden, still honoured                                            | nothing to do (decision 8)                    | —                           |
+| `atuin setup` rewrites `~/.zshrc` and `config.toml`                                    | nothing to do: never run it on a managed host | —                           |
+| Workspace filter on by default; Ctrl+R still starts in global                          | nothing to do                                 | —                           |
+| Secrets filter drops more commands from history                                        | nothing to do                                 | —                           |
+| Threads, `atuin mcp`, `atuin hook`                                                     | candidates (decision 11)                      | agentic-task                |
+| No x86_64 bottle; build adds a C++ (Luau) step; needs rust, protobuf, pkgconf          | breaking (build)                              | Intel Mac                   |
 
 ### fzf 0.74.4 → 0.75.0 (0.74.5, 0.75.0)
 
-| Finding | Class | Lands in |
-| --- | --- | --- |
-| GHSA-7rj6-7pqx-v7rm: zsh `**` completion temp file moved to a private directory | adopt | the tool |
-| GHSA-w6x2-f5m4-xw82: `fzf-tmux` no longer evaluates `-l`/`-u` values; unused here | nothing to do | — |
-| `change-nth`/`transform-nth` handle `|` and empty values differently; unused here | nothing to do | — |
-| Option and color names unchanged; key-bindings script identical; tv and atuin unaffected | nothing to do | — |
-| `right:` default; duplicate Ctrl+T preview; stale `~/.fzf.*` | simplify (decision 8) | dotfiles, host config |
-| `--popup` for Ctrl+T and Alt+C | candidate (decision 11) | agentic-task |
+| Finding                                                                                  | Class                   | Lands in              |
+| ---------------------------------------------------------------------------------------- | ----------------------- | --------------------- |
+| GHSA-7rj6-7pqx-v7rm: zsh `**` completion temp file moved to a private directory          | adopt                   | the tool              |
+| GHSA-w6x2-f5m4-xw82: `fzf-tmux` no longer evaluates `-l`/`-u` values; unused here        | nothing to do           | —                     |
+| `change-nth`/`transform-nth` handle `\|` and empty values differently; unused here       | nothing to do           | —                     |
+| Option and color names unchanged; key-bindings script identical; tv and atuin unaffected | nothing to do           | —                     |
+| `right:` default; duplicate Ctrl+T preview; stale `~/.fzf.*`                             | simplify (decision 8)   | dotfiles, host config |
+| `--popup` for Ctrl+T and Alt+C                                                           | candidate (decision 11) | agentic-task          |
 
 ### direnv 2.37.1 → 2.38.2 and bash 5.3.15 → 5.3.20
 
-| Finding | Class | Lands in |
-| --- | --- | --- |
-| Never used on either host | simplify: removed (decision 2) | dotfiles, both hosts |
-| 2.38.1 zsh hook skipped loads from `cd` inside a function; fixed in 2.38.2 | breaking (moot) | direnv task |
-| Hook skips non-interactive shells; Ctrl-C interrupts a slow load; `strict_env` stops on failed substitutions | nothing to do | direnv task |
-| bash 016: here-docs over 512 bytes hang on macOS; 017, 018, 020 patch bundled readline (brew links its own); 019 `$VAR` before non-ASCII | nothing to do | — |
+| Finding                                                                                                                                  | Class                          | Lands in             |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | -------------------- |
+| Never used on either host                                                                                                                | simplify: removed (decision 2) | dotfiles, both hosts |
+| 2.38.1 zsh hook skipped loads from `cd` inside a function; fixed in 2.38.2                                                               | breaking (moot)                | direnv task          |
+| Hook skips non-interactive shells; Ctrl-C interrupts a slow load; `strict_env` stops on failed substitutions                             | nothing to do                  | direnv task          |
+| bash 016: here-docs over 512 bytes hang on macOS; 017, 018, 020 patch bundled readline (brew links its own); 019 `$VAR` before non-ASCII | nothing to do                  | —                    |
 
 ## Risks / Trade-offs
 

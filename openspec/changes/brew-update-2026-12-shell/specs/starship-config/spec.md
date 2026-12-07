@@ -79,7 +79,7 @@ The `[cmd_duration]` section SHALL set only `style = 'yellow'`. The threshold (2
 
 ### Requirement: Preserve Nerd Font Symbols preset
 
-The symbol overrides copied from the Nerd Font Symbols preset SHALL be preserved for every module that can render. A symbol SHALL NOT be kept for a module that never renders: `os` and `memory_usage` (off by default, not enabled) and the modules this file disables. The copy is not resynced with newer presets. New configuration sections SHALL add to or merge with preset entries.
+The symbol overrides copied from the Nerd Font Symbols preset SHALL be preserved for every module that can render, except a symbol equal to starship's default ("Config does not restate starship defaults"). A symbol SHALL NOT be kept for a module that never renders: `os` and `memory_usage` (off by default, not enabled) and the modules this file disables. The copy is not resynced with newer presets. New configuration sections SHALL add to or merge with preset entries.
 
 #### Scenario: Existing symbol override with new config
 
