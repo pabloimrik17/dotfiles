@@ -3,7 +3,9 @@
 ## Purpose
 
 Provide a single `update-extra` zsh entry point that updates the tools which are neither brew-managed, self-updating, nor repo-pinned — running each step in sequence, tolerating individual failures, and reporting per-step progress.
+
 ## Requirements
+
 ### Requirement: Single update entry point
 
 The system SHALL provide a zsh function `update-extra`, defined in `dot_zshrc.tmpl`, available in interactive shells, that orchestrates the update commands for tools that are neither brew-managed nor self-updating nor repo-pinned. The definition SHALL be preceded by an `unalias update-extra 2>/dev/null` guard so an alias with the same name cannot break the function definition.
@@ -26,7 +28,7 @@ The system SHALL provide a zsh function `update-extra`, defined in `dot_zshrc.tm
 2. you-should-use omz plugin: `git -C "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/you-should-use" pull --ff-only`
 3. skills.sh global skills: `npx -y skills update -g -y`
 4. plannotator CLI: re-run the official installer `https://plannotator.ai/install.sh`
-5. Catppuccin theme assets: re-download the bat, delta, zsh-syntax-highlighting, and atuin theme files from the same URLs used by `run_onchange_install-packages.sh.tmpl`, followed by `bat cache --build`
+5. Catppuccin theme assets: re-download the delta, zsh-syntax-highlighting, and atuin theme files from the same URLs used by `run_onchange_install-packages.sh.tmpl`
 6. television channels: `tv update-channels`
 7. fallow CLI (global): `npm install -g fallow@latest`
 
@@ -53,7 +55,7 @@ The system SHALL provide a zsh function `update-extra`, defined in `dot_zshrc.tm
 #### Scenario: Catppuccin themes refreshed
 
 - **WHEN** `update-extra` runs
-- **THEN** the four theme assets are re-downloaded and the bat cache is rebuilt
+- **THEN** the three theme assets are re-downloaded, and no bat theme is downloaded and no bat cache is built
 
 #### Scenario: television channels updated
 
