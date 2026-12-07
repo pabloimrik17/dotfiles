@@ -275,3 +275,27 @@ Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI, pnp
 Run `pnpm self-update` outside any project: inside one it only bumps that project's
 `packageManager` pin. Repo-pinned tools such as claude-swap update through a reviewed pin change
 followed by `chezmoi apply`, never through `update-extra`.
+
+## Working on This Repository
+
+Run `bun install` once in the source directory; it sets up the git hooks. Scanning also needs [mise](https://mise.jdx.dev/), version 2026.10.0 or newer, which you install by hand (the install script does not):
+
+```sh
+brew install mise
+```
+
+`mise.toml` pins osv-scanner to an exact version, and `mise.lock` holds its download URL and checksum for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`.
+
+The pre-push hook scans `bun.lock` only when your branch changes it against `origin/main`. The first such push downloads the pinned osv-scanner, verified against `mise.lock`; `mise install` does the same ahead of time. The hook only reports, and CI decides. If the branch changes `bun.lock` and mise is missing, the push fails with the install hint.
+
+To scan by hand:
+
+```sh
+mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml
+```
+
+If you have turned mise's auto-install off, run `mise install` first; otherwise `mise x` runs whichever `osv-scanner` is on your PATH.
+
+Exit 0 means no advisories remain after the acceptances in `osv-scanner.toml`. Exit 1 means advisories were found, not necessarily blocking ones: CI blocks at CVSS 7.0 or more, or when a finding is unscored and not all of its advisories are LOW or MODERATE. Any other code is a scan error.
+
+Accepted advisories live only in `osv-scanner.toml`, each with an `effectiveUntil` date at most 90 days ahead, a reason, `Owner: pfe` and a follow-up task.

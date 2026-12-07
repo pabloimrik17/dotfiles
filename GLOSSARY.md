@@ -120,6 +120,16 @@ _Avoid_: masked package, foreign install
 A formula installed only because another package depends on it.
 _Avoid_: dependency (alone), library
 
+### Tooling
+
+**CVE gate**:
+The check that fails a change when its lockfile resolves a package with a known advisory of blocking severity; below that severity it only reports.
+_Avoid_: audit, vulnerability scan
+
+**Accepted advisory**:
+An advisory the CVE gate ignores until a review date, recorded with a reason and an owner.
+_Avoid_: whitelist, suppression, exception
+
 ### Knowledge
 
 **Knowledge base**:
