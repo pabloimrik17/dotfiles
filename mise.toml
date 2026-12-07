@@ -1,0 +1,8 @@
+# Bun stays on .bun-version.
+min_version = "2026.10.0"
+
+[tools]
+osv-scanner = "2.7.1"
+
+[settings]
+lockfile_platforms = ["linux-x64", "macos-arm64", "macos-x64"]
