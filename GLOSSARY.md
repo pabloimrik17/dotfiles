@@ -131,7 +131,7 @@ The public counterpart of the identity, committed in the repo. Every encrypted f
 _Avoid_: public key (alone)
 
 **Classic identity**:
-An identity without post-quantum protection. A future quantum computer could read what was encrypted to it, ciphertext already in the public history included.
+An age X25519 **Identity** (`AGE-SECRET-KEY-1…`, **Recipient** `age1…`), as opposed to the post-quantum one (`AGE-SECRET-KEY-PQ-1…`, **Recipient** `age1pq1…`). A future quantum computer could read what was encrypted to it, ciphertext already in the public history included.
 _Avoid_: legacy key, old key
 
 ### Tooling

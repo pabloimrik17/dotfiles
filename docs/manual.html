@@ -2566,14 +2566,17 @@
                             <tr>
                                 <td>
                                     <code
-                                        >mkdir -p ~/.config/chezmoi &amp;&amp; age-keygen -o
+                                        >mkdir -p ~/.config/chezmoi &amp;&amp; age-keygen -pq -o
                                         ~/.config/chezmoi/key.txt &amp;&amp; chmod 600
                                         ~/.config/chezmoi/key.txt</code
                                     >
                                 </td>
                                 <td>
-                                    Generate a new keypair (first machine only; back up to password
-                                    manager)
+                                    Generate the post-quantum identity (first Mac only). Save the
+                                    file to the password manager immediately and commit its
+                                    <code>age1pq1&hellip;</code> recipient to
+                                    <code>.chezmoi.toml.tmpl</code>;
+                                    <code>age-keygen -y ~/.config/chezmoi/key.txt</code> prints it
                                 </td>
                             </tr>
                         </tbody>
@@ -2628,6 +2631,15 @@
                         restore <code>~/.config/chezmoi/key.txt</code> from password manager &rarr;
                         <code>chmod 600 ~/.config/chezmoi/key.txt</code> &rarr;
                         <code>chezmoi apply</code>
+                    </div>
+                    <div class="warn">
+                        <strong>One identity, mode 600, backed up.</strong> The same identity
+                        decrypts on every Mac; each Mac keeps a copy and the password manager keeps
+                        the backup. Mode 600 is required, not advised: the first
+                        <code>chezmoi apply</code> runs before <code>age</code> is installed, so
+                        chezmoi decrypts with its built-in age, which refuses an identity readable
+                        by group or others. Losing the identity without a backup makes every
+                        committed <code>.age</code> file unrecoverable.
                     </div>
                 </div>
             </details>
