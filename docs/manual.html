@@ -5572,9 +5572,14 @@
                                         >open -n "$(brew --prefix
                                         terminal-notifier)/terminal-notifier.app" --args -message
                                         test</code
-                                    >. <code>chezmoi apply</code> warns when it is missing (<code
-                                        >terminal-notifier -diagnose</code
-                                    >)
+                                    >; once denied, macOS no longer asks:
+                                    <code
+                                        >tccutil reset UserNotification
+                                        fr.julienxx.oss.terminal-notifier</code
+                                    >
+                                    first. <code>chezmoi apply</code> checks it on a new machine and
+                                    after each terminal-notifier upgrade; any time:
+                                    <code>terminal-notifier -diagnose</code>
                                 </td>
                             </tr>
                             <tr>

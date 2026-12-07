@@ -110,20 +110,27 @@ Every `terminal-notifier` invocation in the AoE `[status_hooks]` table SHALL pas
 
 ### Requirement: chezmoi apply warns when notifications are not authorized
 
-On macOS, every `chezmoi apply` SHALL run `terminal-notifier -diagnose` when the installed version is 3.0.0 or newer; AoE discards its hooks' output, so nothing else reports a lost permission. Exit status 3 SHALL print a warning that names System Settings > Notifications; any other failure SHALL print one line with the status. The check SHALL NOT fail the apply.
+On macOS, `chezmoi apply` SHALL run `terminal-notifier -diagnose` (version 3.0.0 or newer) once per pinned terminal-notifier version in `BREW_VERSIONS`; AoE discards its hooks' output. Exit status 3 SHALL print a warning that names System Settings > Notifications; any other failure SHALL print one line with the status. The check SHALL NOT fail the apply.
 
 #### Scenario: Denied permission is reported
 
 - **GIVEN** macOS denies notifications to terminal-notifier
-- **WHEN** `chezmoi apply` runs
+- **WHEN** `chezmoi apply` runs the check (first apply, or the pinned version changed)
 - **THEN** it prints a warning that names System Settings > Notifications
 - **AND** the apply exits 0
 
 #### Scenario: Authorized host is silent
 
 - **GIVEN** `terminal-notifier -diagnose` exits 0
-- **WHEN** `chezmoi apply` runs
+- **WHEN** `chezmoi apply` runs the check
 - **THEN** the check prints nothing
+
+#### Scenario: The check runs again only for a new pinned version
+
+- **GIVEN** the check has run for the pinned terminal-notifier version
+- **WHEN** `chezmoi status` runs, before and after another `chezmoi apply`
+- **THEN** it lists no script for the check
+- **AND** after the `BREW_VERSIONS` row for terminal-notifier changes, it lists the check as a script to run
 
 #### Scenario: Old or missing terminal-notifier is skipped
 

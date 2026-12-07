@@ -16,7 +16,7 @@ owner; ask in the inbox thread "Brew 2026-12 · Agent sessions" and wait.
       moved (aoe 1.27.0 exists upstream), review the new releases as in design.md, including what
       else could interest us, send anything breaking or worth adopting to the thread and wait.
 - [x] 1.2 Confirm the work Mac is reachable through Rex; if not, stop and ask in the thread (rule R4).
-- [ ] 1.3 Owner, work Mac, any time: enable terminal-notifier in System Settings > Notifications.
+- [x] 1.3 Owner, work Mac, any time: enable terminal-notifier in System Settings > Notifications.
       Verify through Rex that `terminal-notifier -diagnose` exits 0.
 - [x] 1.4 On both hosts record `aoe profile default` and the profile DATF is configured with
       (`sessions.profile`); confirm that profile exists in `aoe profile list`. aoe 1.26 no longer
@@ -92,20 +92,20 @@ owner; ask in the inbox thread "Brew 2026-12 · Agent sessions" and wait.
 
 ## 3. Work Mac
 
-- [ ] 3.1 Owner: open the window on the work Mac as in 2.1 and confirm in the thread.
-- [ ] 3.2 Through Rex: no aoe process runs; archive the data as in 2.2; record `.schema_version`
+- [x] 3.1 Owner: open the window on the work Mac as in 2.1 and confirm in the thread.
+- [x] 3.2 Through Rex: no aoe process runs; archive the data as in 2.2; record `.schema_version`
       (28).
       List the trash with dates (`aoe session list-trash`): 1.26 purges every session older than the
       retention at its first start, AoE-managed worktrees included; the owner restores what to keep.
-- [ ] 3.3 `brew upgrade --dry-run tmux` after `brew unpin tmux`, as its own step: read "Would
+- [x] 3.3 `brew upgrade --dry-run tmux` after `brew unpin tmux`, as its own step: read "Would
       upgrade N dependents" and stop if it lists anything outside this group. Then
       `brew-upgrade-pinned tmux` (bottles) and verify as in 2.3.
-- [ ] 3.4 The same dry-run for aoe, then `brew-upgrade-pinned aoe`; verify as in 2.5. If node was
+- [x] 3.4 The same dry-run for aoe, then `brew-upgrade-pinned aoe`; verify as in 2.5. If node was
       pulled in only for this, leave it: the work Mac already has node 26.14.0.
-- [ ] 3.5 First run by hand as in 2.7; `.schema_version` holds 63.
+- [x] 3.5 First run by hand as in 2.7; `.schema_version` holds 63.
 - [ ] 3.6 Owner: `tmux kill-server` from outside tmux on the work Mac, then open AoE; verify 3.8 as
       in 2.8, the rendering as in 2.11, and one real session as in 2.13 (without saving the hooks).
-- [ ] 3.7 Verify `brew list --versions aoe tmux terminal-notifier libevent utf8proc` matches the
+- [x] 3.7 Verify `brew list --versions aoe tmux terminal-notifier libevent utf8proc` matches the
       Intel Mac and `terminal-notifier -diagnose` exits 0.
 
 ## 4. Dotfiles PR, after both hosts upgrade
@@ -122,7 +122,7 @@ Use the experiments:writing-comments skill for every comment touched.
       `aoe list --json` prints no "Unrecognized keys" warning afterwards.
 - [x] 4.3 Theme: add `favorite = "#f9e2af"`. Verify against `aoe theme export tokyo-night-storm` on
       1.26.0 that no role is missing and no key is extra.
-- [ ] 4.4 `dot_claude/modify_settings.json.tmpl`: remove the AoE groups from MANAGED `hooks`, stop
+- [x] 4.4 `dot_claude/modify_settings.json.tmpl`: remove the AoE groups from MANAGED `hooks`, stop
       treating `hooks.<Event>` as managed arrays, and remove the AoE trailer helpers if nothing
       uses them; keep the `hooks.PreCompact` deletion. Rewrite `tests/claude-settings-hooks.test.ts`
       for the scenarios of "Live hook groups pass through the merge" and "AoE owns its Claude Code
@@ -136,7 +136,7 @@ Use the experiments:writing-comments skill for every comment touched.
       make an existing checkout move to the pinned tag (`git fetch --depth 1 origin tag v2.3.2`,
       then checkout), with a warning on failure. Verify the four scenarios of "tmux plugin installed
       by install script" in scratch directories.
-- [x] 4.7 Add a `run_after_` script that implements "chezmoi apply warns when notifications are not
+- [x] 4.7 Add a `run_onchange_after_` script, keyed on the terminal-notifier row of `BREW_VERSIONS`, that implements "chezmoi apply warns when notifications are not
       authorized": macOS only, skipped when `terminal-notifier` is absent or below 3.0.0, exit 3
       warns with System Settings > Notifications, other failures warn with the status, always exit 0. Add it to `.oxfmtignore` if oxfmt would touch it. Verify with stub `terminal-notifier`
       executables on PATH that exit 0, 3 and 4 and that print version 2.0.0.

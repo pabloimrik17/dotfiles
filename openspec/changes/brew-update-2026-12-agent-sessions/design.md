@@ -58,8 +58,11 @@ Answers from the Inbox thread "Brew 2026-12 · Agent sessions", 2026-12-06.
 4. **`xcode-select` points at Xcode only for the terminal-notifier build.** The owner runs
    `sudo xcode-select -s /Applications/Xcode.app` before and
    `sudo xcode-select -s /Library/Developer/CommandLineTools` after.
-5. **`chezmoi apply` warns when notifications are not authorized.** A `run_after_` script runs
-   `terminal-notifier -diagnose` on macOS when the installed version has it. Exit 3 prints a warning
+5. **`chezmoi apply` warns when notifications are not authorized.** A `run_onchange_after_` script runs
+   `terminal-notifier -diagnose` on macOS when the installed version has it, on a new machine and
+   whenever the terminal-notifier row of `BREW_VERSIONS` changes (owner decision after review: an
+   always-run script kept `chezmoi status` and `chezmoi diff` from ever coming back clean; a
+   permission revoked by hand waits for the next pin or `terminal-notifier -diagnose`). Exit 3 prints a warning
    that names System Settings > Notifications; any other failure prints one line; the apply never
    fails for it. With no GUI session the check takes terminal-notifier's 10 s timeout. The hooks
    themselves stay as they are: no `osascript` fallback.

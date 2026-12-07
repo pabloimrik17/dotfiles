@@ -5,7 +5,10 @@ import path from "node:path";
 import { renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
-const diagnoseTemplate = path.join(repositoryRoot, "run_after_terminal-notifier-diagnose.sh.tmpl");
+const diagnoseTemplate = path.join(
+    repositoryRoot,
+    "run_onchange_after_terminal-notifier-diagnose.sh.tmpl",
+);
 const SYSTEM_PATH = "/usr/bin:/bin";
 const temporaryDirectories: string[] = [];
 
@@ -125,4 +128,16 @@ test("a missing terminal-notifier is skipped", async () => {
 
 test("the Linux render is empty", () => {
     expect(renderTemplate(diagnoseTemplate, { chezmoi: { os: "linux" } }).trim()).toBe("");
+});
+
+test("the render carries the pinned terminal-notifier row, so a new pin runs the check again", async () => {
+    expect(path.basename(diagnoseTemplate)).toStartWith("run_onchange_after_");
+    const rows = await readFile(
+        path.join(repositoryRoot, ".chezmoitemplates", "brew-versions"),
+        "utf8",
+    );
+    const pinned = rows.match(/"terminal-notifier\|[^"]*"/)?.[0];
+    expect(pinned).toBeDefined();
+    const rendered = renderTemplate(diagnoseTemplate, { chezmoi: { os: "darwin" } });
+    expect(rendered).toContain(`# Pinned: ${pinned}`);
 });
