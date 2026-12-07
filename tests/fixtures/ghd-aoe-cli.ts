@@ -16,6 +16,8 @@ interface FixtureSession {
     state?: string;
     omitState?: boolean;
     archivedBeforeTrash?: boolean;
+    // The state daemon reads still report after a restore or unarchive.
+    staleState?: string;
 }
 
 interface Fixture {
@@ -44,6 +46,10 @@ interface Fixture {
         noTransition?: "restore" | "unarchive";
         refresh?: "fail" | "missing" | "omit-state";
         refreshPending?: boolean;
+        // aoe 1.26: restore and unarchive write storage directly, and this many
+        // daemon reads (`list` and `session show`) still report the old state.
+        staleReads?: number;
+        staleRemaining?: number;
     };
     failures?: {
         wt?: boolean;
@@ -122,6 +128,15 @@ const requireSession = (id: string): FixtureSession => {
     }
     return session;
 };
+// What a daemon read reports: the state just left while reads are still stale.
+const daemonState = (session: FixtureSession, stale: boolean): string | undefined =>
+    (stale && session.staleState) || session.state;
+const staleRead = (): boolean => {
+    const lifecycle = fixture.lifecycle ?? {};
+    if (!lifecycle.staleRemaining) return false;
+    lifecycle.staleRemaining -= 1;
+    return true;
+};
 const profileIndex = args.indexOf("--profile");
 const profile =
     profileIndex >= 0
@@ -138,21 +153,17 @@ if (commandArgs[0] === "profile" && commandArgs[1] === "default") {
 }
 
 if (commandArgs[0] === "list") {
-    const refresh = fixture.lifecycle?.refreshPending ? fixture.lifecycle.refresh : undefined;
-    if (refresh === "fail") {
-        console.error("fixture lifecycle refresh failure");
-        process.exit(38);
-    }
+    const stale = staleRead();
     const sessions = fixture.sessions
         .filter((session) => session.profile === profile)
-        .filter(() => refresh !== "missing")
-        .map((session) => ({
-            ...session,
-            state:
-                session.omitState || refresh === "omit-state"
-                    ? undefined
-                    : (session.state ?? "live"),
-        }));
+        .map((session) => {
+            const { staleState: _staleState, ...row } = session;
+            return {
+                ...row,
+                state: session.omitState ? undefined : (daemonState(session, stale) ?? "live"),
+            };
+        });
+    if (stale) await writeFixture(fixture);
     console.log(JSON.stringify(sessions));
     process.exit(0);
 }
@@ -223,6 +234,10 @@ if (commandArgs[0] === "session" && ["restore", "unarchive"].includes(commandArg
         process.exit(39);
     }
     if (fixture.lifecycle?.noTransition !== operation) {
+        if (fixture.lifecycle?.staleReads) {
+            session.staleState = session.state ?? "live";
+            fixture.lifecycle.staleRemaining = fixture.lifecycle.staleReads;
+        }
         session.state =
             operation === "restore" && session.archivedBeforeTrash ? "archived" : "live";
     }
@@ -235,9 +250,28 @@ if (commandArgs[0] === "session" && ["restore", "unarchive"].includes(commandArg
 
 if (commandArgs[0] === "session" && commandArgs[1] === "show") {
     const id = commandArgs[2]!;
+    // The read that verifies a restore or unarchive.
+    const refresh = fixture.lifecycle?.refreshPending ? fixture.lifecycle.refresh : undefined;
+    if (refresh === "fail") {
+        console.error("fixture lifecycle refresh failure");
+        process.exit(38);
+    }
+    if (refresh === "missing") {
+        console.error("Error: Session not found: " + id);
+        process.exit(1);
+    }
     const session = requireSession(id);
     const running = fixture.runtime.some((row) => row.session === id);
-    console.log(JSON.stringify({ ...session, status: running ? "running" : "stopped" }));
+    const stale = staleRead();
+    if (stale) await writeFixture(fixture);
+    const { staleState: _staleState, ...shown } = session;
+    console.log(
+        JSON.stringify({
+            ...shown,
+            state: refresh === "omit-state" ? undefined : daemonState(session, stale),
+            status: running ? "running" : "stopped",
+        }),
+    );
     process.exit(0);
 }
 

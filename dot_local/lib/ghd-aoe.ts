@@ -7,6 +7,8 @@ import path from "node:path";
 export const DEFAULT_INFERENCE_TIMEOUT_MS = 10_000;
 export const DEFAULT_COMMAND_TIMEOUT_MS = 30_000;
 export const WORKTREE_COMMAND_TIMEOUT_MS = 120_000;
+const REVIVE_SETTLE_TIMEOUT_MS = 5_000;
+const REVIVE_POLL_INTERVAL_MS = 250;
 
 type Modality = "normal" | "review";
 
@@ -789,6 +791,11 @@ function sessionForAssociation(sessions: AoESession[], association: Association)
     return session;
 }
 
+function reviveSettleTimeout(env: NodeJS.ProcessEnv): number {
+    const value = Number(env.GHD_AOE_REVIVE_TIMEOUT_MS);
+    return Number.isInteger(value) && value > 0 ? value : REVIVE_SETTLE_TIMEOUT_MS;
+}
+
 async function reviveSession(
     session: AoESession,
     profile: string,
@@ -806,15 +813,24 @@ async function reviveSession(
         if (result.exitCode !== 0) {
             throw commandFailure(`Unable to ${operation} AoE session ${id}`, result);
         }
-        let refreshed: AoESession | undefined;
-        try {
-            refreshed = (await listSessions(profile, env, runner)).find((row) => row.id === id);
-        } catch (error) {
-            throw new Error(
-                `Unable to verify AoE session ${id} after ${operation}: ${error instanceof Error ? error.message : String(error)}`,
-            );
+        const verify = async (): Promise<SessionDetail> => {
+            try {
+                return await showSession(profile, id, env, runner);
+            } catch (error) {
+                throw new Error(
+                    `Unable to verify AoE session ${id} after ${operation}: ${error instanceof Error ? error.message : String(error)}`,
+                );
+            }
+        };
+        // aoe 1.26 writes restore and unarchive to storage directly, and its daemon
+        // reads report the state just left until the daemon catches up (~0.25 s).
+        const left = operation === "restore" ? "trashed" : "archived";
+        const deadline = Date.now() + reviveSettleTimeout(env);
+        let refreshed = await verify();
+        while (refreshed.state === left && Date.now() < deadline) {
+            await new Promise((resolve) => setTimeout(resolve, REVIVE_POLL_INTERVAL_MS));
+            refreshed = await verify();
         }
-        if (!refreshed) throw new Error(`AoE session ${id} disappeared after ${operation}`);
         if (
             refreshed.state !== "live" &&
             !(operation === "restore" && refreshed.state === "archived")
