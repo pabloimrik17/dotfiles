@@ -774,26 +774,6 @@ if command -v atuin &>/dev/null; then
 fi
 
 # ------------------------------------------------------------------
-# Bat theme: Catppuccin Mocha
-# ------------------------------------------------------------------
-if command -v bat &>/dev/null; then
-    BAT_THEMES_DIR="$(bat --config-dir)/themes"
-    if [ -f "$BAT_THEMES_DIR/Catppuccin Mocha.tmTheme" ]; then
-        info "  bat Catppuccin Mocha theme — already installed, skipping"
-    else
-        info "  Installing bat Catppuccin Mocha theme..."
-        mkdir -p "$BAT_THEMES_DIR"
-        if curl -fsSLo "$BAT_THEMES_DIR/Catppuccin Mocha.tmTheme" \
-            "https://raw.githubusercontent.com/catppuccin/bat/main/themes/Catppuccin%20Mocha.tmTheme"; then
-            bat cache --build
-            info "  bat Catppuccin Mocha theme installed successfully"
-        else
-            error "Failed to download bat Catppuccin Mocha theme"
-        fi
-    fi
-fi
-
-# ------------------------------------------------------------------
 # Delta theme: Catppuccin Mocha
 # ------------------------------------------------------------------
 DELTA_THEME_PATH="$HOME/.config/delta/catppuccin.gitconfig"
@@ -2781,10 +2761,6 @@ info "    - gh skill install github/gh-stack gh-stack --agent claude-code --scop
 info "  Knowledge base (requires an authenticated gh; never pulled afterwards):"
 info "    - gh repo clone pabloimrik17/knowledge ~/WebstormProjects/knowledge"
 info "    - Obsidian CLI: turn on Settings → General → Command line interface in the Obsidian app"
-info "  Bat theme: Catppuccin Mocha"
-info "    mkdir -p \"\$(bat --config-dir)/themes\""
-info "    curl -fsSLo \"\$(bat --config-dir)/themes/Catppuccin Mocha.tmTheme\" https://raw.githubusercontent.com/catppuccin/bat/main/themes/Catppuccin%20Mocha.tmTheme"
-info "    bat cache --build"
 info "  Plannotator CLI (serves OpenCode, Claude Code, and Codex):"
 info "    - curl -fsSL https://plannotator.ai/install.sh | bash -s -- --non-interactive"
 info "    - Inbox onboarding: docs/manual.html#plannotator-inbox; enable OpenCode in Inbox Settings once per machine, then restart agent sessions"
