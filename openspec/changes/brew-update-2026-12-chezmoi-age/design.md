@@ -155,8 +155,10 @@ Classes: adopt, simplify, remove a workaround, breaking, nothing to do. Findings
 - [The work Mac lacks the post-quantum identity when A merges] → its `chezmoi apply` cannot
   decrypt, exits non-zero and writes nothing. A merges only after the identity count on the work
   Mac reads one classic and one post-quantum line.
-- [A host misses `chezmoi init`] → chezmoi warns on every command and the apply checks
-  `dump-config`; a classic file encrypted meanwhile fails the encrypted-files test in CI.
+- [A host misses `chezmoi init`] → `chezmoi edit` re-encrypts to the classic recipient, and the
+  README's `chezmoi git push` flow puts that file on the public main before CI's encrypted-files
+  test can object. The apply runs `chezmoi init` right after the pull, before any edit, and checks
+  `dump-config` (tasks 4.1, 4.2); chezmoi warns on every command until then.
 - [Plaintext leaks during re-encryption] → one pipeline per file, nothing printed or written; the
   owner runs it if auto mode blocks the agent.
 - [The classic identity is lost] → it is stored as its own password-manager item before it leaves
