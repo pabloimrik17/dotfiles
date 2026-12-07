@@ -6,6 +6,9 @@ on:
             - main
     pull_request: {}
 
+permissions:
+    contents: read
+
 jobs:
     test:
         runs-on: macos-26
@@ -35,9 +38,36 @@ jobs:
 
     main:
         runs-on: ubuntu-latest
+        # security-events: SARIF upload by the CVE gate.
+        permissions:
+            contents: read
+            security-events: write
         steps:
             - name: Checkout code
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            # Pull requests only; cve-scan.yml scans pushes to main. A path filter
+            # on the workflow would leave this required check pending instead.
+            - name: 🔍 CVE scan scope
+              id: cve-scope
+              run: |
+                  git fetch --no-tags --depth=1 origin "$BASE_SHA"
+                  changed=$(git diff --name-only "$BASE_SHA" HEAD -- \
+                      bun.lock osv-scanner.toml mise.toml mise.lock \
+                      .github/osv-gate.jq .github/actions/osv-scan/ \
+                      .github/workflows/ci.yml .github/workflows/cve-scan.yml)
+                  if [[ -n "$changed" ]]; then
+                      echo "scan=true" >> "$GITHUB_OUTPUT"
+                  fi
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+              if: ${{ github.event_name == 'pull_request' }}
+
+            - name: 🔍 CVE gate
+              uses: ./.github/actions/osv-scan
+              if: ${{ steps.cve-scope.outputs.scan == 'true' }}
 
             - name: Setup Bun
               uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
