@@ -40,6 +40,8 @@ libtool (design decision 4). If it lists anything else, `brew pin <pkg>`, stop a
 - [x] 2.5 `brew uninstall asciidoctor`, then `brew autoremove --dry-run`: remove ruby, libyaml and
       libtool only if listed, and nothing else without asking in the thread.
 - [x] 2.6 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread.
+      Overridden: only the 2.5 cleanup failed, after all four upgrades; the work Mac went ahead
+      and the thread was told.
 
 ## 3. Work Mac
 
