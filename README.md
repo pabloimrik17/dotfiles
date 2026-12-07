@@ -121,7 +121,7 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
 > [!IMPORTANT]
 > One age identity decrypts the encrypted source files on every Mac.
 >
-> - **First Mac only:** run
+> - **First Mac only:** run `brew install age`, then
 >   `mkdir -p ~/.config/chezmoi && age-keygen -pq -o ~/.config/chezmoi/key.txt && chmod 600 ~/.config/chezmoi/key.txt`,
 >   save the complete file to the password manager **immediately**, and commit its `age1pq1…`
 >   recipient (`age-keygen -y ~/.config/chezmoi/key.txt`) to `.chezmoi.toml.tmpl`.
