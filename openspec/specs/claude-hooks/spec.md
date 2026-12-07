@@ -23,56 +23,6 @@ The brew packages list in `run_onchange_install-packages.sh.tmpl` SHALL include 
 - **WHEN** the `bd` command is already available on the machine
 - **THEN** the brew packages group skips `beads` installation and reports it as already installed
 
-### Requirement: AoE status hooks self-gate on $AOE_INSTANCE_ID
-
-Each AoE session-status hook command SHALL begin with a guard equivalent to `[ -n "$AOE_INSTANCE_ID" ] || exit 0`, so the hook is a no-op in any Claude Code session not launched by AoE.
-
-#### Scenario: No-op outside an AoE session
-
-- **WHEN** a Claude Code session runs with `$AOE_INSTANCE_ID` unset
-- **THEN** each AoE status hook exits 0 immediately and writes nothing
-
-### Requirement: AoE session-status hooks are present in the managed settings
-
-The chezmoi-managed Claude Code settings `hooks` block SHALL include Agent of Empires session-status hooks matching the set AoE 1.14.0 installs. `UserPromptSubmit` and `ElicitationResult` SHALL write `running`; `PreToolUse` SHALL write `waiting` when the invoked tool is `AskUserQuestion` and `running` for every other tool; `Notification` with matcher `permission_prompt|elicitation_dialog|agent_needs_input` SHALL write `waiting`; `Notification` with matcher `idle_prompt|agent_completed`, `Stop`, and `StopFailure` SHALL write `idle`; `PostToolUse` with matcher `AskUserQuestion` SHALL write `running`. `UserPromptSubmit` and `SessionStart` SHALL additionally run `aoe __extract-session-id`, gated on `$AOE_INSTANCE_ID` being set and `command -v aoe`. Each status command SHALL use AoE's hardened form: status words written to `/tmp/aoe-hooks-{{ .chezmoi.uid }}/$AOE_INSTANCE_ID/status` with `umask 077`, `$AOE_INSTANCE_ID` character-set validation, and owner/mode (`0700`, own uid) verification of both directories before writing.
-
-The managed set SHALL track what AoE actually writes. AoE's installer sweeps and regenerates every matcher group in which all commands carry its own sentinel, so a template pinned to an older set is overwritten by AoE and then reimposed by the next `chezmoi apply`.
-
-#### Scenario: Running-status hooks present
-
-- **WHEN** the settings are materialized by chezmoi
-- **THEN** the `hooks` block contains `UserPromptSubmit` and `ElicitationResult` entries whose command writes `running`
-
-#### Scenario: PreToolUse branches on the question tool
-
-- **WHEN** the settings are materialized by chezmoi
-- **THEN** the `PreToolUse` hook command writes `waiting` for `AskUserQuestion` and `running` for every other tool
-
-#### Scenario: Waiting-status hook covers agent input requests
-
-- **WHEN** the settings are materialized by chezmoi
-- **THEN** the `Notification` hook whose matcher includes `agent_needs_input` writes `waiting`
-
-#### Scenario: Idle-status hooks cover completion and failure
-
-- **WHEN** the settings are materialized by chezmoi
-- **THEN** `Stop`, `StopFailure`, and the `Notification` hook whose matcher includes `agent_completed` each write `idle`
-
-#### Scenario: Session-id extraction hooks present
-
-- **WHEN** the settings are materialized by chezmoi
-- **THEN** `UserPromptSubmit` and `SessionStart` contain a hook running `aoe __extract-session-id`, gated on `$AOE_INSTANCE_ID` and `command -v aoe`
-
-#### Scenario: Question tool is reported
-
-- **WHEN** the settings are materialized by chezmoi
-- **THEN** a `PostToolUse` hook with matcher `AskUserQuestion` is present
-
-#### Scenario: Re-apply after AoE writes is quiet
-
-- **WHEN** AoE has installed its hooks into the live settings and `chezmoi diff` runs
-- **THEN** no difference SHALL be reported in the AoE hook groups
-
 ### Requirement: Beads context priming depends on the beads plugin
 
 With the hand-written `bd prime` hooks removed, beads context priming is supplied solely by the `beads` plugin. The plugin SHALL therefore remain enabled for as long as no managed `bd prime` hook exists.
@@ -113,3 +63,23 @@ The managed file SHALL also carry `metrics.endpoint`. `EnsureUserConfigDefaults(
 
 - **WHEN** any `bd` command runs after apply
 - **THEN** `chezmoi diff` SHALL report no change to `~/.config/bd/config.yaml`
+
+### Requirement: AoE owns its Claude Code hooks
+
+The chezmoi-managed Claude Code settings SHALL NOT contain any Agent of Empires hook group. AoE installs and updates its own groups in `~/.claude/settings.json` when it launches a session, and `chezmoi apply` SHALL leave them as it finds them.
+
+#### Scenario: The managed settings carry no AoE hook
+
+- **WHEN** the settings are materialized by chezmoi from an empty live file
+- **THEN** no hook command in the result contains `aoe-hooks`
+
+#### Scenario: Re-apply after AoE writes is quiet
+
+- **WHEN** AoE has installed its hooks into the live settings and `chezmoi diff` runs
+- **THEN** no difference SHALL be reported in the AoE hook groups
+
+#### Scenario: AoE's update survives an apply
+
+- **GIVEN** aoe has rewritten its hook groups in the live settings after an upgrade
+- **WHEN** `chezmoi apply` runs
+- **THEN** the live AoE hook groups are byte-identical to what aoe wrote

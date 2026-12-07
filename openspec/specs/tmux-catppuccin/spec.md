@@ -7,7 +7,7 @@ Configure tmux to use the official Catppuccin plugin with Mocha flavor for statu
 
 ### Requirement: tmux uses Catppuccin plugin with Mocha flavor
 
-The tmux configuration SHALL load the catppuccin/tmux plugin from `~/.config/tmux/plugins/catppuccin/tmux/catppuccin.tmux` with flavor set to `mocha` and window status style set to `rounded`. After the plugin runs, the same guarded `run` chain SHALL append `fill=##{@thm_overlay_0}` to `message-style` and `message-command-style` (via `tmux set -agF`): tmux ≥3.7 draws messages/prompts as a partial status-line overlay and only paints the full width when the style declares `fill`, which the pinned catppuccin v2.3.0 predates (v2.3.1 adds it natively; bumping the pin is out of scope). The `##{…}` escaping SHALL be used so run-shell does not expand the format before the plugin defines `@thm_overlay_0`. At the tail of that same chain, after the message-style appends, the chain SHALL re-set `popup-border-style` to the Mocha mauve accent (`tmux set -g popup-border-style 'fg=#cba6f7'`): the plugin's own conf sets `popup-border-style` to its `surface_1` color as part of the deferred load, and this re-set restores the accent color owned by the `tmux-config` capability's Popup styling requirement.
+The tmux configuration SHALL load the catppuccin/tmux plugin from `~/.config/tmux/plugins/catppuccin/tmux/catppuccin.tmux` with flavor set to `mocha` and window status style set to `rounded`. The plugin, pinned at v2.3.2, declares `fill` on `message-style` and `message-command-style` itself (since v2.3.1), so the configuration SHALL NOT append it. At the tail of the guarded `run` chain that loads the plugin, the chain SHALL re-set `popup-border-style` to the Mocha mauve accent (`tmux set -g popup-border-style 'fg=#cba6f7'`): the plugin's own conf sets `popup-border-style` to its `surface_1` color as part of the deferred load, and this re-set restores the accent color owned by the `tmux-config` capability's Popup styling requirement.
 
 #### Scenario: tmux session started
 
@@ -28,6 +28,11 @@ The tmux configuration SHALL load the catppuccin/tmux plugin from `~/.config/tmu
 
 - **WHEN** the catppuccin plugin loads via the deferred `run -b` chain and sets its own `popup-border-style`
 - **THEN** the chain's tail re-set immediately overrides it back to the Mocha mauve accent (`fg=#cba6f7`) owned by the `tmux-config` capability's Popup styling requirement
+
+#### Scenario: The configuration appends no fill
+
+- **WHEN** reading `dot_tmux.conf`
+- **THEN** no command appends `fill=` to `message-style` or `message-command-style`
 
 ### Requirement: tmux status line shows application and session
 
@@ -66,7 +71,7 @@ that was baked before it.
 
 ### Requirement: tmux plugin installed by install script
 
-The install script SHALL clone `catppuccin/tmux` at tag `v2.3.0` to `~/.config/tmux/plugins/catppuccin/tmux/` using a shallow clone (`--depth 1`). The clone SHALL be skipped if the directory already exists.
+The install script SHALL keep `~/.config/tmux/plugins/catppuccin/tmux/` at tag `v2.3.2` of `catppuccin/tmux`. When the directory does not exist it SHALL clone the tag with a shallow clone (`--depth 1`). When the directory is a checkout at another commit it SHALL fetch the tag shallowly and check it out. When the checkout is already at the tag it SHALL do nothing. A failure to move an existing checkout SHALL be a warning that names the directory and leaves it as it is.
 
 #### Scenario: fresh install
 
@@ -75,5 +80,17 @@ The install script SHALL clone `catppuccin/tmux` at tag `v2.3.0` to `~/.config/t
 
 #### Scenario: already installed
 
-- **WHEN** install script runs and the directory already exists
-- **THEN** the clone is skipped with an info message
+- **WHEN** install script runs and the directory is already at the pinned tag
+- **THEN** nothing is fetched and an info message says so
+
+#### Scenario: An older checkout moves to the pinned tag
+
+- **GIVEN** the directory is a checkout of tag `v2.3.0`
+- **WHEN** the install script runs
+- **THEN** `git -C` that directory `describe --tags` prints `v2.3.2`
+
+#### Scenario: A checkout that cannot move is left alone
+
+- **GIVEN** the fetch of the pinned tag fails
+- **WHEN** the install script runs
+- **THEN** it prints a warning that names the directory, and the checkout is unchanged

@@ -103,7 +103,7 @@ owner; ask in the inbox thread "Brew 2026-12 · Agent sessions" and wait.
 - [x] 3.4 The same dry-run for aoe, then `brew-upgrade-pinned aoe`; verify as in 2.5. If node was
       pulled in only for this, leave it: the work Mac already has node 26.14.0.
 - [x] 3.5 First run by hand as in 2.7; `.schema_version` holds 63.
-- [ ] 3.6 Owner: `tmux kill-server` from outside tmux on the work Mac, then open AoE; verify 3.8 as
+- [x] 3.6 Owner: `tmux kill-server` from outside tmux on the work Mac, then open AoE; verify 3.8 as
       in 2.8, the rendering as in 2.11, and one real session as in 2.13 (without saving the hooks).
 - [x] 3.7 Verify `brew list --versions aoe tmux terminal-notifier libevent utf8proc` matches the
       Intel Mac and `terminal-notifier -diagnose` exits 0.
@@ -147,7 +147,7 @@ Use the experiments:writing-comments skill for every comment touched.
       permission they need, idle sessions stopping after 4 hours, the list features worth knowing
       (group by status, favourites, hide stopped, restore from trash), tmux 3.8's Ctrl+drag floating
       pane and `prefix Tab` switcher, and the per-host upgrade window for aoe and tmux.
-- [ ] 4.10 Open the PR and merge it after CI passes. On the Intel Mac run `chezmoi update`. On the
+- [x] 4.10 Open the PR and merge it after CI passes. On the Intel Mac run `chezmoi update`. On the
       work Mac pull the chezmoi source (`chezmoi git -- pull --ff-only`), apply only the group's
       files with `chezmoi apply --no-tty <paths>` (`~/.claude/settings.json` included; the owner
       keeps three other files locally modified there) and run the install script. On both hosts
@@ -156,14 +156,14 @@ Use the experiments:writing-comments skill for every comment touched.
       `nounderscore` after `tmux source-file ~/.tmux.conf`; - the plugin checkout is at the pinned tag; - `chezmoi apply` prints no notification warning, and `chezmoi diff` shows nothing for
       `~/.claude/settings.json` after AoE launches a session; - `brew list --pinned` lists aoe, tmux and terminal-notifier, and the install script prints no
       drift warning for them; - `chezmoi status` lists none of the group's files.
-- [ ] 4.11 Owner: with the TUI open, a session that reaches waiting plays the waiting sound, one
+- [x] 4.11 Owner: with the TUI open, a session that reaches waiting plays the waiting sound, one
       that errors plays the other, and start, running and idle are silent.
 
 ## 5. Records
 
-- [ ] 5.1 In agentic-task-4wv record the results of items 1 and 2 (2.10, 2.11).
-- [ ] 5.2 Run `openspec validate brew-update-2026-12-agent-sessions --strict`; it passes.
-- [ ] 5.3 Delete `~/aoe-pre-1.26-*.tgz` on both hosts when the change is archived.
+- [x] 5.1 In agentic-task-4wv record the results of items 1 and 2 (2.10, 2.11).
+- [x] 5.2 Run `openspec validate brew-update-2026-12-agent-sessions --strict`; it passes.
+- [x] 5.3 Delete `~/aoe-pre-1.26-*.tgz` on both hosts when the change is archived.
 
 ## Workflow follow-up
 
