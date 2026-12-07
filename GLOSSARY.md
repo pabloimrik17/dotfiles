@@ -120,6 +120,20 @@ _Avoid_: masked package, foreign install
 A formula installed only because another package depends on it.
 _Avoid_: dependency (alone), library
 
+### Encryption
+
+**Identity**:
+The secret key that decrypts the repo's encrypted files. One for every Mac: each Mac keeps a copy, the password manager keeps the backup, and the repo never holds it.
+_Avoid_: private key, key pair, per-host key
+
+**Recipient**:
+The public counterpart of the identity, committed in the repo. Every encrypted file is encrypted to it.
+_Avoid_: public key (alone)
+
+**Classic identity**:
+An identity without post-quantum protection. A future quantum computer could read what was encrypted to it, ciphertext already in the public history included.
+_Avoid_: legacy key, old key
+
 ### Tooling
 
 **CVE gate**:
