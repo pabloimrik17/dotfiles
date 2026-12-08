@@ -88,7 +88,7 @@ The `main` job of `ci.yml` SHALL run the Secret scan over the full history of th
 
 ### Requirement: A False positive is recorded as a rule-scoped pattern
 
-A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` entry: `targetRules` naming the one rule that matched, a regex on the matched text, and a `description` stating why it is not a credential. A False positive SHALL NOT be recorded as a fingerprint, as an inline comment, or keyed on a line or a commit.
+A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` entry: `targetRules` naming the one rule that matched, a regex on the captured value (or on the whole match, with `regexTarget = "match"`), and a `description` stating why it is not a credential. A False positive SHALL NOT be recorded as a fingerprint, as an inline comment, or keyed on a line or a commit.
 
 #### Scenario: Recorded False positive moves
 

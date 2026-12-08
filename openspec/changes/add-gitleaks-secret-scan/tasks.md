@@ -11,14 +11,15 @@ One pull request (agentic-task-6c2p.107). Its first two commits are the archive 
 
     ```toml
     # Secret scan configuration. Keep [extend] useDefault = true: without it gitleaks loads no rules and reports nothing.
-    # A False positive goes below as one [[allowlists]] entry: targetRules with the one rule, a regex on the matched text,
+    # A False positive goes below as one [[allowlists]] entry: targetRules with the one rule, a regex on the captured value,
     # and a description that says why. A real credential never goes here: revoke it and record it in .gitleaksignore.
+    # The regex is tested against the value the rule captured; regexTarget = "match" tests it against the whole match.
     # An entry that also names paths sets condition = "AND": without it the path alone skips every match of the rule.
     [extend]
     useDefault = true
     ```
 
-    Verify in a scratch clone that a commit adding the planted token is reported with this file, and is not reported when the file is cut down to its four comment lines.
+    Verify in a scratch clone that a commit adding the planted token is reported with this file, and is not reported when the file is cut down to its comment lines.
 
 - [x] 1.3 Create `.gitleaksignore` at the root with exactly this content (design D2):
 

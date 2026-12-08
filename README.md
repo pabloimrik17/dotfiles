@@ -321,10 +321,10 @@ To record a False positive, add one `[[allowlists]]` entry to `.gitleaks.toml`, 
 [[allowlists]]
 description = "False positive: <why the matched text is not a credential>"
 targetRules = ["<the one rule that matched>"]
-regexes = ['''<regex on the matched text>''']
+regexes = ['''<regex on the captured value>''']
 ```
 
-The regex matches the text, so the entry still holds after the text moves. If the entry also names `paths` to narrow the regex, give it `condition = "AND"`; without it gitleaks skips every match of the rule in those paths. Keep `[extend]` with `useDefault = true` in the file: without it gitleaks loads no rules and finds nothing.
+gitleaks tests the regex against the value the rule captured, not against the whole match, so the entry still holds after the text moves. To anchor the regex on the text around the value, such as a field name, add `regexTarget = "match"`. If the entry also names `paths` to narrow the regex, give it `condition = "AND"`; without it gitleaks skips every match of the rule in those paths. Keep `[extend]` with `useDefault = true` in the file: without it gitleaks loads no rules and finds nothing.
 
 A real credential is never recorded as a False positive. If the pre-commit hook stopped it, it is in no commit yet: remove it from the staged files and commit again. If the pre-push hook stopped it, the commit has not left this machine: remove the credential by amending or rebasing that commit, and push only then; revoke it anyway if it was exposed anywhere else. If it is in a commit already pushed:
 

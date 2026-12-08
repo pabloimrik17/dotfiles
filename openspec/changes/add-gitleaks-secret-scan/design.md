@@ -51,10 +51,10 @@ gitleaks is feature-frozen and still gets security patches. Whether to move to B
     [[allowlists]]
     description = "False positive: <why the matched text is not a credential>"
     targetRules = ["<the one rule that matched>"]
-    regexes = ['''<regex on the matched text>''']
+    regexes = ['''<regex on the captured value>''']
     ```
 
-    A regex on the matched text still matches after the text moves, and `targetRules` keeps it from silencing any other rule. No entry is keyed on a line or a commit. An entry may name a path to narrow its regex, and then it also carries `condition = "AND"`: measured with gitleaks 8.30.1, an entry with `regexes` and `paths` and no `condition` skips every match of the rule in that path, whatever the regex says, which is a path in place of the regex.
+    A regex on the captured value (the default target; `regexTarget = "match"` tests the whole match) still matches after the text moves, and `targetRules` keeps it from silencing any other rule. No entry is keyed on a line or a commit. An entry may name a path to narrow its regex, and then it also carries `condition = "AND"`: measured with gitleaks 8.30.1, an entry with `regexes` and `paths` and no `condition` skips every match of the rule in that path, whatever the regex says, which is a path in place of the regex.
 
 - **`.gitleaksignore`** records each Revoked secret as the fingerprint gitleaks prints, `<commit>:<file>:<rule>:<line>`, under a line `# revoked YYYY-MM-DD: <provider, reason>`. A fingerprint names one commit, so the same credential added in a new commit fails again. A fingerprint without the commit would skip that file, rule and line in every commit, so it is never written.
 
