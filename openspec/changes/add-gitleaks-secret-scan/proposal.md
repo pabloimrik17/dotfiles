@@ -12,10 +12,10 @@ This repository is public and holds files that sit next to credentials: five age
     - **pre-push** scans the commits no remote has yet, first and on every push. The osv-scanner block that follows stays report-only and runs only when the branch changes `bun.lock`.
     - **CI** scans the full history of the checked-out commit on every pull request and every push to `main`, as steps of the required `main` job of `ci.yml`. Its checkout becomes a full clone. No new job and no ruleset change.
 - **BREAKING for contributors: mise is required for every commit and every push.** Today it is required only when a push changes `bun.lock`. Both hooks fail with a one-line install hint when mise is missing.
-- **Inline allow comments are ignored.** Every Secret scan command carries `--ignore-gitleaks-allow`, so an exception exists only in one of two files.
+- **Inline allow comments are ignored.** Every Secret scan command carries `--ignore-gitleaks-allow`, the by-hand command in the README included, so an exception exists only in one of two files.
 - **The two exception files exist from the start**, with no exception in them: `.gitleaks.toml` (it extends gitleaks' default rules and records each False positive as a rule-scoped pattern) and `.gitleaksignore` (it records each Revoked secret as a commit fingerprint).
-- **A real credential is revoked and rotated.** It is never recorded as a False positive and history is never rewritten. The pull request that records a Revoked secret is squash merged.
-- **Pullfrog.** Its workflow runs `bun install` on the runner, which installs the hooks, so it gains a step that installs mise and gitleaks before the agent runs.
+- **A real credential is revoked and rotated.** It is never recorded as a False positive and history is never rewritten. The pull request that records a Revoked secret also removes the credential from the files and is merged as a squash merge, never as a rebase merge.
+- **Pullfrog.** Its workflow runs `bun install` on the runner, which installs the hooks, so it gains the steps that install mise and gitleaks before the agent runs.
 - **Docs.** The README section "Working on This Repository" documents the Secret scan and the new mise requirement. `GLOSSARY.md` gains **Secret scan**, **False positive** and **Revoked secret**.
 
 **Out of scope:**

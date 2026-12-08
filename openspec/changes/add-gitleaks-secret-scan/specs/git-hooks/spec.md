@@ -48,7 +48,7 @@ The pre-push hook SHALL run the Secret scan first, on every push, on every commi
 
 ### Requirement: The hooks require mise
 
-The pre-commit and pre-push hooks SHALL fail with a single line telling the developer to install mise when mise is missing, on every commit and every push.
+The pre-commit and pre-push hooks SHALL fail with a single line telling the developer to install mise when mise is missing, on every commit and every push. An agent workflow that commits SHALL install mise and gitleaks before the agent runs.
 
 #### Scenario: Commit without mise
 
@@ -59,6 +59,11 @@ The pre-commit and pre-push hooks SHALL fail with a single line telling the deve
 
 - **WHEN** a developer without mise pushes
 - **THEN** the push is blocked with a one-line hint naming `brew install mise`
+
+#### Scenario: Agent workflow commits
+
+- **WHEN** the agent of `pullfrog.yml` commits on its runner, where `bun install` has installed the hooks
+- **THEN** mise and the pinned gitleaks are already installed, and the pre-commit hook runs the Secret scan
 
 ## MODIFIED Requirements
 

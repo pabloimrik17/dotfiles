@@ -28,7 +28,7 @@ The Secret scan SHALL run gitleaks at the version `mise.toml` pins, with gitleak
 
 ### Requirement: Inline allow comments are ignored
 
-Every Secret scan command, in the pre-commit hook, in the pre-push hook and in CI, SHALL pass `--ignore-gitleaks-allow`, so a `gitleaks:allow` comment has no effect. An exception SHALL exist only as a False positive in `.gitleaks.toml` or as a Revoked secret in `.gitleaksignore`.
+Every Secret scan command SHALL pass `--ignore-gitleaks-allow`: the pre-commit hook, the pre-push hook, the CI scan and the by-hand command the documentation gives. An exception SHALL exist only as a False positive in `.gitleaks.toml` or as a Revoked secret in `.gitleaksignore`.
 
 #### Scenario: Allow comment on a matching line
 
@@ -37,7 +37,7 @@ Every Secret scan command, in the pre-commit hook, in the pre-push hook and in C
 
 #### Scenario: Every command carries the flag
 
-- **WHEN** `.husky/pre-commit`, `.husky/pre-push` and the Secret scan step of `ci.yml` are inspected
+- **WHEN** `.husky/pre-commit`, `.husky/pre-push`, the Secret scan step of `ci.yml` and the by-hand command in `README.md` are inspected
 - **THEN** each gitleaks command includes `--ignore-gitleaks-allow`
 
 ### Requirement: The exception files always exist
@@ -76,6 +76,11 @@ The `main` job of `ci.yml` SHALL run the Secret scan over the full history of th
 - **WHEN** a pull request changes only dotfiles or Markdown
 - **THEN** the `main` job still runs the Secret scan over the full history
 
+#### Scenario: Commits older than the pull request's base
+
+- **WHEN** a pull request triggers CI
+- **THEN** the Secret scan reads every commit reachable from the checked-out commit, including the commits older than the pull request's base
+
 #### Scenario: Clean history
 
 - **WHEN** no commit in the history adds a match beyond the recorded False positives and Revoked secrets
@@ -83,7 +88,7 @@ The `main` job of `ci.yml` SHALL run the Secret scan over the full history of th
 
 ### Requirement: A False positive is recorded as a rule-scoped pattern
 
-A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` entry: `targetRules` naming the one rule that matched, a regex on the matched text, and a `description` stating why it is not a credential. It SHALL NOT be recorded as a fingerprint, by file or by line.
+A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` entry: `targetRules` naming the one rule that matched, a regex on the matched text, and a `description` stating why it is not a credential. A False positive SHALL NOT be recorded as a fingerprint, as an inline comment, or keyed on a line or a commit. An entry MAY name a path to narrow its regex, and SHALL NOT name a path in place of the regex.
 
 #### Scenario: Recorded False positive moves
 
@@ -97,24 +102,14 @@ A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` e
 
 ### Requirement: A real credential is revoked and recorded as a Revoked secret
 
-A credential the Secret scan finds in history SHALL be revoked and rotated at its provider. It SHALL then be recorded as a Revoked secret in `.gitleaksignore`, as the fingerprint of that one occurrence (commit, file, rule and line) under a comment giving the revocation date, and the pull request that records it SHALL be squash merged. It SHALL NOT be recorded as a False positive or as a fingerprint without its commit, and history SHALL NOT be rewritten.
+A real credential found in history SHALL be revoked and rotated at its provider. Its commit fingerprint SHALL be added to `.gitleaksignore` under a comment line giving the revocation date, the provider and the reason. A fingerprint without the commit SHALL NOT be added. History SHALL NOT be rewritten.
 
 #### Scenario: Leaked credential
 
 - **WHEN** the Secret scan finds a real credential in a commit already pushed
 - **THEN** the credential is revoked and rotated
-- **AND** its fingerprint is added to `.gitleaksignore` under a line `# revoked YYYY-MM-DD: <provider, reason>`
-- **AND** the credential is removed from the files in the same pull request
-
-#### Scenario: Squash merge
-
-- **WHEN** the pull request whose branch holds the commit that added the credential is squash merged
-- **THEN** `main` gets one commit that does not add the credential, and the Secret scan of `main` passes
-
-#### Scenario: Rebase merge
-
-- **WHEN** that pull request is rebase merged instead
-- **THEN** `main` gets the commit that added the credential under a new id the fingerprint does not name, and the Secret scan of `main` fails
+- **AND** its fingerprint (commit, file, rule and line) is added to `.gitleaksignore` under a line `# revoked YYYY-MM-DD: <provider, reason>`
+- **AND** it is not recorded as a False positive
 
 #### Scenario: Same credential added again
 
@@ -126,9 +121,23 @@ A credential the Secret scan finds in history SHALL be revoked and rotated at it
 - **WHEN** a line of `.gitleaksignore` holds a fingerprint without its commit
 - **THEN** it would skip that file, rule and line in every commit, so the line is not accepted in review
 
+### Requirement: A Revoked secret needs a squash merge
+
+The pull request that records a Revoked secret SHALL also remove the credential from the files, and SHALL be merged as a squash merge, never as a rebase merge.
+
+#### Scenario: Squash merge
+
+- **WHEN** a pull request whose branch holds the commit that added the credential records it, removes it from the files and is merged as a squash merge
+- **THEN** `main` gets one commit that does not add the credential, and the Secret scan of `main` passes
+
+#### Scenario: Rebase merge
+
+- **WHEN** that pull request is merged as a rebase merge instead
+- **THEN** `main` gets the commit that added the credential under a new id the fingerprint does not name, and the Secret scan of `main` fails
+
 ### Requirement: The Secret scan is documented
 
-`README.md` SHALL describe the Secret scan under "Working on This Repository": the command to run it by hand, how to record a False positive and a Revoked secret, that a real credential is revoked and rotated, and that mise is needed for every commit and every push.
+`README.md` SHALL describe the Secret scan under "Working on This Repository": the command to run it by hand, how to record a False positive and a Revoked secret, that a real credential is revoked and rotated and history is never rewritten, that an inline allow comment has no effect, and that mise is needed for every commit and every push.
 
 #### Scenario: Developer meets a finding
 

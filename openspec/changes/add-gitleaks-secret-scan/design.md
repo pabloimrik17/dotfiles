@@ -54,7 +54,7 @@ gitleaks is feature-frozen and still gets security patches. Whether to move to B
     regexes = ['''<regex on the matched text>''']
     ```
 
-    A regex on the matched text still matches after the text moves, and `targetRules` keeps it from silencing any other rule. No entry names a file or a line.
+    A regex on the matched text still matches after the text moves, and `targetRules` keeps it from silencing any other rule. No entry is keyed on a line or a commit. An entry may name a path to narrow its regex, and then it also carries `condition = "AND"`: measured with gitleaks 8.30.1, an entry with `regexes` and `paths` and no `condition` skips every match of the rule in that path, whatever the regex says, which is a path in place of the regex.
 
 - **`.gitleaksignore`** records each Revoked secret as the fingerprint gitleaks prints, `<commit>:<file>:<rule>:<line>`, under a line `# revoked YYYY-MM-DD: <provider, reason>`. A fingerprint names one commit, so the same credential added in a new commit fails again. A fingerprint without the commit would skip that file, rule and line in every commit, so it is never written.
 
@@ -62,9 +62,9 @@ gitleaks is feature-frozen and still gets security patches. Whether to move to B
 
 - **`.gitleaks.toml` is never empty.** Measured with gitleaks 8.30.1: a `.gitleaks.toml` that is empty or holds only comments loads no rules, and the scan reports no leaks on a planted token. `[extend]` with `useDefault = true` stays in the file always. A comment-only `.gitleaksignore` does not change the scan result (measured).
 
-- **No inline allow comments.** Every command carries `--ignore-gitleaks-allow`. An inline comment would be a third place for exceptions, with no reason next to it and no rule scope.
+- **No inline allow comments.** Every command carries `--ignore-gitleaks-allow`, the by-hand command in the README included. An inline comment would be a third place for exceptions, with no reason next to it and no rule scope.
 
-- **A Revoked secret needs a squash merge.** The credential leaves the files in the pull request that records it. A squash merge gives `main` one commit that never adds the credential. A rebase merge replays the commit that added it under a new id, which the fingerprint does not name, and the full-history scan of `main` then fails.
+- **A Revoked secret needs a squash merge.** The pull request that records it also removes the credential from the files. A squash merge gives `main` one commit that never adds the credential. A rebase merge replays the commit that added it under a new id, which the fingerprint does not name, and the full-history scan of `main` then fails.
 
 - **chezmoi.** The two files sit at the root of the chezmoi source directory and need no `.chezmoiignore.tmpl` entry: chezmoi ignores source files whose names start with a dot. Checked with `chezmoi managed` on a scratch copy that held both files: it lists neither.
 
@@ -128,9 +128,13 @@ Alternative considered: gitleaks as a lint-staged task. Rejected: lint-staged ha
 
 ### D4. CI scans the full history inside `main`
 
-The `main` job of `ci.yml` changes in two places. Its checkout gains `fetch-depth: 0` (no `filter`, `persist-credentials: false` stays). Two steps follow the checkout, before the "CVE scan scope" step:
+The `main` job of `ci.yml` changes in two places. Its checkout gains `fetch-depth: 0` (no `filter`, `persist-credentials: false` stays). Three steps follow the checkout, before the "CVE scan scope" step:
 
 ```yaml
+- name: Require mise.lock
+  run: |
+      test -f mise.lock || { echo "::error::mise.lock is missing, so gitleaks cannot be installed locked."; exit 1; }
+
 - name: Install mise and gitleaks
   uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
   with:
@@ -147,13 +151,14 @@ The `main` job of `ci.yml` changes in two places. Its checkout gains `fetch-dept
 - **Full history every time.** The scan costs under a second. A range scan misses a gitleaks bump or a narrowed `.gitleaks.toml` that now matches an old commit, commits that skipped the hooks, and the 389 commits that predate the scan. It also needs no range logic.
 - **`--log-opts="--remerge-diff HEAD"`, not the default.** gitleaks' default log options include `--all`, and a full clone fetches every branch, so the default would also scan unmerged branches such as Renovate's. `HEAD` is the merge commit on a pull request and the pushed commit on a push.
 - **No cron.** The result changes only when the history, `.gitleaks.toml`, `.gitleaksignore` or the pinned gitleaks changes, and each of those arrives through a pull request or a push that `main` already scans.
-- **Same action pin as the CVE gate.** The step uses the `jdx/mise-action` SHA and the mise version of `.github/actions/osv-scan`, and `cache: false`, so every run downloads gitleaks and checks it against `mise.lock`. `install_args: gitleaks` installs only gitleaks, which keeps the `cve-gate` scenario true that an unrelated pull request installs no osv-scanner.
+- **Same action pin as the CVE gate.** The step uses the `jdx/mise-action` SHA and the mise version of `.github/actions/osv-scan`, and `cache: false`, so every run downloads gitleaks and checks it against `mise.lock`.
+- **The lock guard is repeated, not shared.** `jdx/mise-action` adds `--locked` only when `mise.lock` exists, so without the "Require mise.lock" step a missing lock would install gitleaks unchecked. The same guard inside the scan action runs only when the CVE gate scans; the Secret scan runs on every run and needs its own. `install_args: gitleaks` installs only gitleaks, which keeps the `cve-gate` scenario true that an unrelated pull request installs no osv-scanner.
 - **The CVE gate now downloads gitleaks too.** The composite action has no `install_args`, so once gitleaks is in `mise.toml` every CVE scan (in `main` when in scope, and in `cve-scan.yml`) also installs it, checked against `mise.lock`. This is accepted: it costs a few seconds and changes no result. Narrowing the action with `install_args: osv-scanner` is a one-line follow-up.
 - **No new permission.** The scan needs `contents: read`, which `main` already has.
 
 ### D5. Pullfrog installs mise before the agent runs
 
-`pullfrog.yml` gains the same "Install mise and gitleaks" step before "Run agent". Without it, a commit by the agent would stop at the pre-commit hook with the mise hint, because the agent's `bun install` installs the hooks on a runner that has no mise.
+`pullfrog.yml` gains the same "Require mise.lock" and "Install mise and gitleaks" steps before "Run agent". The `git-hooks` requirement "The hooks require mise" states the rule. Without it, a commit by the agent would stop at the pre-commit hook with the mise hint, because the agent's `bun install` installs the hooks on a runner that has no mise.
 
 ## Risks / Trade-offs
 
@@ -169,4 +174,4 @@ The `main` job of `ci.yml` changes in two places. Its checkout gains `fetch-dept
 
 One pull request. Its first commit archives `add-osv-cve-gate`, its second holds this proposal, and the implementation follows after the owner's review. Its own CI run is the proof: `main` scans the full history and passes.
 
-Rollback: remove the two steps from `main` and the gitleaks line from each hook, or revert the pull request.
+Rollback: remove the three steps from `main` and the gitleaks line from each hook, or revert the pull request.
