@@ -328,6 +328,7 @@ describe("Xcode selection warning", () => {
         expect(result.output).not.toContain("xcode-select -s");
         expect(result.output).not.toContain("runFirstLaunch");
         expect(result.errors).toBe(0);
+        expect(result.output).toContain("CONTINUED");
     });
 
     test("a failing xcode-select -p prints the same warning and continues", async () => {
@@ -342,6 +343,14 @@ describe("Xcode selection warning", () => {
     test("a path that merely contains Xcode outside an .app bundle warns", async () => {
         const result = await runAgentDeviceGroups({ xcodePath: "/Users/dev/Xcode/Developer" });
         expect(result.stderr).toContain(sudoCommands[0]);
+    });
+
+    test("a non-Xcode bundle nested under an Xcode directory warns", async () => {
+        const result = await runAgentDeviceGroups({
+            xcodePath: "/opt/Xcode/Tools.app/Contents/Developer",
+        });
+        expect(result.stderr).toContain(sudoCommands[0]);
+        expect(result.output).toContain("CONTINUED");
     });
 
     test("the check runs when the agent-device prompt is declined or node is missing", async () => {
