@@ -326,13 +326,13 @@ regexes = ['''<regex on the matched text>''']
 
 The regex matches the text, so the entry still holds after the text moves. If the entry also names `paths` to narrow the regex, give it `condition = "AND"`; without it gitleaks skips every match of the rule in those paths. Keep `[extend]` with `useDefault = true` in the file: without it gitleaks loads no rules and finds nothing.
 
-A real credential is never recorded as a False positive. If the pre-commit hook stopped it, it is in no commit yet: remove it from the staged files and commit again. If it is in a commit:
+A real credential is never recorded as a False positive. If the pre-commit hook stopped it, it is in no commit yet: remove it from the staged files and commit again. If the pre-push hook stopped it, the commit has not left this machine: remove the credential by amending or rebasing that commit, and push only then; revoke it anyway if it was exposed anywhere else. If it is in a commit already pushed:
 
 1. Revoke it and rotate it at its provider first.
 2. In one pull request, add the fingerprint gitleaks printed, `<commit>:<file>:<rule>:<line>`, to `.gitleaksignore` under a line `# revoked YYYY-MM-DD: <provider, reason>`, and remove the credential from the files. Never write a fingerprint without its commit: it would skip that line in every commit.
 3. Merge that pull request as a squash merge, never as a rebase merge. A rebase merge gives the commit that added the credential a new id, which the fingerprint does not name, and the scan of `main` fails.
 
-History is never rewritten: the revoked credential stays in it, recorded as a **Revoked secret**. The same credential added again in a new commit fails the scan again.
+Pushed history is never rewritten: the revoked credential stays in it, recorded as a **Revoked secret**. The same credential added again in a new commit fails the scan again.
 
 An inline `gitleaks:allow` comment has no effect, because every Secret scan command passes `--ignore-gitleaks-allow`. A False positive is recorded only in `.gitleaks.toml`, and a Revoked secret only in `.gitleaksignore`.
 
