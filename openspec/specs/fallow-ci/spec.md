@@ -20,7 +20,7 @@ The repo SHALL contain `.github/workflows/fallow.yml`, separate from `ci.yml`, t
 #### Scenario: Write permissions confined to the fallow workflow
 
 - **WHEN** reading `.github/workflows/ci.yml` and `.github/workflows/fallow.yml`
-- **THEN** `ci.yml` declares no `permissions` block and `checks: write` / `pull-requests: write` appear only in `fallow.yml`
+- **THEN** `ci.yml` declares top-level `contents: read` and grants only `security-events: write` beyond it, on the `main` job, and `checks: write` / `pull-requests: write` appear only in `fallow.yml`
 
 ### Requirement: Push-time dead-code gate in main CI
 

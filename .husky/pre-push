@@ -1,15 +1,16 @@
+if ! command -v mise >/dev/null 2>&1; then
+  echo "pre-push: mise is not on PATH and the git hooks need it; install it with: brew install mise" >&2
+  exit 1
+fi
+# With auto-install off, mise x runs any same-named binary on PATH instead of the pinned one.
+export MISE_EXEC_AUTO_INSTALL=true MISE_AUTO_INSTALL=true
+mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD --not --remotes"
 # Husky runs hooks under sh -e, so status 1 from git diff would abort the hook unless captured.
 lockfile_changed=0
 git diff --quiet origin/main...HEAD -- bun.lock 2>/dev/null || lockfile_changed=$?
 case $lockfile_changed in
 0) ;;
 1)
-  if ! command -v mise >/dev/null 2>&1; then
-    echo "bun.lock changed and mise is not on PATH; install it with: brew install mise" >&2
-    exit 1
-  fi
-  # With auto-install off, mise x runs any same-named binary on PATH instead of the pinned one.
-  export MISE_EXEC_AUTO_INSTALL=true MISE_AUTO_INSTALL=true
   mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml ||
     echo "osv-scanner reported findings or an error; the push continues and CI decides."
   ;;
