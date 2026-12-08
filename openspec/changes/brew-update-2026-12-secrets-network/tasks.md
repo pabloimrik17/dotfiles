@@ -51,7 +51,8 @@ inbox thread "Brew 2026-12 · Secrets and network" and wait.
       nothing, `brew missing` and `brew doctor` say nothing about openssl@3, and 2.1's wget check
       still passes.
 - [x] 2.3 1password-cli: `brew unpin --cask 1password-cli && brew upgrade --cask --dry-run
-      1password-cli` lists only it; then `brew-upgrade-pinned 1password-cli`. Verify `op --version`
+      1password-cli` lists only it, otherwise `brew pin --cask 1password-cli`, stop and ask; then
+      `brew-upgrade-pinned 1password-cli`. Verify `op --version`
       prints 2.43.0 and `brew list --pinned` lists the cask. Owner: run `op vault list` and approve it
       in the app.
 - [x] 2.4 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread
@@ -93,8 +94,8 @@ Use the experiments:writing-comments skill for every comment touched.
 ## 5. After the PR merges
 
 - [ ] 5.1 Intel: `DOTFILES_BREW_SYNC=no chezmoi update`; work Mac: the source pull plus
-      `chezmoi apply --no-tty` of the install script only. Verify `brew list --pinned` lists wget and
-      1password-cli on both hosts and no drift warning names either.
+      `chezmoi apply --no-tty` of the install script only. Verify `brew list --pinned --versions` shows
+      wget 1.25.0_2 and 1password-cli 2.43.0 on both hosts and no drift warning names either.
 
 ## Workflow follow-up
 

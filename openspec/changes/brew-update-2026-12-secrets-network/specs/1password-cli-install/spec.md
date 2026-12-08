@@ -37,7 +37,7 @@ The macOS branch SHALL install `op` as the cask `1password-cli` (declared in `BR
 
 ### Requirement: The op guidance covers the macOS 27 Files & Folders permission
 
-The `op` guidance SHALL tell the user that on macOS 27, if `op` reports no accounts while the app integration is on, they turn on "Data shared by 1Password" for their terminal under System Settings → Privacy & Security → Files & Folders.
+The `op` guidance SHALL tell the user that on macOS 27, if `op` reports no accounts while the app integration is on, they turn on the setting that starts with "Data shared by 1Password" for their terminal under System Settings → Privacy & Security → Files & Folders.
 
 #### Scenario: macOS 27 guidance names the Files & Folders permission
 

@@ -129,7 +129,7 @@ print_op_guidance() {
     info "      Open and unlock the 1Password app, then turn on Settings → Developer → Integrate with 1Password CLI"
     info "      Optional: turn on Touch ID (macOS) or system authentication (Linux) in the app to approve op requests with it"
     info "      Check: op vault list (the app asks you to authorize the terminal session)"
-    info "      macOS 27: if op reports no accounts, turn on 'Data shared by 1Password' for your terminal under System Settings → Privacy & Security → Files & Folders"
+    info "      macOS 27: if op reports no accounts, turn on the setting starting with 'Data shared by 1Password' for your terminal under System Settings → Privacy & Security → Files & Folders, then reopen the terminal"
 }
 
 {{ if eq .chezmoi.os "darwin" -}}
