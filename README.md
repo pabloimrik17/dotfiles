@@ -115,12 +115,21 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
 
 ## Setup
 
-**Prerequisite:** [Homebrew](https://brew.sh/) installed. The encrypted source files also need
-the machine's age identity at `~/.config/chezmoi/key.txt`; restore that file from the password
-manager with mode `0600` before applying. For the first identity, run `age-keygen -o
-~/.config/chezmoi/key.txt`, save the complete file to the password manager, and keep the committed
-recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted artifacts such as
-`encrypted_private_dot_ticker.yaml.age` irrecoverable.
+**Prerequisite:** [Homebrew](https://brew.sh/) installed, and the age identity at
+`~/.config/chezmoi/key.txt` with mode `600`.
+
+> [!IMPORTANT]
+> One age identity decrypts the encrypted source files on every Mac.
+>
+> - **First Mac only:** run `brew install age`, then
+>   `mkdir -p ~/.config/chezmoi && age-keygen -pq -o ~/.config/chezmoi/key.txt && chmod 600 ~/.config/chezmoi/key.txt`,
+>   save the complete file to the password manager **immediately**, and commit its `age1pq1…`
+>   recipient (`age-keygen -y ~/.config/chezmoi/key.txt`) to `.chezmoi.toml.tmpl`.
+> - **Every new Mac:** restore the file from the password manager to `~/.config/chezmoi/key.txt`
+>   and `chmod 600` it before the first apply. Mode 600 is required, not advised: the
+>   first apply runs before `age` is installed, so chezmoi decrypts with its built-in age, which
+>   refuses an identity readable by group or others.
+> - Losing the identity without a backup makes every committed `.age` file unrecoverable.
 
 1. Install [chezmoi](https://www.chezmoi.io/install/):
 
