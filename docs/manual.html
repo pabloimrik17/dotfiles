@@ -2642,6 +2642,60 @@
                         by group or others. Losing the identity without a backup makes every
                         committed <code>.age</code> file unrecoverable.
                     </div>
+
+                    <h3>chezmoi apply conflicts</h3>
+                    <p>
+                        When a target changed since chezmoi last wrote it,
+                        <code>chezmoi apply</code> asks
+                        <code>&lt;target&gt; has changed since chezmoi last wrote it</code>. Answer
+                        with one letter; case matters.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Key</th>
+                                <th>Choice</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><kbd>d</kbd></td>
+                                <td><code>diff</code> &mdash; show the diff, then ask again</td>
+                            </tr>
+                            <tr>
+                                <td><kbd>o</kbd></td>
+                                <td><code>overwrite</code> &mdash; overwrite this target</td>
+                            </tr>
+                            <tr>
+                                <td><kbd>a</kbd></td>
+                                <td>
+                                    <code>all-overwrite</code> &mdash; overwrite this and every
+                                    later target without asking
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><kbd>s</kbd></td>
+                                <td>
+                                    <code>skip</code> &mdash; keep this target; ask again at the
+                                    next conflict
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><kbd>S</kbd></td>
+                                <td>
+                                    <code>Skip-conflicts</code> &mdash; keep this target and every
+                                    later conflicting one, apply the rest; this run only
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><kbd>q</kbd></td>
+                                <td>
+                                    <code>quit</code> &mdash; stop with exit 0; targets already
+                                    written stay
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </details>
 
@@ -2735,6 +2789,13 @@
                             </tr>
                         </tbody>
                     </table>
+                    <p class="note">
+                        <strong>chezmoi is frozen too.</strong> A new Mac installs it by hand with
+                        <code>brew install chezmoi</code> before the first
+                        <code>chezmoi apply</code>. That apply's install script pins it and warns
+                        when it differs from its <code>BREW_VERSIONS</code> row, without downgrading
+                        it.
+                    </p>
 
                     <h3>Work machine packages</h3>
                     <table>
