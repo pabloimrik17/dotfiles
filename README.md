@@ -298,11 +298,13 @@ Without mise, the pre-commit and pre-push hooks stop with the install hint.
 
 ### Secret scan
 
-The Secret scan fails a change when one of its commits adds text that matches a credential pattern. It runs the pinned gitleaks with its default rules in three places, and each one blocks:
+The Secret scan fails a change when the change, or the history it builds on, adds text that matches a credential pattern. It runs the pinned gitleaks with its default rules in three places, and each one blocks:
 
 - The pre-commit hook scans the staged changes, after lint-staged.
 - The pre-push hook scans the commits no remote has yet, on every push.
 - CI scans the full history in the required `main` check, on every pull request and every push to `main`.
+
+The Secret scan does not read a merge commit with three or more parents: git prints no added lines for it, so a credential added only in that merge is not found.
 
 To scan by hand:
 

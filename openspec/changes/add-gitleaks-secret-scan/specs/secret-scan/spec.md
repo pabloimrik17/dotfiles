@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the Secret scan: the check that fails a change when one of its commits adds text matching a credential pattern, which gitleaks and configuration it uses, what its CI run covers, and how False positives and Revoked secrets are recorded so the scan skips them. The `git-hooks` capability defines its runs in the pre-commit and pre-push hooks.
+Defines the Secret scan: the check that fails a change when the change, or the history it builds on, adds text matching a credential pattern, which gitleaks and configuration it uses, what its CI run covers, and how False positives and Revoked secrets are recorded so the scan skips them. The `git-hooks` capability defines its runs in the pre-commit and pre-push hooks.
 
 ## ADDED Requirements
 

@@ -145,7 +145,7 @@ An advisory the CVE gate ignores until a review date, recorded with a reason and
 _Avoid_: whitelist, suppression, exception
 
 **Secret scan**:
-The check that fails a change when one of its commits adds text matching a credential pattern.
+The check that fails a change when the change, or the history it builds on, adds text matching a credential pattern.
 _Avoid_: leak check, gitleaks
 
 **False positive**:

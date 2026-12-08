@@ -24,7 +24,7 @@ The pre-commit hook SHALL run the Secret scan on the staged changes after lint-s
 
 ### Requirement: Pre-push blocks secrets in outgoing commits
 
-The pre-push hook SHALL run the Secret scan first, on every push, on every commit reachable from `HEAD` that no remote-tracking branch contains, including the changes a merge commit makes while resolving conflicts, and SHALL block the push when it finds a match.
+The pre-push hook SHALL run the Secret scan first, on every push, on every commit reachable from `HEAD` that no remote-tracking branch contains, including the changes a two-parent merge commit makes while resolving conflicts, and SHALL block the push when it finds a match.
 
 #### Scenario: Secret in a pushed commit
 

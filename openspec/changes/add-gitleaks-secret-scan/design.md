@@ -163,6 +163,7 @@ The `main` job of `ci.yml` changes in two places. Its checkout gains `fetch-dept
 ## Risks / Trade-offs
 
 - [A gitleaks bump adds a rule that matches an old commit] → The Renovate pull request fails its `main` check. Record the match as a False positive, or revoke it and record it as a Revoked secret, on that branch. This is the intended behaviour of the full-history scan.
+- [A merge commit with three or more parents adds a credential] → `git log --remerge-diff` prints no added lines for such a merge: it writes a warning and exits 0 (measured with git 2.56.1), so the Secret scan does not find a credential added only there. No such merge exists in this repository's history, and GitHub does not create one when it merges a pull request. README states the limit; the guard is decided in agentic-task-6c2p.116.
 - [Committing now needs mise] → The hint names the install command, and the README already requires mise for pushing a lockfile change. The README section is updated in this change.
 - [A direct push to `main` skips the pull request] → The pre-push hook scans it before it leaves, and the `main` job scans it after it lands. A finding there cannot be blocked any more: the credential is public, so it is revoked and recorded.
 - [The scan cannot see inside the five age-encrypted files] → Their plaintext exists only in the home directory, never in the repository. A plaintext secret staged by mistake is what the scan is for.
