@@ -32,7 +32,7 @@ targets by `shasum`, and pass `--exclude=encrypted` to `chezmoi diff` and to
       `age1pq1…` line of `age-keygen -y ~/.config/chezmoi/key.txt`. Verify
       `grep -c '^AGE-SECRET-KEY-1' key.txt` and `grep -c '^AGE-SECRET-KEY-PQ-1' key.txt` both print
       1 and the mode is still `-rw-------`.
-- [ ] 2.2 Owner: save the whole `key.txt` in the password manager, replacing the item, and paste it
+- [x] 2.2 Owner: save the whole `key.txt` in the password manager, replacing the item, and paste it
       into the work Mac's `~/.config/chezmoi/key.txt` with mode 600. Verify through Rex the same
       two counts and the mode on the work Mac.
 
