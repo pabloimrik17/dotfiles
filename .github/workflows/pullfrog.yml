@@ -25,6 +25,8 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 1
+                  # Pullfrog uses its own installation token for GitHub operations.
+                  persist-credentials: false
             # Not part of the generated Pullfrog file: the agent's bun install sets up the git hooks,
             # and the pre-commit hook needs mise and the pinned gitleaks.
             - name: Require mise.lock
