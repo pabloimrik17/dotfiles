@@ -310,7 +310,7 @@ To scan by hand:
 mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
 ```
 
-Each finding names the rule, the file, the line and the commit, and ends with a fingerprint; the matched text is redacted. Open the file at that line and decide which of the two it is:
+Each finding names the rule, the file and the line, and when it is in a commit, the commit and a fingerprint; the matched text is redacted. Open the file at that line and decide which of the two it is:
 
 - A **False positive** is text that is not a credential and never was: an example value from documentation, a hash, an identifier that only looks like a key.
 - A real credential is anything that gives access or once gave it, including one that has expired or belongs to a test account. If you cannot tell, treat it as real.
@@ -334,7 +334,7 @@ A real credential is never recorded as a False positive. If the pre-commit hook 
 
 History is never rewritten: the revoked credential stays in it, recorded as a **Revoked secret**. The same credential added again in a new commit fails the scan again.
 
-An inline `gitleaks:allow` comment has no effect, because every Secret scan command passes `--ignore-gitleaks-allow`. Exceptions exist only in `.gitleaks.toml` and `.gitleaksignore`.
+An inline `gitleaks:allow` comment has no effect, because every Secret scan command passes `--ignore-gitleaks-allow`. A False positive is recorded only in `.gitleaks.toml`, and a Revoked secret only in `.gitleaksignore`.
 
 ### CVE gate
 
