@@ -114,12 +114,12 @@ Use the experiments:writing-comments skill for every comment touched.
       `Skip-conflicts` choice where the manual describes chezmoi's apply prompts, and chezmoi as a
       frozen package once the first apply has run. Verify
       `rg -n 'Skip-conflicts' docs/manual.html` finds it.
-- [ ] 7.3 `bun test` and `openspec validate brew-update-2026-12-chezmoi-age --strict` pass. Open
+- [x] 7.3 `bun test` and `openspec validate brew-update-2026-12-chezmoi-age --strict` pass. Open
       PR B and merge it.
 
 ## 8. After PR B merges, both hosts
 
-- [ ] 8.1 Intel: `chezmoi update`; work Mac: the pull plus a path-limited `chezmoi apply --no-tty`
+- [x] 8.1 Intel: `chezmoi update`; work Mac: the pull plus a path-limited `chezmoi apply --no-tty`
       of the install script. Verify `brew list --pinned` lists chezmoi and age on both hosts and no
       drift warning names either.
 
