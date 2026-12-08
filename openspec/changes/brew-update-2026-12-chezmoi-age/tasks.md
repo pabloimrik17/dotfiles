@@ -62,55 +62,55 @@ Use the experiments:writing-comments skill for every comment touched.
       the restore flow), with the update-readme and update-manual skills:
       `age-keygen -pq -o ~/.config/chezmoi/key.txt`, mode 600 required, one identity for every
       Mac. Verify `rg -n 'age-keygen -o' README.md docs/manual.html` finds nothing.
-- [ ] 3.6 `gh pr list` again: no open PR touches `*.age` or `.chezmoi.toml.tmpl`. `bun test` and
+- [x] 3.6 `gh pr list` again: no open PR touches `*.age` or `.chezmoi.toml.tmpl`. `bun test` and
       `openspec validate brew-update-2026-12-chezmoi-age --strict` pass. Open PR A and merge it
       only once 2.2 is verified.
 
 ## 4. After PR A merges, both hosts on age 1.3.2
 
-- [ ] 4.1 Intel: `chezmoi git pull -- --autostash --rebase`, then `chezmoi init` before any other
+- [x] 4.1 Intel: `chezmoi git pull -- --autostash --rebase`, then `chezmoi init` before any other
       chezmoi command (decision 5), then `DOTFILES_BREW_SYNC=no chezmoi apply`. Verify `chezmoi dump-config` shows the `age1pq1` recipient and the `[env]`
       entry, and the checks pass against the baseline.
-- [ ] 4.2 Work Mac: `chezmoi git pull -- --autostash --rebase`, `chezmoi init`, then
+- [x] 4.2 Work Mac: `chezmoi git pull -- --autostash --rebase`, `chezmoi init`, then
       `chezmoi apply --no-tty` of the five encrypted targets. Verify as in 4.1.
-- [ ] 4.3 Owner: store the classic identity as its own password-manager item, labelled classic, and
+- [x] 4.3 Owner: store the classic identity as its own password-manager item, labelled classic, and
       replace the main item with the post-quantum identity alone (decision 7).
-- [ ] 4.4 Both hosts: keep only the post-quantum block in `key.txt`, printing nothing. Verify the
+- [x] 4.4 Both hosts: keep only the post-quantum block in `key.txt`, printing nothing. Verify the
       counts read 0 classic and 1 post-quantum, the mode is `-rw-------`, and `chezmoi cat` of each
       encrypted target hashes as in the baseline.
 
 ## 5. Intel Mac upgrades
 
-- [ ] 5.1 age: `brew unpin age && brew upgrade --dry-run age` lists only age; otherwise
+- [x] 5.1 age: `brew unpin age && brew upgrade --dry-run age` lists only age; otherwise
       `brew pin age`, stop and ask. With 13 GiB free, `brew-upgrade-pinned age`. Verify
       `age --version` prints v1.4.0, `brew list --pinned` lists age, `chezmoi cat <target> >/dev/null`
       writes nothing to stderr for each encrypted target, and the checks pass. With a temporary config
       holding the classic recipient and the `[env]` entry, `echo test | chezmoi --config <tmp>
       encrypt` exits non-zero with "refusing to encrypt to recipients that are not post-quantum".
-- [ ] 5.2 chezmoi: `brew upgrade --dry-run chezmoi` lists only chezmoi; with 13 GiB free,
+- [x] 5.2 chezmoi: `brew upgrade --dry-run chezmoi` lists only chezmoi; with 13 GiB free,
       `brew upgrade chezmoi` (unpinned until PR B, decision 9). Verify `chezmoi --version` prints
       2.74.2, `chezmoi doctor` reports age 1.4.0 as the age command, `chezmoi status` and
       `chezmoi apply --dry-run --verbose --exclude=encrypted` match the baseline, and the checks
       pass.
-- [ ] 5.3 If any step of group 5 fails, stop: do not touch the work Mac, and report in the thread
+- [x] 5.3 If any step of group 5 fails, stop: do not touch the work Mac, and report in the thread
       (rule R4).
 
 ## 6. Work Mac upgrades
 
-- [ ] 6.1 age, then chezmoi: each dry-run as its own step, reading "Would upgrade N dependents";
+- [x] 6.1 age, then chezmoi: each dry-run as its own step, reading "Would upgrade N dependents";
       stop if it lists anything else. Then `brew-upgrade-pinned age` and `brew upgrade chezmoi`
       (bottles), verified as in 5.1 and 5.2; `chezmoi diff` ignores `~/.gitconfig`, the gh-dash
       config and `review-team.md`.
-- [ ] 6.2 Verify `brew list --versions chezmoi age` matches the Intel Mac.
+- [x] 6.2 Verify `brew list --versions chezmoi age` matches the Intel Mac.
 
 ## 7. PR B, from a new branch off main
 
-- [ ] 7.1 `run_onchange_install-packages.sh.tmpl`: add `chezmoi` to `BREW_PACKAGES` and to the
+- [x] 7.1 `run_onchange_install-packages.sh.tmpl`: add `chezmoi` to `BREW_PACKAGES` and to the
       three "CLI tools:" summary lines. `.chezmoitemplates/brew-versions`: a `chezmoi` row and the
       `age` row, set to the versions installed on the Intel Mac. Update the package list in
       `tests/install-script.test.ts` and cover the `brew-version-pins` delta (one `chezmoi` row in
       alphabetical position, pinned when found installed). Verify `bun test` passes.
-- [ ] 7.2 `docs/manual.html` and `README.md`, with the update-manual and update-readme skills: the
+- [x] 7.2 `docs/manual.html` and `README.md`, with the update-manual and update-readme skills: the
       `Skip-conflicts` choice where the manual describes chezmoi's apply prompts, and chezmoi as a
       frozen package once the first apply has run. Verify
       `rg -n 'Skip-conflicts' docs/manual.html` finds it.
