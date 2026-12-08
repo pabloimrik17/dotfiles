@@ -644,10 +644,24 @@ describe("agent-device stays out of update-extra, the notifier env and MCP confi
         expect(offenders).toEqual([]);
     });
 
+    const registersAgentDeviceMcp = (text: string) =>
+        [
+            /agent-device[^\n]{0,60}\bmcp\b/,
+            /["']agent-device["']\s*:/,
+            /\bmcp\s+add\s+\S*\s*agent-device/,
+        ].some((pattern) => pattern.test(text));
+
+    test.each([
+        "agent-device:agent-device:mcp",
+        "device:npx:-y:agent-device@0.21.44:mcp",
+        '"command": ["agent-device", "mcp"]',
+        '"command": "agent-device", "args": ["mcp"]',
+    ])("the guard catches %s", (sample) => {
+        expect(registersAgentDeviceMcp(sample)).toBe(true);
+    });
+
     test.each(mcpConfigFiles)("%s registers no agent-device MCP server", async (file) => {
         const text = await readFile(path.join(repositoryRoot, file), "utf8");
-        expect(text).not.toMatch(/agent-device["']?\s+mcp/);
-        expect(text).not.toMatch(/["']agent-device["']\s*:/);
-        expect(text).not.toMatch(/mcp\s+add\s+\S*\s*agent-device/);
+        expect(registersAgentDeviceMcp(text)).toBe(false);
     });
 });
