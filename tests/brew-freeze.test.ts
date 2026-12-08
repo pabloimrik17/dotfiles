@@ -55,6 +55,18 @@ test.each(["personal", "work"])(
     },
 );
 
+test.each(["personal", "work"])(
+    "%s render: chezmoi is frozen with exactly one row, right after beads",
+    (machineType) => {
+        const rendered = render(machineType);
+        expect(arrayTokens(rendered, "BREW_PACKAGES")).toContain("chezmoi");
+        const rows = arrayTokens(rendered, "BREW_VERSIONS");
+        const names = rows.map((row) => row.split("|")[0]);
+        expect(rows.filter((row) => row.startsWith("chezmoi|"))).toEqual(["chezmoi|2.74.2"]);
+        expect(names.indexOf("chezmoi")).toBe(names.indexOf("beads") + 1);
+    },
+);
+
 // Pins packages installed in the same pass: Group 3 installs the last frozen ones.
 test("the freeze pass runs after Group 3 and before Group 4", () => {
     const groupThree = template.indexOf("# Group 3:");
@@ -207,6 +219,32 @@ test("installed formula is pinned and recorded", () => {
     expect(result.pinned).toEqual(["git 2.55.0"]);
     expect(result.record).toEqual(["formula git"]);
     expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("an installed, unpinned chezmoi is pinned and recorded", () => {
+    const result = runFreeze({
+        packages: ["chezmoi"],
+        versions: ["chezmoi|2.74.2"],
+        installed: ["formula|chezmoi|2.74.2|chezmoi"],
+    });
+    expect(result.exitCode, result.output).toBe(0);
+    expect(result.log).toContain("pin --formula chezmoi");
+    expect(result.pinned).toEqual(["chezmoi 2.74.2"]);
+    expect(result.record).toEqual(["formula chezmoi"]);
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("a fresh host's newer chezmoi is pinned as installed, with drift and no downgrade", () => {
+    const result = runFreeze({
+        packages: ["chezmoi"],
+        versions: ["chezmoi|2.74.2"],
+        installed: ["formula|chezmoi|2.75.0|chezmoi"],
+    });
+    expect(result.exitCode, result.output).toBe(0);
+    expect(result.pinned).toEqual(["chezmoi 2.75.0"]);
+    expect(result.output).toContain("WARNING: chezmoi: declared 2.74.2, pinned 2.75.0");
+    expect(result.output).toContain("ERROR_COUNT=0");
+    expect(result.log).not.toMatch(/^(install|upgrade|uninstall) /m);
 });
 
 test("installed CLI and font casks are pinned and recorded as casks", () => {

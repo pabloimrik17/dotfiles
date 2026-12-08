@@ -137,6 +137,10 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
     brew install chezmoi
     ```
 
+    Only this first install is by hand. The first apply's install script then freezes chezmoi like
+    any declared package: it pins the installed version and warns when it differs from its
+    `BREW_VERSIONS` row, without downgrading it.
+
 2. Initialize the source:
 
     ```sh
