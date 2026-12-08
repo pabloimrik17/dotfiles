@@ -39,8 +39,8 @@ One pull request (agentic-task-6c2p.107). Its first two commits are the archive 
 
 ## 3. CI
 
-- [ ] 3.1 In the `main` job of `ci.yml`, add `fetch-depth: 0` to the checkout and the three steps of design D4 between the checkout and the "CVE scan scope" step. Verify that every `uses:` is pinned by SHA with a `# vX.Y.Z` comment, that the SHA and the mise version equal those in `.github/actions/osv-scan/action.yml`, that the guard's command exits 1 with its error line when run by hand in a scratch copy without `mise.lock`, and that `bun run lint:oxfmt` passes.
-- [ ] 3.2 Add the "Require mise.lock" and "Install mise and gitleaks" steps of design D4 to `pullfrog.yml` before "Run agent", under a comment that says the steps are not part of the generated file and that the pre-commit hook needs mise (design D5). Verify that the file parses as YAML and `bun run lint:oxfmt` passes.
+- [x] 3.1 In the `main` job of `ci.yml`, add `fetch-depth: 0` to the checkout and the three steps of design D4 between the checkout and the "CVE scan scope" step. Verify that every `uses:` is pinned by SHA with a `# vX.Y.Z` comment, that the SHA and the mise version equal those in `.github/actions/osv-scan/action.yml`, that the guard's command exits 1 with its error line when run by hand in a scratch copy without `mise.lock`, and that `bun run lint:oxfmt` passes.
+- [x] 3.2 Add the "Require mise.lock" and "Install mise and gitleaks" steps of design D4 to `pullfrog.yml` before "Run agent", under a comment that says the steps are not part of the generated file and that the pre-commit hook needs mise (design D5). Verify that the file parses as YAML and `bun run lint:oxfmt` passes.
 - [ ] 3.3 Verify on the pull request: the `main` log shows a locked install of gitleaks only, then a Secret scan whose log reports no leaks and a count of commits scanned close to `git rev-list --count --no-merges HEAD`, older commits than the pull request's base included (387 scanned against 389 on 2026-12-08), not the handful a history cut at the base would give; the CVE gate also runs, because `ci.yml` changed, and passes; `main`, `test` and `audit` are green.
 
 ## 4. Integration checks
