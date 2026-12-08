@@ -102,7 +102,7 @@ A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` e
 
 ### Requirement: A real credential is revoked and recorded as a Revoked secret
 
-A real credential found in history SHALL be revoked and rotated at its provider. Its commit fingerprint SHALL be added to `.gitleaksignore` under a comment line giving the revocation date, the provider and the reason. A fingerprint without the commit SHALL NOT be added. History SHALL NOT be rewritten.
+A real credential found in history SHALL be revoked and rotated at its provider. Its commit fingerprint SHALL be added to `.gitleaksignore` under a comment line giving the revocation date, the provider and the reason. A fingerprint without the commit SHALL NOT be added. History SHALL NOT be rewritten. The credential SHALL NOT be recorded as a False positive.
 
 #### Scenario: Leaked credential
 
