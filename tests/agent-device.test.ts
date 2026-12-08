@@ -226,6 +226,26 @@ describe("agent-device install step", () => {
         },
     );
 
+    test("a padded pin followed by a notice line still matches and skips", async () => {
+        const result = await runAgentDeviceGroups({
+            agentDevice: `  ${pinnedVersion()}  \nUpdate available: run npm i -g agent-device`,
+        });
+        expect(result.output).toMatch(/agent-device.*already/);
+        expect(result.output).not.toContain("CONFIRM:");
+        expect(result.npmCalls).toEqual([]);
+    });
+
+    test("a leading non-version line counts as drift even when the pin follows", async () => {
+        const pin = pinnedVersion();
+        const result = await runAgentDeviceGroups({
+            agentDevice: `Update available\n${pin}`,
+            answer: "yes",
+        });
+        expect(result.output).toContain(`CONFIRM: Reinstall agent-device ${pin}`);
+        expect(result.output).not.toMatch(/already/);
+        expect(result.npmCalls).toEqual([`install -g agent-device@${pin}`]);
+    });
+
     test.each([
         ["node", { node: false }],
         ["npm", { npm: false }],
