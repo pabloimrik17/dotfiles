@@ -88,7 +88,7 @@ The `main` job of `ci.yml` SHALL run the Secret scan over the full history of th
 
 ### Requirement: A False positive is recorded as a rule-scoped pattern
 
-A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` entry: `targetRules` naming the one rule that matched, a regex on the matched text, and a `description` stating why it is not a credential. A False positive SHALL NOT be recorded as a fingerprint, as an inline comment, or keyed on a line or a commit. An entry MAY name a path to narrow its regex, and SHALL NOT name a path in place of the regex.
+A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` entry: `targetRules` naming the one rule that matched, a regex on the matched text, and a `description` stating why it is not a credential. A False positive SHALL NOT be recorded as a fingerprint, as an inline comment, or keyed on a line or a commit.
 
 #### Scenario: Recorded False positive moves
 
@@ -100,9 +100,9 @@ A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` e
 - **WHEN** a commit adds a real-looking token that the same rule matches and the recorded regex does not
 - **THEN** the Secret scan still finds it
 
-### Requirement: A path in a False positive entry needs the AND condition
+### Requirement: A path in a False positive entry narrows the regex
 
-An entry that names a path SHALL set `condition = "AND"`, because without it gitleaks skips every match of the rule in that path.
+An entry MAY name a path to narrow its regex, and SHALL NOT name a path in place of the regex. An entry that names a path SHALL set `condition = "AND"`, because without it gitleaks skips every match of the rule in that path.
 
 #### Scenario: Path narrows the regex
 
