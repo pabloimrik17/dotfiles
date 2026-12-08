@@ -72,7 +72,11 @@ test.each([
 
 // Runs the macOS Group 1 pre-scan and install loop with brew stubbed and only
 // the CLI casks declared. An `op` on PATH stands in for 1Password's .pkg.
-async function runGroupOne(options: { caskInstalled: boolean; opOnPath: boolean }) {
+async function runGroupOne(options: {
+    caskInstalled: boolean;
+    opOnPath: boolean;
+    packagesOnPath?: string[];
+}) {
     const rendered = render("darwin");
     const start = rendered.indexOf("# Pre-scan: check which brew packages");
     const end = rendered.indexOf("# Group 1.25:");
@@ -83,15 +87,16 @@ async function runGroupOne(options: { caskInstalled: boolean; opOnPath: boolean 
     const bin = path.join(root, "bin");
     const log = path.join(root, "brew.log");
     await mkdir(bin);
-    if (options.opOnPath) {
-        await writeFile(path.join(bin, "op"), "#!/bin/sh\n");
-        await chmod(path.join(bin, "op"), 0o755);
+    const packages = options.packagesOnPath ?? [];
+    for (const binary of [...(options.opOnPath ? ["op"] : []), ...packages]) {
+        await writeFile(path.join(bin, binary), "#!/bin/sh\n");
+        await chmod(path.join(bin, binary), 0o755);
     }
     const script = path.join(root, "group-one.sh");
     await writeFile(
         script,
         `ERRORS=0
-BREW_PACKAGES=()
+BREW_PACKAGES=(${packages.join(" ")})
 BREW_CLI_CASKS=(1password-cli)
 BREW_HOLDS_ABSENT=()
 info() { printf 'INFO: %s\\n' "$*"; }
@@ -133,6 +138,17 @@ test("a CLI cask outside Homebrew is pending and installs with --cask", async ()
 test("an installed CLI cask is counted and not reinstalled", async () => {
     const result = await runGroupOne({ caskInstalled: true, opOnPath: false });
     expect(result.output).toContain("INFO: Brew packages: 1/1 installed");
+    expect(result.output).not.toContain("CONFIRM:");
+    expect(result.log).not.toContain("install");
+});
+
+test("a declared package already on PATH is counted installed and not reinstalled", async () => {
+    const result = await runGroupOne({
+        caskInstalled: true,
+        opOnPath: false,
+        packagesOnPath: ["chezmoi"],
+    });
+    expect(result.output).toContain("INFO: Brew packages: 2/2 installed");
     expect(result.output).not.toContain("CONFIRM:");
     expect(result.log).not.toContain("install");
 });
@@ -219,6 +235,7 @@ const sharedPackages = [
     "tarkah/tickrs/tickrs",
     "achannarasappa/tap/ticker",
     "age",
+    "chezmoi",
     "mole",
     "aoe",
     "glow",
