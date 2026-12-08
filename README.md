@@ -172,7 +172,8 @@ recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted a
 
 On macOS, finish mobile device automation by hand: open Android Studio once and complete its
 first-run wizard, create an AVD in Device Manager (or `avdmanager create avd -n <name> -k "system-images;android-<api>;google_apis;arm64-v8a"`, after installing that image in SDK Manager), and if the installer
-warned about Xcode run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` and
+warned about Xcode, first install Xcode from the App Store, then run
+`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (the path of the installed Xcode bundle) and
 `sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`. Note: agent-device needs Node 22.12+. The installer does not upgrade an existing Node, so check `node -v` and run `nvm install --lts` if older.
 
 ## Daily Workflows

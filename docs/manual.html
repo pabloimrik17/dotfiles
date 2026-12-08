@@ -2026,12 +2026,14 @@
                             (install that system image first in SDK Manager).
                         </li>
                         <li>
-                            If the installer warned about Xcode, run
+                            If the installer warned about Xcode, first install Xcode from the App
+                            Store, then run
                             <code
                                 >sudo xcode-select -s
                                 /Applications/Xcode.app/Contents/Developer</code
                             >
-                            and <code>sudo xcodebuild -runFirstLaunch</code>.
+                            (the path of the installed Xcode bundle) and
+                            <code>sudo xcodebuild -runFirstLaunch</code>.
                         </li>
                         <li>Run <code>agent-device doctor</code>.</li>
                     </ol>
