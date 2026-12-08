@@ -158,7 +158,7 @@ The `main` job of `ci.yml` changes in two places. Its checkout gains `fetch-dept
 
 ### D5. Pullfrog installs mise before the agent runs
 
-`pullfrog.yml` gains the same "Require mise.lock" and "Install mise and gitleaks" steps before "Run agent". The `git-hooks` requirement "The hooks require mise" states the rule. Without it, a commit by the agent would stop at the pre-commit hook with the mise hint, because the agent's `bun install` installs the hooks on a runner that has no mise.
+`pullfrog.yml` gains the same "Require mise.lock" and "Install mise and gitleaks" steps before "Run agent". The `git-hooks` requirement "The hooks require mise" states the rule. Without it, a commit by the agent would stop at the pre-commit hook with the mise hint, because the agent's `bun install` installs the hooks on a runner that has no mise. The file's header says to edit only where indicated, so the steps carry a comment saying they are not part of the generated file and why they are there.
 
 ## Risks / Trade-offs
 
@@ -169,6 +169,7 @@ The `main` job of `ci.yml` changes in two places. Its checkout gains `fetch-dept
 - [The required check depends on one more download] → gitleaks comes from its GitHub release on every run. A failed download fails `main`, and a re-run fixes it, as with osv-scanner today.
 - [mise start-up adds time to every commit] → `mise x` with the tool already installed took 0.05 to 0.26 s here, next to lint-staged's own run.
 - [Some overlap with GitHub push protection] → The two are complementary. Push protection covers provider tokens on GitHub's side at the push. gitleaks runs before the commit exists and covers patterns GitHub does not.
+- [The Pullfrog template is regenerated and drops the mise steps] → The comment marks them as local; a dropped step shows as a failed agent commit.
 
 ## Migration Plan
 
