@@ -100,6 +100,15 @@ A False positive SHALL be recorded in `.gitleaks.toml` as one `[[allowlists]]` e
 - **WHEN** a commit adds a real-looking token that the same rule matches and the recorded regex does not
 - **THEN** the Secret scan still finds it
 
+### Requirement: A path in a False positive entry needs the AND condition
+
+An entry that names a path SHALL set `condition = "AND"`, because without it gitleaks skips every match of the rule in that path.
+
+#### Scenario: Path narrows the regex
+
+- **WHEN** an entry names a path and a regex with `condition = "AND"`, and the file at that path holds a second match of the same rule that the regex does not match
+- **THEN** the Secret scan still reports the second match
+
 ### Requirement: A real credential is revoked and recorded as a Revoked secret
 
 A real credential found in history SHALL be revoked and rotated at its provider. Its commit fingerprint SHALL be added to `.gitleaksignore` under a comment line giving the revocation date, the provider and the reason. A fingerprint without the commit SHALL NOT be added. History SHALL NOT be rewritten. The credential SHALL NOT be recorded as a False positive.
