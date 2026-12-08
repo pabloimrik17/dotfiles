@@ -2019,7 +2019,11 @@
                         </li>
                         <li>
                             Create an AVD in Device Manager, or with
-                            <code>avdmanager create avd</code>.
+                            <code
+                                >avdmanager create avd -n &lt;name&gt; -k
+                                "system-images;android-&lt;api&gt;;google_apis;arm64-v8a"</code
+                            >
+                            (install that system image first in SDK Manager).
                         </li>
                         <li>
                             If the installer warned about Xcode, run
