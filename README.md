@@ -286,23 +286,65 @@ followed by `chezmoi apply`, never through `update-extra`.
 
 ## Working on This Repository
 
-Run `bun install` once in the source directory; it sets up the git hooks. Scanning also needs [mise](https://mise.jdx.dev/), version 2026.10.0 or newer, which you install by hand (the install script does not):
+Run `bun install` once in the source directory; it sets up the git hooks. Every commit and every push also needs [mise](https://mise.jdx.dev/), version 2026.10.0 or newer, which you install by hand (the install script does not):
 
 ```sh
 brew install mise
 ```
 
-`mise.toml` pins osv-scanner to an exact version, and `mise.lock` holds its download URL and checksum for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`.
+Without mise, the pre-commit and pre-push hooks stop with the install hint.
 
-The pre-push hook scans `bun.lock` only when your branch changes it against `origin/main`. The first such push downloads the pinned osv-scanner, verified against `mise.lock`; `mise install` does the same ahead of time. The hook only reports, and CI decides. If the branch changes `bun.lock` and mise is missing, the push fails with the install hint.
+`mise.toml` pins gitleaks and osv-scanner to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever `gitleaks` or `osv-scanner` is on your PATH.
+
+### Secret scan
+
+The Secret scan fails a change when one of its commits adds text that matches a credential pattern. It runs the pinned gitleaks with its default rules in three places, and each one blocks:
+
+- The pre-commit hook scans the staged changes, after lint-staged.
+- The pre-push hook scans the commits no remote has yet, on every push.
+- CI scans the full history in the required `main` check, on every pull request and every push to `main`.
+
+To scan by hand:
+
+```sh
+mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
+```
+
+Each finding names the rule, the file, the line and the commit, and ends with a fingerprint; the matched text is redacted. Open the file at that line and decide which of the two it is:
+
+- A **False positive** is text that is not a credential and never was: an example value from documentation, a hash, an identifier that only looks like a key.
+- A real credential is anything that gives access or once gave it, including one that has expired or belongs to a test account. If you cannot tell, treat it as real.
+
+To record a False positive, add one `[[allowlists]]` entry to `.gitleaks.toml`, scoped to the one rule that matched:
+
+```toml
+[[allowlists]]
+description = "False positive: <why the matched text is not a credential>"
+targetRules = ["<the one rule that matched>"]
+regexes = ['''<regex on the matched text>''']
+```
+
+The regex matches the text, so the entry still holds after the text moves. If the entry also names `paths` to narrow the regex, give it `condition = "AND"`; without it gitleaks skips every match of the rule in those paths. Keep `[extend]` with `useDefault = true` in the file: without it gitleaks loads no rules and finds nothing.
+
+A real credential is never recorded as a False positive. If the pre-commit hook stopped it, it is in no commit yet: remove it from the staged files and commit again. If it is in a commit:
+
+1. Revoke it and rotate it at its provider first.
+2. In one pull request, add the fingerprint gitleaks printed, `<commit>:<file>:<rule>:<line>`, to `.gitleaksignore` under a line `# revoked YYYY-MM-DD: <provider, reason>`, and remove the credential from the files. Never write a fingerprint without its commit: it would skip that line in every commit.
+3. Merge that pull request as a squash merge, never as a rebase merge. A rebase merge gives the commit that added the credential a new id, which the fingerprint does not name, and the scan of `main` fails.
+
+History is never rewritten: the revoked credential stays in it, recorded as a **Revoked secret**. The same credential added again in a new commit fails the scan again.
+
+An inline `gitleaks:allow` comment has no effect, because every Secret scan command passes `--ignore-gitleaks-allow`. Exceptions exist only in `.gitleaks.toml` and `.gitleaksignore`.
+
+### CVE gate
+
+After the Secret scan, the pre-push hook scans `bun.lock` with osv-scanner only when your branch changes it against `origin/main`. The hook only reports, and CI decides.
 
 To scan by hand:
 
 ```sh
 mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml
 ```
-
-If you have turned mise's auto-install off, run `mise install` first; otherwise `mise x` runs whichever `osv-scanner` is on your PATH.
 
 Exit 0 means no advisories remain after the acceptances in `osv-scanner.toml`. Exit 1 means advisories were found, not necessarily blocking ones: CI blocks at CVSS 7.0 or more, or when a finding is unscored and not all of its advisories are LOW or MODERATE. Any other code is a scan error.
 
