@@ -482,6 +482,33 @@ describe("Renovate pin tracking", () => {
     });
 });
 
+test("the legacy colon-prefixed manager extracts no dependency from the agent-device pin", async () => {
+    const source = await readFile(
+        path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl"),
+        "utf8",
+    );
+    const config = JSON.parse(await readFile(path.join(repositoryRoot, "renovate.json"), "utf8"));
+    const legacy = config.customManagers.filter((manager: { matchStrings: string[] }) =>
+        manager.matchStrings.some((matchString) => matchString.startsWith(":")),
+    );
+    const pin = /AGENT_DEVICE_SPEC="agent-device@([^"]+)"/.exec(source)![1];
+    const bogus = legacy.flatMap((manager: { matchStrings: string[] }) =>
+        manager.matchStrings.flatMap((matchString) =>
+            [...source.matchAll(new RegExp(matchString, "g"))]
+                .filter(
+                    (match) =>
+                        match.groups?.currentValue === pin ||
+                        match.groups?.depName?.includes("AGENT_DEVICE_SPEC"),
+                )
+                .map((match) => ({
+                    depName: match.groups?.depName?.slice(-60),
+                    currentValue: match.groups?.currentValue,
+                })),
+        ),
+    );
+    expect(bogus).toEqual([]);
+});
+
 const zshrcTemplate = path.join(repositoryRoot, "dot_zshrc.tmpl");
 const studioJbr = "/Applications/Android Studio.app/Contents/jbr/Contents/Home";
 

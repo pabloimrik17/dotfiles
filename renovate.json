@@ -96,7 +96,9 @@
             "customType": "regex",
             "description": "Update pinned MCP server versions in install script",
             "managerFilePatterns": ["/^run_onchange_install-packages\\.sh\\.tmpl$/"],
-            "matchStrings": [":(?<depName>(?:@[^@:]+/)?[^@:]+)@(?<currentValue>[^\":]+)"],
+            "matchStrings": [
+                ":(?<depName>(?:@[^@:\\s\"]+/)?[^@:\\s\"]+)@(?<currentValue>[^\":\\s]+)"
+            ],
             "datasourceTemplate": "npm"
         },
         {
