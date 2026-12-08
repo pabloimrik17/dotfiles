@@ -6,8 +6,8 @@ One pull request (agentic-task-6c2p.107). Its first two commits are the archive 
 
 ## 1. Pin gitleaks and create the exception files
 
-- [ ] 1.1 Add `gitleaks = "8.30.1"` to `[tools]` in `mise.toml` and run `mise lock` (design D1). Verify that `mise.lock` holds an `aqua:gitleaks/gitleaks` entry with a URL and a checksum for `linux-x64`, `macos-arm64` and `macos-x64`, that its osv-scanner entries are unchanged, and that `mise install --locked` followed by `mise x -- gitleaks version`, with empty `MISE_DATA_DIR`, `MISE_CACHE_DIR` and `MISE_STATE_DIR`, prints 8.30.1.
-- [ ] 1.2 Create `.gitleaks.toml` at the root with exactly this content (design D2):
+- [x] 1.1 Add `gitleaks = "8.30.1"` to `[tools]` in `mise.toml` and run `mise lock` (design D1). Verify that `mise.lock` holds an `aqua:gitleaks/gitleaks` entry with a URL and a checksum for `linux-x64`, `macos-arm64` and `macos-x64`, that its osv-scanner entries are unchanged, and that `mise install --locked` followed by `mise x -- gitleaks version`, with empty `MISE_DATA_DIR`, `MISE_CACHE_DIR` and `MISE_STATE_DIR`, prints 8.30.1.
+- [x] 1.2 Create `.gitleaks.toml` at the root with exactly this content (design D2):
 
     ```toml
     # Secret scan configuration. Keep [extend] useDefault = true: without it gitleaks loads no rules and reports nothing.
@@ -19,7 +19,7 @@ One pull request (agentic-task-6c2p.107). Its first two commits are the archive 
 
     Verify in a scratch clone that a commit adding the planted token is reported with this file, and is not reported when the file is cut down to its three comment lines.
 
-- [ ] 1.3 Create `.gitleaksignore` at the root with exactly this content (design D2):
+- [x] 1.3 Create `.gitleaksignore` at the root with exactly this content (design D2):
 
     ```text
     # Revoked secrets only. One commit fingerprint per line, <commit>:<file>:<rule>:<line>, under a line
@@ -29,7 +29,7 @@ One pull request (agentic-task-6c2p.107). Its first two commits are the archive 
 
     Verify in the same scratch clone that the scan result is the same with and without this file.
 
-- [ ] 1.4 Verify the baseline and the chezmoi side: `mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"` reports no leaks over the full history, `chezmoi -S "$PWD" managed` lists neither `.gitleaks.toml` nor `.gitleaksignore`, and `bun run lint:oxfmt` passes.
+- [x] 1.4 Verify the baseline and the chezmoi side: `mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"` reports no leaks over the full history, `chezmoi -S "$PWD" managed` lists neither `.gitleaks.toml` nor `.gitleaksignore`, and `bun run lint:oxfmt` passes.
 
 ## 2. Hooks and their documentation
 

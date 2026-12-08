@@ -2,6 +2,7 @@
 min_version = "2026.10.0"
 
 [tools]
+gitleaks = "8.30.1"
 osv-scanner = "2.7.1"
 
 [settings]
