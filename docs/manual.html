@@ -2079,7 +2079,13 @@
                         agent-device needs Node 22.12+, and the installer does not upgrade an
                         existing Node. If <code>node -v</code> is older, run
                         <code>nvm install --lts --reinstall-packages-from=current</code>, which
-                        carries the installed agent-device over to the new Node.
+                        carries the installed agent-device over to the new Node. If agent-device is
+                        still missing after the upgrade, install the version this repo pins (<code
+                            >AGENT_DEVICE_SPEC</code
+                        >
+                        in <code>run_onchange_install-packages.sh.tmpl</code>) with
+                        <code>npm install -g agent-device@&lt;version&gt;</code>, then run
+                        <code>agent-device doctor</code>.
                     </p>
 
                     <h3>jq helpers</h3>

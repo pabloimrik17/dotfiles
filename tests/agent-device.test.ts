@@ -739,4 +739,27 @@ describe("documented Node upgrade", () => {
             );
         expect(keepsCli).toBe(true);
     });
+
+    test.each(docs)(
+        "%s documented Node upgrade tells how to install a missing agent-device",
+        async (file) => {
+            const raw = await readFile(path.join(repositoryRoot, file), "utf8");
+            const text = raw
+                .replace(/<[^>]+>/g, "")
+                .replaceAll("&lt;", "<")
+                .replaceAll("&gt;", ">")
+                .replaceAll("&amp;", "&")
+                .replaceAll("`", "")
+                .replace(/\s+/g, " ");
+            const note = text.slice(text.indexOf("agent-device needs Node 22.12+"));
+            const sentences = note
+                .split(/(?<=\.)\s/)
+                .slice(0, 4)
+                .join(" ");
+            expect(sentences).toMatch(
+                /npm install -g[^.]{0,40}agent-device|agent-device[^.]{0,40}npm install -g/i,
+            );
+            expect(sentences).toMatch(/pin|AGENT_DEVICE_SPEC/i);
+        },
+    );
 });
