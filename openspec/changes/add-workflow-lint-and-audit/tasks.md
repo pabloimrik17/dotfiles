@@ -53,7 +53,7 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
 
 ## 5. Documentation
 
-- [ ] 5.1 In README "Working on This Repository", add `### Workflow lint and Workflow audit` after `### CVE gate`, and update the paragraph that says `mise.toml` pins gitleaks and osv-scanner. Cover:
+- [x] 5.1 In README "Working on This Repository", add `### Workflow lint and Workflow audit` after `### CVE gate`, and update the paragraph that says `mise.toml` pins gitleaks and osv-scanner. Cover:
     - Where each check runs: the pre-commit hook on staged workflow files (actionlint without shellcheck, zizmor offline), the `main` check (shellcheck and the online audits), and the daily report to the Security tab.
     - The manual commands, run from the repository root: `mise x -- actionlint -shellcheck= -pyflakes=` (and that CI adds shellcheck), and `GH_TOKEN=$(gh auth token) mise x -- zizmor .` or `mise x -- zizmor --offline .`.
     - That every finding blocks, at every severity, and is fixed unless it is recorded as an Accepted finding.

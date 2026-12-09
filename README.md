@@ -298,7 +298,7 @@ brew install mise
 
 Without mise, the pre-commit and pre-push hooks stop with the install hint.
 
-`mise.toml` pins gitleaks and osv-scanner to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever `gitleaks` or `osv-scanner` is on your PATH.
+`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever copy of the tool is on your PATH.
 
 ### Secret scan
 
@@ -355,3 +355,32 @@ mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml
 Exit 0 means no advisories remain after the acceptances in `osv-scanner.toml`. Exit 1 means advisories were found, not necessarily blocking ones: CI blocks at CVSS 7.0 or more, or when a finding is unscored and not all of its advisories are LOW or MODERATE. Any other code is a scan error.
 
 Accepted advisories live only in `osv-scanner.toml`, each with an `effectiveUntil` date at most 90 days ahead, a reason, `Owner: pfe` and a follow-up task.
+
+### Workflow lint and Workflow audit
+
+Two checks read the CI workflows under `.github/`. The **Workflow lint** (actionlint) fails a workflow that would not run as written: a mistyped expression, an unknown property, an invalid `runs-on` or `shell`. The **Workflow audit** (zizmor) fails a workflow that could be abused: an action not pinned to a commit SHA, a checkout that keeps its git credential, untrusted text expanded into a shell command. Both read their config from `.github/actionlint.yaml` and `.github/zizmor.yml`.
+
+They run in three places:
+
+- The pre-commit hook checks each staged file under `.github/workflows/`, after oxfmt has formatted it. It runs actionlint without shellcheck, because actionlint 1.7.12 can hang when it calls shellcheck on Apple Silicon Macs ([rhysd/actionlint#650](https://github.com/rhysd/actionlint/issues/650)), and zizmor offline. A commit that stages no workflow runs neither.
+- CI checks every workflow in the required `main` check, on every pull request and every push to `main`. There actionlint also runs shellcheck on each `run:` script, and zizmor also runs its online audits, which ask the GitHub API whether a pinned SHA and its `# vX.Y.Z` comment match and whether a pinned action has a known advisory. Each finding shows as an annotation on the pull request.
+- Once a day, the workflow `workflow-audit.yml` audits `main` online and uploads the findings to the repository's Security tab. It fails only when zizmor or the upload fails, never on a finding.
+
+To run them by hand, from the repository root:
+
+```sh
+mise x -- actionlint -shellcheck= -pyflakes=
+GH_TOKEN=$(gh auth token) mise x -- zizmor .
+```
+
+The first command is the hook's lint; CI runs the same without `-shellcheck=`, so shellcheck checks the scripts too. The second runs every audit CI runs; without a GitHub token, `mise x -- zizmor --offline .` runs only the offline audits, as the hook does.
+
+Every finding blocks, whatever its severity: zizmor's `low` (shown as `help`) and `informational` findings too. Fix it. If a finding must stay, record it as an **Accepted finding**, a finding left in place on purpose with its reason, in the one place its tool allows:
+
+| Finding from               | Recorded as                                                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| zizmor                     | `# zizmor: ignore[<audit>] <reason>` on the line it reports                                                                                               |
+| shellcheck                 | `# shellcheck disable=SC<code> # <reason>` on the line above, inside the `run:` script                                                                    |
+| any other actionlint check | an `ignore` entry in `.github/actionlint.yaml`, scoped to the paths it affects and matching only that finding's message, with a comment giving the reason |
+
+`.github/zizmor.yml` keeps zizmor's defaults and never holds an Accepted finding. Dismissing an alert in the Security tab accepts nothing: the Security tab is a view only, and the `main` check still fails on the finding.
