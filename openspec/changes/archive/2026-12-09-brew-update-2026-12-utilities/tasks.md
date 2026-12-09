@@ -70,12 +70,12 @@ owner; ask in the inbox thread "Brew 2026-12 · Utilities" and wait.
       and each of `mole history`, `purge_paths`, `mo update`, `no-dashboard`, `builder prune` and
       `v5.3.0 available` is found in `docs/manual.html`. Check `README.md` with the update-readme
       skill.
-- [ ] 4.7 `bun test` and `openspec validate brew-update-2026-12-utilities --strict` pass. Open the PR.
+- [x] 4.7 `bun test` and `openspec validate brew-update-2026-12-utilities --strict` pass. Open the PR.
       Owner: agree to the merge in the thread; merge it once CI passes.
 
 ## 5. After the PR merges
 
-- [ ] 5.1 Intel: `DOTFILES_BREW_SYNC=no chezmoi update`; work Mac: the source pull plus a path-limited
+- [x] 5.1 Intel: `DOTFILES_BREW_SYNC=no chezmoi update`; work Mac: the source pull plus a path-limited
       `chezmoi apply --no-tty` of the install script (or the install script outside chezmoi, as in
       groups 9 and 10). Verify `brew list --pinned --versions` shows mole 1.76.0 and llmfit 1.1.22 on
       both hosts and no drift warning names mole, llmfit or ticker.
