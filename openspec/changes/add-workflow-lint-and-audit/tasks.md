@@ -63,8 +63,8 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
 
 ## 6. Integration
 
-- [ ] 6.1 Run `openspec validate --changes --no-interactive` and `openspec validate add-workflow-lint-and-audit --strict`, and verify both pass.
-- [ ] 6.2 On the pull request, verify:
+- [x] 6.1 Run `openspec validate --changes --no-interactive` and `openspec validate add-workflow-lint-and-audit --strict`, and verify both pass.
+- [x] 6.2 On the pull request, verify:
     - The `main` check runs "🔍 Lint workflows" and "🔍 Audit workflows" green, and its "🔍 CVE gate" step runs through `$/` and stays green.
     - A temporary commit with a Workflow audit finding shows it as an annotation and fails `main`; revert it before the review.
     - No workflow run uploads SARIF from the pull request apart from the CVE gate's existing upload.
