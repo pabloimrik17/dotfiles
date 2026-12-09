@@ -39,13 +39,13 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
 
 ## 4. CI
 
-- [ ] 4.1 Change the `main` job of `ci.yml` as in design.md:
+- [x] 4.1 Change the `main` job of `ci.yml` as in design.md:
     - `install_args` becomes `gitleaks zizmor aqua:rhysd/actionlint shellcheck`, and the step is renamed "Install mise and the pinned tools". Its comment and the "Require mise.lock" message say "the pinned tools". The SHA, `version: 2026.11.8` and `cache: false` stay.
     - Right after "🔍 Secret scan": "🔍 Lint workflows" (`actionlint -pyflakes=` with the `-format` annotation template), then "🔍 Audit workflows" (`zizmor --format github .`, `GH_TOKEN: ${{ github.token }}`). Both carry `if: ${{ !cancelled() }}`.
     - The job's permissions do not change.
 
     Verify `mise x -- actionlint -shellcheck= -pyflakes=`, `mise x -- zizmor --offline .` and `bun run lint:oxfmt` pass.
-- [ ] 4.2 Add `.github/workflows/workflow-audit.yml` ("Workflow audit report") as in design.md: daily at `23 6 * * *` Europe/Madrid plus `workflow_dispatch`, top-level `contents: read`, one job with `contents: read` and `security-events: write`, checkout with `persist-credentials: false`, "Require mise.lock", the `jdx/mise-action` pin with `install_args: zizmor`, `zizmor --format sarif --no-exit-codes .` with `GH_TOKEN`, and the upload with `github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3`, category `zizmor`. It cannot run from this pull request, so prove it by hand before the merge:
+- [x] 4.2 Add `.github/workflows/workflow-audit.yml` ("Workflow audit report") as in design.md: daily at `23 6 * * *` Europe/Madrid plus `workflow_dispatch`, top-level `contents: read`, one job with `contents: read` and `security-events: write`, checkout with `persist-credentials: false`, "Require mise.lock", the `jdx/mise-action` pin with `install_args: zizmor`, `zizmor --format sarif --no-exit-codes .` with `GH_TOKEN`, and the upload with `github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3`, category `zizmor`. It cannot run from this pull request, so prove it by hand before the merge:
     - `GH_TOKEN=$(gh auth token) mise x -- zizmor --format sarif --no-exit-codes . > <scratch>/zizmor.sarif` exits 0 and writes SARIF 2.1.0 (`jq '.version, (.runs[0].results | length)'`).
     - The same command on a scratch copy of the repository with a planted finding still exits 0 and the SARIF holds that finding.
     - `mise x -- zizmor --format sarif --no-exit-codes /nonexistent` exits non-zero: a tool failure still fails the step.
