@@ -26,54 +26,54 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 
 ## What's Included
 
-| Category       | Tool                                                                            | Description                                                                                                |
-| -------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Terminal**   | [Ghostty](https://ghostty.org/)                                                 | GPU-accelerated terminal with Catppuccin Mocha theme                                                       |
-| **Terminal**   | [tmux](https://github.com/tmux/tmux)                                            | Terminal multiplexer for session management                                                                |
-| **Shell**      | [Zsh](https://www.zsh.org/) + [Oh-My-Zsh](https://ohmyz.sh/)                    | Shell framework with 27+ plugins (git, docker, fzf, nvm, bun…)                                             |
-| **Shell**      | [Starship](https://starship.rs/)                                                | Fast cross-shell prompt with Catppuccin palette                                                            |
-| **Shell**      | [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)         | Fish-like command suggestions                                                                              |
-| **Shell**      | [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting) | Real-time syntax validation                                                                                |
-| **CLI Tools**  | [eza](https://eza.rocks/)                                                       | Modern `ls` with icons, colors, git integration                                                            |
-| **CLI Tools**  | [bat](https://github.com/sharkdp/bat)                                           | Modern `cat` with syntax highlighting                                                                      |
-| **CLI Tools**  | [zoxide](https://github.com/ajeetdsouza/zoxide)                                 | Smart `cd` that learns your directories                                                                    |
-| **CLI Tools**  | [fzf](https://github.com/junegunn/fzf)                                          | Fuzzy finder for files, history, and previews                                                              |
-| **CLI Tools**  | [fd](https://github.com/sharkdp/fd)                                             | Fast `find` alternative                                                                                    |
-| **CLI Tools**  | [ripgrep](https://github.com/BurntSushi/ripgrep)                                | Fast recursive grep                                                                                        |
-| **CLI Tools**  | [atuin](https://atuin.sh/)                                                      | Modern shell history search                                                                                |
-| **CLI Tools**  | [tickrs](https://github.com/tarkah/tickrs)                                      | Real-time stock ticker TUI with curated watchlist                                                          |
-| **CLI Tools**  | [ticker](https://github.com/achannarasappa/ticker)                              | Terminal stock tracker with cost-basis positions and sector groups                                         |
-| **CLI Tools**  | [age](https://age-encryption.org/)                                              | Modern encryption tool backing the chezmoi-managed secrets workflow                                        |
-| **CLI Tools**  | [mole](https://github.com/tw93/mole)                                            | Deep clean and optimize your Mac — caches, logs, app remnants, `node_modules` (macOS only)                 |
-| **CLI Tools**  | [glow](https://github.com/charmbracelet/glow)                                   | Terminal Markdown viewer — TUI browse + CLI render                                                         |
-| **CLI Tools**  | [mdfried](https://github.com/benjajaja/mdfried)                                 | Markdown viewer with inline images, mermaid diagrams, and Big Headers (graphics terminal)                  |
-| **CLI Tools**  | [pnpm](https://pnpm.io/)                                                        | Standalone install, independent of the active Node; `packageManager` still picks each project's pnpm       |
-| **CLI Tools**  | [fallow](https://fallow.tools/)                                                 | Codebase intelligence for TS/JS — dead code, duplication, complexity (CLI + MCP + skill)                   |
-| **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                      |
-| **CLI Tools**  | [linear](https://github.com/schpet/linear-cli)                                  | Linear issues from the terminal — used by the autonomous label triage; frozen at the verified version      |
-| **CLI Tools**  | [gws](https://github.com/googleworkspace/cli)                                   | Read-only Sheets input for stonks; `googleworkspace-cli` frozen at `0.22.5`                                |
-| **CLI Tools**  | [mise](https://mise.jdx.dev/)                                                   | Runs the pinned gitleaks and osv-scanner for the git hooks; frozen at its `BREW_VERSIONS` row              |
-| **CLI Tools**  | [op](https://developer.1password.com/docs/cli)                                  | 1Password CLI, signed in through the desktop app; `1password-cli` cask frozen at its `BREW_VERSIONS` row   |
-| **Git**        | [git-delta](https://github.com/dandavison/delta)                                | Syntax-highlighted diff viewer                                                                             |
-| **Git**        | [lazygit](https://github.com/jesseduffield/lazygit)                             | TUI for git operations                                                                                     |
-| **Git**        | [GitHub CLI](https://cli.github.com/)                                           | GitHub from the terminal                                                                                   |
-| **Git**        | [gh-dash](https://github.com/dlvhdr/gh-dash)                                    | GitHub dashboard TUI with Catppuccin Mocha theme                                                           |
-| **Git**        | [gh-enhance](https://github.com/dlvhdr/gh-enhance)                              | GitHub Actions TUI for workflow runs                                                                       |
-| **Git**        | [gh-stack](https://github.com/github/gh-stack)                                  | Stacked pull requests from the terminal (`gs`)                                                             |
-| **Git**        | [tuicr](https://tuicr.dev/)                                                     | Code review TUI with vim keybindings — PR and working-tree review (CLI + agent skill)                      |
-| **Git**        | [Worktrunk](https://github.com/max-sixty/worktrunk)                             | Git worktree manager for parallel AI agent workflows                                                       |
-| **AI Tooling** | [Claude Code](https://code.claude.com/)                                         | AI coding assistant CLI with plugins                                                                       |
-| **AI Tooling** | [claude-swap](https://github.com/realiti4/claude-swap)                          | Pinned macOS account and quota manager for Claude Code                                                     |
-| **AI Tooling** | [Codex](https://developers.openai.com/codex/cli/)                               | OpenAI coding-agent CLI installed through its standalone installer                                         |
-| **AI Tooling** | [OpenCode](https://github.com/anomalyco/opencode)                               | AI code editor                                                                                             |
-| **AI Tooling** | [Junie](https://junie.jetbrains.com/)                                           | JetBrains coding agent installed separately; Linear is preconfigured, but OAuth is not currently supported |
-| **AI Tooling** | [Agent of Empires](https://github.com/njbrake/agent-of-empires)                 | tmux-native TUI for managing parallel AI agent sessions (`aoe`)                                            |
-| **AI Tooling** | [Plannotator](https://plannotator.ai/)                                          | Local plan/code reviews and an async Inbox for agent questions and files                                   |
-| **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
-| **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
-| **AI Tooling** | [OpenUsage](https://www.openusage.ai/)                                          | AI usage tracker for Claude Code, Codex, Cursor and more (app + CLI)                                       |
-| **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
-| **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
+| Category       | Tool                                                                            | Description                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Terminal**   | [Ghostty](https://ghostty.org/)                                                 | GPU-accelerated terminal with Catppuccin Mocha theme                                                        |
+| **Terminal**   | [tmux](https://github.com/tmux/tmux)                                            | Terminal multiplexer for session management                                                                 |
+| **Shell**      | [Zsh](https://www.zsh.org/) + [Oh-My-Zsh](https://ohmyz.sh/)                    | Shell framework with 27+ plugins (git, docker, fzf, nvm, bun…)                                              |
+| **Shell**      | [Starship](https://starship.rs/)                                                | Fast cross-shell prompt with Catppuccin palette                                                             |
+| **Shell**      | [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)         | Fish-like command suggestions                                                                               |
+| **Shell**      | [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting) | Real-time syntax validation                                                                                 |
+| **CLI Tools**  | [eza](https://eza.rocks/)                                                       | Modern `ls` with icons, colors, git integration                                                             |
+| **CLI Tools**  | [bat](https://github.com/sharkdp/bat)                                           | Modern `cat` with syntax highlighting                                                                       |
+| **CLI Tools**  | [zoxide](https://github.com/ajeetdsouza/zoxide)                                 | Smart `cd` that learns your directories                                                                     |
+| **CLI Tools**  | [fzf](https://github.com/junegunn/fzf)                                          | Fuzzy finder for files, history, and previews                                                               |
+| **CLI Tools**  | [fd](https://github.com/sharkdp/fd)                                             | Fast `find` alternative                                                                                     |
+| **CLI Tools**  | [ripgrep](https://github.com/BurntSushi/ripgrep)                                | Fast recursive grep                                                                                         |
+| **CLI Tools**  | [atuin](https://atuin.sh/)                                                      | Modern shell history search                                                                                 |
+| **CLI Tools**  | [tickrs](https://github.com/tarkah/tickrs)                                      | Real-time stock ticker TUI with curated watchlist                                                           |
+| **CLI Tools**  | [ticker](https://github.com/achannarasappa/ticker)                              | Terminal stock tracker with cost-basis positions and sector groups                                          |
+| **CLI Tools**  | [age](https://age-encryption.org/)                                              | Modern encryption tool backing the chezmoi-managed secrets workflow                                         |
+| **CLI Tools**  | [mole](https://github.com/tw93/mole)                                            | Deep clean and optimize your Mac — caches, logs, app remnants, `node_modules` (macOS only)                  |
+| **CLI Tools**  | [glow](https://github.com/charmbracelet/glow)                                   | Terminal Markdown viewer — TUI browse + CLI render                                                          |
+| **CLI Tools**  | [mdfried](https://github.com/benjajaja/mdfried)                                 | Markdown viewer with inline images, mermaid diagrams, and Big Headers (graphics terminal)                   |
+| **CLI Tools**  | [pnpm](https://pnpm.io/)                                                        | Standalone install, independent of the active Node; `packageManager` still picks each project's pnpm        |
+| **CLI Tools**  | [fallow](https://fallow.tools/)                                                 | Codebase intelligence for TS/JS — dead code, duplication, complexity (CLI + MCP + skill)                    |
+| **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                       |
+| **CLI Tools**  | [linear](https://github.com/schpet/linear-cli)                                  | Linear issues from the terminal — used by the autonomous label triage; frozen at the verified version       |
+| **CLI Tools**  | [gws](https://github.com/googleworkspace/cli)                                   | Read-only Sheets input for stonks; `googleworkspace-cli` frozen at `0.22.5`                                 |
+| **CLI Tools**  | [mise](https://mise.jdx.dev/)                                                   | Runs the pinned gitleaks, osv-scanner, zizmor, actionlint and shellcheck; frozen at its `BREW_VERSIONS` row |
+| **CLI Tools**  | [op](https://developer.1password.com/docs/cli)                                  | 1Password CLI, signed in through the desktop app; `1password-cli` cask frozen at its `BREW_VERSIONS` row    |
+| **Git**        | [git-delta](https://github.com/dandavison/delta)                                | Syntax-highlighted diff viewer                                                                              |
+| **Git**        | [lazygit](https://github.com/jesseduffield/lazygit)                             | TUI for git operations                                                                                      |
+| **Git**        | [GitHub CLI](https://cli.github.com/)                                           | GitHub from the terminal                                                                                    |
+| **Git**        | [gh-dash](https://github.com/dlvhdr/gh-dash)                                    | GitHub dashboard TUI with Catppuccin Mocha theme                                                            |
+| **Git**        | [gh-enhance](https://github.com/dlvhdr/gh-enhance)                              | GitHub Actions TUI for workflow runs                                                                        |
+| **Git**        | [gh-stack](https://github.com/github/gh-stack)                                  | Stacked pull requests from the terminal (`gs`)                                                              |
+| **Git**        | [tuicr](https://tuicr.dev/)                                                     | Code review TUI with vim keybindings — PR and working-tree review (CLI + agent skill)                       |
+| **Git**        | [Worktrunk](https://github.com/max-sixty/worktrunk)                             | Git worktree manager for parallel AI agent workflows                                                        |
+| **AI Tooling** | [Claude Code](https://code.claude.com/)                                         | AI coding assistant CLI with plugins                                                                        |
+| **AI Tooling** | [claude-swap](https://github.com/realiti4/claude-swap)                          | Pinned macOS account and quota manager for Claude Code                                                      |
+| **AI Tooling** | [Codex](https://developers.openai.com/codex/cli/)                               | OpenAI coding-agent CLI installed through its standalone installer                                          |
+| **AI Tooling** | [OpenCode](https://github.com/anomalyco/opencode)                               | AI code editor                                                                                              |
+| **AI Tooling** | [Junie](https://junie.jetbrains.com/)                                           | JetBrains coding agent installed separately; Linear is preconfigured, but OAuth is not currently supported  |
+| **AI Tooling** | [Agent of Empires](https://github.com/njbrake/agent-of-empires)                 | tmux-native TUI for managing parallel AI agent sessions (`aoe`)                                             |
+| **AI Tooling** | [Plannotator](https://plannotator.ai/)                                          | Local plan/code reviews and an async Inbox for agent questions and files                                    |
+| **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                          |
+| **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                              |
+| **AI Tooling** | [OpenUsage](https://www.openusage.ai/)                                          | AI usage tracker for Claude Code, Codex, Cursor and more (app + CLI)                                        |
+| **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                           |
+| **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`       |
 
 ## MCP Servers
 
@@ -299,7 +299,7 @@ brew install mise
 
 Without mise, the pre-commit and pre-push hooks stop with the install hint.
 
-`mise.toml` pins gitleaks and osv-scanner to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever `gitleaks` or `osv-scanner` is on your PATH.
+`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever copy of the tool is on your PATH.
 
 ### Secret scan
 
@@ -356,3 +356,32 @@ mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml
 Exit 0 means no advisories remain after the acceptances in `osv-scanner.toml`. Exit 1 means advisories were found, not necessarily blocking ones: CI blocks at CVSS 7.0 or more, or when a finding is unscored and not all of its advisories are LOW or MODERATE. Any other code is a scan error.
 
 Accepted advisories live only in `osv-scanner.toml`, each with an `effectiveUntil` date at most 90 days ahead, a reason, `Owner: pfe` and a follow-up task.
+
+### Workflow lint and Workflow audit
+
+Two checks read the CI workflows under `.github/`. The **Workflow lint** (actionlint) fails a workflow that would not run as written: a mistyped expression, an unknown property, an invalid `runs-on` or `shell`. The **Workflow audit** (zizmor) fails a workflow that could be abused: an action not pinned to a commit SHA, a checkout that keeps its git credential, untrusted text expanded into a shell command. Both read their config from `.github/actionlint.yaml` and `.github/zizmor.yml`.
+
+They run in three places:
+
+- The pre-commit hook checks each staged file under `.github/workflows/`, after oxfmt has formatted it. It runs actionlint without shellcheck, because actionlint 1.7.12 can hang when it calls shellcheck on Apple Silicon Macs ([rhysd/actionlint#650](https://github.com/rhysd/actionlint/issues/650)), and zizmor offline. A commit that stages no workflow runs neither.
+- CI checks every workflow in the required `main` check, on every pull request and every push to `main`. There actionlint also runs shellcheck on each `run:` script, and zizmor also runs its online audits, which ask the GitHub API whether a pinned SHA and its `# vX.Y.Z` comment match and whether a pinned action has a known advisory. Each finding shows as an annotation on the pull request.
+- Once a day, the workflow `workflow-audit.yml` audits `main` online and uploads the findings to the repository's Security tab. It fails only when zizmor or the upload fails, never on a finding.
+
+To run them by hand, from the repository root:
+
+```sh
+mise x -- actionlint -shellcheck= -pyflakes=
+GH_TOKEN=$(gh auth token) mise x -- zizmor .
+```
+
+The first command is the hook's lint; CI runs the same without `-shellcheck=`, so shellcheck checks the scripts too. The second runs every audit CI runs; without a GitHub token, `mise x -- zizmor --offline .` runs only the offline audits, as the hook does.
+
+Every finding blocks, whatever its severity: zizmor's `low` (shown as `help`) and `informational` findings too. Fix it. If a finding must stay, record it as an **Accepted finding**, a finding left in place on purpose with its reason, in the one place its tool allows:
+
+| Finding from               | Recorded as                                                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| zizmor                     | `# zizmor: ignore[<audit>] <reason>` on the line it reports                                                                                               |
+| shellcheck                 | `# shellcheck disable=SC<code> # <reason>` on the line above, inside the `run:` script                                                                    |
+| any other actionlint check | an `ignore` entry in `.github/actionlint.yaml`, scoped to the paths it affects and matching only that finding's message, with a comment giving the reason |
+
+`.github/zizmor.yml` keeps zizmor's defaults and never holds an Accepted finding. Dismissing an alert in the Security tab accepts nothing: the Security tab is a view only, and the `main` check still fails on the finding.

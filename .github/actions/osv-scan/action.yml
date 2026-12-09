@@ -16,6 +16,7 @@ runs:
           with:
               version: 2026.12.5
               cache: false
+              install_args: osv-scanner
 
         # Exit 1 means findings; any other non-zero exit is a scanner error.
         # jq -e takes its status from the last document only, so the output must be exactly one.

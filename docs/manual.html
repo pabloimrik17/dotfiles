@@ -2809,11 +2809,11 @@
                         it.
                     </p>
                     <p class="note">
-                        <strong>mise is frozen too.</strong> The git hooks run gitleaks and
-                        osv-scanner through it, and the hooks need mise <code>2026.11.15</code> or
-                        newer to read <code>mise.lock</code>. The install script installs it and
-                        pins it like any declared package. CI installs the version of its
-                        <code>BREW_VERSIONS</code> row (without a <code>_N</code>
+                        <strong>mise is frozen too.</strong> The git hooks and CI run the pinned
+                        scanners and linters through it, and the hooks need mise
+                        <code>2026.11.15</code> or newer to read <code>mise.lock</code>. The install
+                        script installs it and pins it like any declared package. CI installs the
+                        version of its <code>BREW_VERSIONS</code> row (without a <code>_N</code>
                         revision suffix); when you bump the row, bump the
                         <code>version</code> of each <code>jdx/mise-action</code> step under
                         <code>.github/</code> with it, or the tests fail. Upgrade it with
