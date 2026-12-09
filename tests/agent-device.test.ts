@@ -716,3 +716,27 @@ describe("documented AVD creation", () => {
         },
     );
 });
+
+describe("documented Node upgrade", () => {
+    const docs = ["README.md", "docs/manual.html"];
+
+    test.each(docs)("%s documented Node upgrade keeps agent-device installed", async (file) => {
+        const raw = await readFile(path.join(repositoryRoot, file), "utf8");
+        const text = raw
+            .replace(/<[^>]+>/g, "")
+            .replaceAll("&lt;", "<")
+            .replaceAll("&gt;", ">")
+            .replaceAll("&amp;", "&")
+            .replaceAll("`", "")
+            .replace(/\s+/g, " ");
+        const note = text.slice(text.indexOf("agent-device needs Node 22.12+"));
+        expect(note).toContain("nvm install --lts");
+        const keepsCli =
+            /--reinstall-packages-from/.test(note) ||
+            /(re-?install|npm install -g)[^.]{0,40}agent-device/i.test(note) ||
+            /(upgrade|update|check)[^.]{0,40}Node[^.]{0,40}before[^.]{0,40}(installer|chezmoi apply)/i.test(
+                note,
+            );
+        expect(keepsCli).toBe(true);
+    });
+});

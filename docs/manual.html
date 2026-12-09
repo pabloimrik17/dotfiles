@@ -2076,9 +2076,10 @@
                         <li>Run <code>agent-device doctor</code>.</li>
                     </ol>
                     <p>
-                        agent-device needs Node 22.12+. The installer does not upgrade an existing
-                        Node, so check <code>node -v</code> and run
-                        <code>nvm install --lts</code> if older.
+                        agent-device needs Node 22.12+, and the installer does not upgrade an
+                        existing Node. If <code>node -v</code> is older, run
+                        <code>nvm install --lts --reinstall-packages-from=current</code>, which
+                        carries the installed agent-device over to the new Node.
                     </p>
 
                     <h3>jq helpers</h3>
