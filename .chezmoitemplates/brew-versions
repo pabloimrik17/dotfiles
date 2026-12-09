@@ -1,6 +1,6 @@
 {{- /* BREW_VERSIONS rows for the install script and brew-sync-frozen. Row rules: the
 comment above BREW_VERSIONS in run_onchange_install-packages.sh.tmpl. */}}
-    "1password-cli|2.41.0"
+    "1password-cli|2.43.0"
     "achannarasappa/tap/ticker|5.3.0"
 {{- if eq (get . "machineType" | default "") "work" }}
     "act|0.2.99"
@@ -54,7 +54,7 @@ comment above BREW_VERSIONS in run_onchange_install-packages.sh.tmpl. */}}
 {{- if eq (get . "machineType" | default "") "work" }}
     "watchman|2026.11.30.00"
 {{- end }}
-    "wget|1.25.0"
+    "wget|1.25.0_2"
     "worktrunk|0.83.0"
     "zoxide|0.11.0"
     "zsh-autosuggestions|0.7.1"

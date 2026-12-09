@@ -153,6 +153,17 @@ test("a declared package already on PATH is counted installed and not reinstalle
     expect(result.log).not.toContain("install");
 });
 
+test.each(["darwin", "linux"])(
+    "%s op guidance names the macOS 27 Files & Folders permission",
+    (os) => {
+        const guidance = render(os).match(/^print_op_guidance\(\) \{[\s\S]*?^\}/m)?.[0];
+        expect(guidance).toBeDefined();
+        expect(guidance).toContain("macOS 27");
+        expect(guidance).toContain("Privacy & Security → Files & Folders");
+        expect(guidance).toContain("Data shared by 1Password");
+    },
+);
+
 // Evaluates a rendered top-level array assignment (one line or several) in bash
 // and returns its rows.
 function renderedArray(rendered: string, name: string): string[] {

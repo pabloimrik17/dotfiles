@@ -2475,13 +2475,12 @@
                     <h3>1Password CLI (op)</h3>
                     <p class="note">
                         Homebrew's <code>1password-cli</code> cask (<code>BREW_CLI_CASKS</code>) is
-                        frozen at the <code>1password-cli|2.41.0</code> row of
-                        <code>BREW_VERSIONS</code>. Only the cask counts as installed: an
-                        <code>op</code> from 1Password's <code>.pkg</code> does not, and blocks the
-                        cask on Intel; remove it and re-run. To upgrade, run
-                        <code>brew-upgrade-pinned 1password-cli</code> and bump the row. Never run
-                        <code>op update</code>: it downloads releases outside Homebrew. On Linux,
-                        install with apt, dnf or the release binary per
+                        frozen at its <code>1password-cli</code> row of <code>BREW_VERSIONS</code>.
+                        Only the cask counts as installed: an <code>op</code> from 1Password's
+                        <code>.pkg</code> does not, and blocks the cask on Intel; remove it and
+                        re-run. To upgrade, run <code>brew-upgrade-pinned 1password-cli</code> and
+                        bump the row. Never run <code>op update</code>: it downloads releases
+                        outside Homebrew. On Linux, install with apt, dnf or the release binary per
                         <code>https://developer.1password.com/docs/cli/get-started</code>.
                     </p>
                     <table>
@@ -2512,6 +2511,19 @@
                                 <td>
                                     Check the integration; the app asks you to authorize the
                                     terminal session
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Privacy &amp; Security &rarr; Files &amp; Folders (macOS 27)
+                                </td>
+                                <td>
+                                    If <code>op</code> reports no accounts with the integration on,
+                                    turn on the setting that starts with
+                                    <strong>Data shared by 1Password</strong> for your terminal
+                                    under System Settings, then quit and reopen the terminal. If it
+                                    is not listed, run an <code>op</code> command in that terminal,
+                                    choose <strong>Allow</strong> and check again
                                 </td>
                             </tr>
                         </tbody>
