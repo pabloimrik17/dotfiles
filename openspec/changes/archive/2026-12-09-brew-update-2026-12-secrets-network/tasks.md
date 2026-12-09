@@ -51,7 +51,8 @@ inbox thread "Brew 2026-12 · Secrets and network" and wait.
       `cmp` each file with its `.dist` or `.default` twin and confirm `certs` and `private` hold only
       `.keepme`; then `rm -rf` it, else stop and ask. Verify `brew list --versions openssl@3` prints
       nothing, `brew missing` and `brew doctor` say nothing about openssl@3, and 2.1's wget check
-      still passes.
+      still passes. Applied: both Macs keep `etc/openssl@3` (owner; design.md, Apply notes). Prune was
+      not run: it listed only unrelated empty directories.
 - [x] 2.3 1password-cli: `brew unpin --cask 1password-cli && brew upgrade --cask --dry-run
       1password-cli` lists only it, otherwise `brew pin --cask 1password-cli`, stop and ask; then
       `brew pin --cask 1password-cli && brew-upgrade-pinned 1password-cli`; if it fails, check
@@ -68,9 +69,12 @@ inbox thread "Brew 2026-12 · Secrets and network" and wait.
       `$(brew --prefix)/opt/python@3.14/libexec/bin/python -c 'import ssl; print(ssl.OPENSSL_VERSION)'`
       prints OpenSSL 4, `otool -L` of its `_ssl` module names openssl@4, `az version` works, and
       `command -v python3` and its version match 1.3; report any difference in the thread.
+      Applied: 3.14.11 once formulae.brew.sh served it; the dry run also listed sqlite 3.55.0 (owner
+      agreed).
 - [x] 3.2 wget as in 2.1, without the disk floor (bottle).
 - [x] 3.3 openssl@3 as in 2.2, with `/opt/homebrew` paths, and only if 1.4 found nothing or every hit
-      has moved. Verify `az version` still works.
+      has moved. Verify `az version` still works. Applied: `~/.pyenv` removed first (owner);
+      `etc/openssl@3` kept as in 2.2.
 - [x] 3.4 1password-cli as in 2.3. Owner: run `op vault list`; if it reports no accounts, turn on
       "Data shared by 1Password" for Ghostty under System Settings → Privacy & Security → Files &
       Folders, restart the terminal and retry (decision 6).
@@ -91,14 +95,16 @@ Use the experiments:writing-comments skill for every comment touched.
       the update-readme and update-manual skills: name the `1password-cli` row instead of `2.41.0`, as
       the linear row does, and add the macOS 27 step to the manual table. Verify
       `rg -n '2\.41\.0' README.md docs/manual.html` finds nothing.
-- [ ] 4.4 `bun test` and `openspec validate brew-update-2026-12-secrets-network --strict` pass. Open
+- [x] 4.4 `bun test` and `openspec validate brew-update-2026-12-secrets-network --strict` pass. Open
       the PR and merge it once CI passes and the owner agrees in the thread.
 
 ## 5. After the PR merges
 
-- [ ] 5.1 Intel: `DOTFILES_BREW_SYNC=no chezmoi update`; work Mac: the source pull plus
-      `chezmoi apply --no-tty` of the install script and `~/.local/bin/brew-sync-frozen` only. Verify `brew list --pinned --versions` shows
-      wget 1.25.0_2 and 1password-cli 2.43.0 on both hosts and no drift warning names either.
+- [x] 5.1 Intel: `DOTFILES_BREW_SYNC=no chezmoi update`; work Mac: the source pull plus
+      `chezmoi apply --no-tty` of the install script and `~/.local/bin/brew-sync-frozen` only. Verify
+      `brew list --pinned --versions` shows wget 1.25.0_2 and 1password-cli 2.43.0 on both hosts and
+      no drift warning names either. Applied: the work Mac ran the install script outside chezmoi
+      (Beads memory dotfiles-install-script-unattended-run), so `chezmoi status` lists it as pending.
 
 ## Workflow follow-up
 

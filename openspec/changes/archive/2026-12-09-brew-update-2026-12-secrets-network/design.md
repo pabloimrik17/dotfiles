@@ -167,3 +167,22 @@ Mach-O outside the Cellar on the Intel Mac that links openssl@3.
 - [A corporate root is missing from the bundle] → D7: postinstall if the root came after
   ca-certificates' install, otherwise stop and ask.
 - [Targets move before the apply] → rule R3.1: review the new releases and send them to the thread.
+
+## Apply notes (2026-12-08 and 2026-12-09)
+
+- D1: both Macs keep `etc/openssl@3` (owner). The `cryptography` wheels bundled in azure-cli, pipx
+  and uv link OpenSSL statically with `/opt/homebrew/etc/openssl@3` as their default certificate
+  path. `brew uninstall` removed the `opt/openssl@3*` links; prune listed only unrelated empty
+  directories, so it was not run.
+- D2: formulae.brew.sh stayed at its 2026-12-08 17:25 UTC build for about 11 hours, so brew offered
+  3.14.10 while homebrew-core had 3.14.11. The work Mac waited for 3.14.11. Its dry run also listed
+  sqlite 3.54.1 → 3.55.0 (owner agreed).
+- D3: work Mac order was wget → 1password-cli → python@3.14 → openssl@3; neither of the first two
+  depends on python.
+- D4: the sweep found two orphaned pyenv CPythons (3.11.15, 3.12.0) linking openssl@3, with no
+  pyenv, shims or `.python-version` using them. `~/.pyenv` was removed (owner). A later pass over
+  `~/Library/Application Support` found no Mach-O hit.
+- D6: `op vault list` worked on the work Mac without the Files & Folders step. An earlier
+  "authorization timeout" came from running it on the Intel Mac while the owner was away from it.
+- D7: the work Mac's System keychain holds no root that passes the formula's filters; nothing was
+  missing from `cert.pem`.
