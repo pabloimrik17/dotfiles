@@ -240,6 +240,7 @@ const sharedPackages = [
     "gh",
     "tmux",
     "uv",
+    "mise",
     "mas",
     "wget",
     "television",
