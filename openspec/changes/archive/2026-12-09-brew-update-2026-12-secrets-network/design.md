@@ -182,7 +182,7 @@ Mach-O outside the Cellar on the Intel Mac that links openssl@3.
 - D4: the sweep found two orphaned pyenv CPythons (3.11.15, 3.12.0) linking openssl@3, with no
   pyenv, shims or `.python-version` using them. `~/.pyenv` was removed (owner). A later pass over
   `~/Library/Application Support` found no Mach-O hit.
-- D6: `op vault list` on the work Mac first failed with "authorization timeout", then worked after
-  the owner went through the macOS 27 steps.
+- D6: `op vault list` worked on the work Mac without the Files & Folders step. An earlier
+  "authorization timeout" came from running it on the Intel Mac while the owner was away from it.
 - D7: the work Mac's System keychain holds no root that passes the formula's filters; nothing was
   missing from `cert.pem`.
