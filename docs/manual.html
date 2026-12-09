@@ -2296,7 +2296,9 @@
                                 <td><code>ticker</code></td>
                                 <td>
                                     Launch portfolio tracker TUI &mdash; cost-basis positions,
-                                    sector groups, 15s refresh
+                                    sector groups, 15s refresh. Until achannarasappa/ticker#382
+                                    ships, the footer shows "↑ v5.3.0 available" in place of the
+                                    refresh timer; ignore it
                                 </td>
                             </tr>
                             <tr>
@@ -2322,8 +2324,10 @@
                         <code>homebrew/core</code> &mdash; the core formula publishes no
                         <code>x86_64</code> macOS bottle and would build from source on every
                         upgrade. Running <code>llmfit</code> with no arguments opens the interactive
-                        TUI; the subcommands below are the scriptable surface and are all read-only.
-                        Every invocation is user-initiated &mdash; the dotfiles never call
+                        TUI, which also starts a local dashboard on <code>127.0.0.1:8787</code> and
+                        writes <code>dashboard.pid</code>; <code>--no-dashboard</code> skips it. The
+                        subcommands below are the scriptable surface and are all read-only. Every
+                        invocation is user-initiated &mdash; the dotfiles never call
                         <code>llmfit</code> from any script, hook, or alias, and
                         <code>download</code>, <code>run</code>, <code>serve</code>,
                         <code>bench</code> and <code>update</code> move data or start processes.
@@ -3102,9 +3106,10 @@
                     </p>
                     <div class="warn">
                         <strong>mole analyze can delete.</strong> Despite the name, the disk-usage
-                        explorer lets you select entries and move them to the Trash on
-                        <kbd>Enter</kbd>. Its <code>--help</code> lists only <code>-json</code>, so
-                        the capability is invisible where you would look for it. For a purely
+                        explorer lets you select entries and move them to the Trash:
+                        <kbd>Delete</kbd> / <kbd>⌫</kbd> opens the confirmation and
+                        <kbd>Enter</kbd> confirms. Its <code>--help</code> lists
+                        <code>--json</code> and says nothing about deleting. For a purely
                         observational view use <code>mole status</code>.
                     </div>
                     <div class="warn">
@@ -3115,12 +3120,26 @@
                         (<code>run_once_configure-macos-defaults.sh.tmpl</code>) and destroys the
                         safety net behind mole's own "safe" deletes, which move files to the Trash
                         rather than removing them. So one <code>mole clean</code> can make an
-                        earlier <code>mole analyze</code> deletion unrecoverable. To exempt it, run
-                        <code>mole clean --whitelist</code> and add <code>~/.Trash</code>:
-                        <code>clean_trash()</code> checks the whitelist first and returns early. (An
-                        undocumented <code>MOLE_SKIP_TRASH_CLEANUP=1</code> also works, but is not a
-                        supported surface &mdash; prefer the whitelist.)
+                        earlier <code>mole analyze</code> deletion unrecoverable. The only opt-out
+                        is the Trash row in <code>mole clean --whitelist</code>; this setup does not
+                        tick it for you. Never write <code>~/.config/mole/whitelist</code> by hand:
+                        a saved file replaces mole's default protections (JetBrains and Playwright
+                        caches among them), while the TUI writes the defaults back with the row.
                     </div>
+                    <div class="warn">
+                        <strong>mole clean prunes Docker.</strong> While a local Docker engine runs,
+                        a real <code>mole clean</code> (not <code>--dry-run</code>) runs
+                        <code>docker builder prune</code> on build cache older than 7 days and
+                        <code>docker image prune</code> on dangling images. Containers, volumes and
+                        tagged images stay. To exempt it, tick the "Docker build cache and dangling
+                        images" row in <code>mole clean --whitelist</code>.
+                    </div>
+                    <p class="note">
+                        mole checks for updates once a day after interactive commands and says "run
+                        mo update". Ignore it and never run <code>mo update</code>: it runs
+                        <code>brew update</code>, then <code>brew upgrade mole</code>, which the pin
+                        stops. Versions move through <code>BREW_VERSIONS</code>.
+                    </p>
                     <table>
                         <thead>
                             <tr>
@@ -3141,15 +3160,21 @@
                                 <td><code>mole purge --dry-run</code></td>
                                 <td>
                                     Preview old project artifacts (<code>node_modules</code>, build
-                                    dirs)
+                                    dirs). The first purge, dry run included, saves the discovered
+                                    roots (<code>~/WebstormProjects</code> here) to
+                                    <code>~/.config/mole/purge_paths</code>
                                 </td>
+                            </tr>
+                            <tr>
+                                <td><code>mole purge --paths</code></td>
+                                <td>Edit the purge roots in <code>purge_paths</code></td>
                             </tr>
                             <tr>
                                 <td><code>mole analyze</code></td>
                                 <td>
                                     Explore disk usage &mdash;
-                                    <strong>can move selected items to the Trash</strong> on
-                                    <kbd>Enter</kbd>
+                                    <strong>can move selected items to the Trash</strong>:
+                                    <kbd>Delete</kbd> / <kbd>⌫</kbd>, then <kbd>Enter</kbd>
                                 </td>
                             </tr>
                             <tr>
@@ -3157,9 +3182,17 @@
                                 <td>Monitor system health &mdash; the read-only view</td>
                             </tr>
                             <tr>
+                                <td><code>mole history</code></td>
+                                <td>
+                                    Operation log of what mole changed &mdash; dry runs, refusals
+                                    and Analyze moves included
+                                </td>
+                            </tr>
+                            <tr>
                                 <td><code>mole clean --whitelist</code></td>
                                 <td>
-                                    Manage protected paths &mdash; add <code>~/.Trash</code> here
+                                    Manage protected paths &mdash; tick the Trash row here; never
+                                    write the file by hand
                                 </td>
                             </tr>
                         </tbody>
