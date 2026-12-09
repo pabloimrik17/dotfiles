@@ -52,20 +52,30 @@ jobs:
             # The mise action adds --locked only when mise.lock exists, so a missing lock must fail here.
             - name: Require mise.lock
               run: |
-                  test -f mise.lock || { echo "::error::mise.lock is missing, so gitleaks cannot be installed locked."; exit 1; }
+                  test -f mise.lock || { echo "::error::mise.lock is missing, so the pinned tools cannot be installed locked."; exit 1; }
 
-            # No cache, so every run downloads gitleaks and checks it against mise.lock.
-            - name: Install mise and gitleaks
+            # No cache, so every run downloads the pinned tools and checks them against mise.lock.
+            - name: Install mise and the pinned tools
               uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
               with:
                   version: 2026.11.8
                   cache: false
-                  install_args: gitleaks
+                  install_args: gitleaks zizmor aqua:rhysd/actionlint shellcheck
 
             # Must stay before "CVE scan scope": its depth-1 fetch cuts the history at the base commit.
             # HEAD only, because gitleaks' default log options add --all and would scan every fetched branch.
             - name: 🔍 Secret scan
               run: gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
+
+            - name: 🔍 Lint workflows
+              if: ${{ !cancelled() }}
+              run: actionlint -pyflakes= -format '{{range .}}::error file={{.Filepath}},line={{.Line}},col={{.Column}},title=actionlint [{{.Kind}}]::{{.Message}}\n{{end}}'
+
+            - name: 🔍 Audit workflows
+              if: ${{ !cancelled() }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: zizmor --format github .
 
             # Pull requests only; cve-scan.yml scans pushes to main. A path filter
             # on the workflow would leave this required check pending instead.
@@ -85,7 +95,7 @@ jobs:
               if: ${{ github.event_name == 'pull_request' }}
 
             - name: 🔍 CVE gate
-              uses: ./.github/actions/osv-scan
+              uses: $/.github/actions/osv-scan
               if: ${{ steps.cve-scope.outputs.scan == 'true' }}
 
             - name: Setup Bun
