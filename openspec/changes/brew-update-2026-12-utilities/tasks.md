@@ -37,8 +37,8 @@ owner; ask in the inbox thread "Brew 2026-12 · Utilities" and wait.
 - [x] 2.5 ticker: verify `brew outdated achannarasappa/tap/ticker` prints nothing and `ticker --version`
       prints 5.3.0 (decision 2).
 - [x] 2.6 Verify `~/.config/mole` is still absent.
-- [x] 2.7 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread
-      (rule R4).
+- [x] 2.7 If any step of group 2 fails, stop: `brew pin` any formula it left unpinned (mole after a
+      failed go build), do not touch the work Mac, and report in the thread (rule R4).
 
 ## 3. Work Mac (bottles and tarballs)
 
