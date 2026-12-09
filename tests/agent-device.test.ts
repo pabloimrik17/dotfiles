@@ -39,6 +39,8 @@ function render(os: string, arch = "arm64", machineType = "personal"): string {
         [
             "chezmoi",
             "execute-template",
+            "--source",
+            repositoryRoot,
             "--config",
             "/dev/null",
             "--config-format",
