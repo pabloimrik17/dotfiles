@@ -18,8 +18,8 @@ See proposal.md for motivation. State read on 2026-12-09, nothing upgraded:
   Claude Code settings, Junie MCP). Only the Claude Code settings script has a test through real uv.
   Host tools outside the repo: claude-monitor (Intel), specify-cli (both), prek (work Mac).
 - mise in the repo: the pre-commit and pre-push hooks run `mise x --` with auto-install on;
-  `mise.toml` pins gitleaks and osv-scanner and sets `min_version = "2026.10.0"`; `mise.lock` is
-  format 3. No host activates mise in the shell or has a global mise config. Other consumers, all
+  `mise.toml` pins gitleaks and osv-scanner (zizmor, actionlint and shellcheck since #312, merged
+  during the apply) and sets `min_version = "2026.10.0"`; `mise.lock` is format 3. No host activates mise in the shell or has a global mise config. Other consumers, all
   with `min_version = "2026.10.0"`:
 
   | Repo                       | Hosts     | Hooks run `mise x`        | `mise.lock` | CI mise, mise-action  |
@@ -64,7 +64,7 @@ Taken in the grill of 2026-12-09 and recorded in the Inbox thread "Brew 2026-12 
    `brew upgrade mise`, not `brew-upgrade-pinned`. One PR after both hosts upgrade; nothing has
    to land before. Alternative: land the row first, then `brew-upgrade-pinned` (two PRs).
 4. **dotfiles CI follows the mise row by hand.** Each cycle's PR moves the `version:` input of the
-   three mise-action steps with the row; a test holds them equal. Renovate's
+   four mise-action steps with the row; a test holds them equal. Renovate's
    `githubActionsVersions` preset matches only `*_VERSION:` keys with a `# renovate:` comment, and
    an automated bump would run CI ahead of the frozen hosts. mise-action moves to v5.6.0
    (`138657d3802327733c2c415677eb495ff96a46ca`): since v5.4.0 it runs the mise binary it verified.

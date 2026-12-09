@@ -44,7 +44,7 @@ None.
 
 - dotfiles: `run_onchange_install-packages.sh.tmpl`, `.chezmoitemplates/brew-versions`, `mise.toml`,
   `mise.lock`, `.github/workflows/ci.yml`, `.github/workflows/pullfrog.yml`,
-  `.github/actions/osv-scan/action.yml`, `tests/install-script.test.ts`, a new CI test,
+  `.github/workflows/workflow-audit.yml`, `.github/actions/osv-scan/action.yml`, `tests/install-script.test.ts`, a new CI test,
   `README.md`, `docs/manual.html`.
 - Host config: `~/.local/bin/mise` leaves the work Mac; a trust record for each dotfiles main
   checkout; uv-managed Pythons move to their latest patch; the uv cache is pruned on the Intel Mac.

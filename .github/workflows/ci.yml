@@ -56,11 +56,16 @@ jobs:
 
             # No cache, so every run downloads gitleaks and checks it against mise.lock.
             - name: Install mise and gitleaks
-              uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+              uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
               with:
-                  version: 2026.11.8
+                  version: 2026.12.5
                   cache: false
                   install_args: gitleaks
+
+            # Offline. Fails when a mise.toml pin lacks a mise.lock entry on any lock platform;
+            # the locked install above only notices a missing linux-x64 one.
+            - name: Check mise.lock against mise.toml
+              run: mise lock --check
 
             # Must stay before "CVE scan scope": its depth-1 fetch cuts the history at the base commit.
             # HEAD only, because gitleaks' default log options add --all and would scan every fetched branch.

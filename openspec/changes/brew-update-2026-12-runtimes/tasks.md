@@ -12,44 +12,44 @@ and `~/.junie/mcp/mcp.json`. Steps marked "Owner:" need the owner; ask in the in
 
 ## 1. Before anything changes
 
-- [ ] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers uv 0.13.13 and mise
+- [x] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers uv 0.13.13 and mise
       2026.12.5. If either moved, review the new releases as in design.md, including what else
       could interest us, send anything breaking or worth adopting to the thread and wait.
-- [ ] 1.2 Confirm the work Mac is reachable through Rex (rule R4). Record on each host
+- [x] 1.2 Confirm the work Mac is reachable through Rex (rule R4). Record on each host
       `which -a uv mise`, `echo $PATH` and the path of the dotfiles main checkout
       (`git rev-parse --git-common-dir` from a dotfiles worktree).
-- [ ] 1.3 Baseline on each host, saved in the scratchpad: `chezmoi cat <target> | shasum` for the
+- [x] 1.3 Baseline on each host, saved in the scratchpad: `chezmoi cat <target> | shasum` for the
       uv targets, `chezmoi status`, `uv tool list`, `uv python list --only-installed`,
       `mise --version`, and `du -sh ~/.cache/uv`.
 
 ## 2. Intel Mac upgrades
 
-- [ ] 2.1 uv: `brew unpin uv && brew upgrade --dry-run uv` lists only uv; otherwise `brew pin uv`,
+- [x] 2.1 uv: `brew unpin uv && brew upgrade --dry-run uv` lists only uv; otherwise `brew pin uv`,
       stop and ask. With 13 GiB free, `brew-upgrade-pinned uv`. Verify `uv --version` prints
       0.13.13, `brew list --pinned` lists uv, and `uv tool list`, `cswap --version`,
       `claude-monitor --version` and `specify --help` run.
-- [ ] 2.2 Online, `chezmoi cat` each uv target; verify every hash matches the 1.3 baseline. Then
+- [x] 2.2 Online, `chezmoi cat` each uv target; verify every hash matches the 1.3 baseline. Then
       `uv python upgrade` and verify `uv python list --only-installed` shows the new patches and
       `cswap --version` still runs. Then `uv cache prune`; record `du -sh ~/.cache/uv`.
-- [ ] 2.3 mise: `brew upgrade --dry-run mise` lists only mise; otherwise stop and ask. With 13 GiB
+- [x] 2.3 mise: `brew upgrade --dry-run mise` lists only mise; otherwise stop and ask. With 13 GiB
       free, `brew upgrade mise` (unpinned until the PR, decision 3). Verify `mise --version` prints
       2026.12.5 and, in this worktree, `mise x -- gitleaks version` and
       `mise x -- osv-scanner --version` print the pinned versions.
-- [ ] 2.4 Lock check (decision 8): clone dotfiles, DATF, monolab, agentic-task and knowledge from
+- [x] 2.4 Lock check (decision 8): clone dotfiles, DATF, monolab, agentic-task and knowledge from
       their default branches into the scratchpad. In each, with an empty `MISE_DATA_DIR` and
       `MISE_EXEC_AUTO_INSTALL=true MISE_AUTO_INSTALL=true`, run `mise x --` on every tool its
       `mise.toml` pins, then `git status --porcelain mise.lock`. Verify every output is empty. If one
       is not, stop before the work Mac: add `MISE_LOCKED=1` to the hooks of every repo whose lock
       changed, one PR each, verified by the same check, merged before step 3 (rule R3.2).
-- [ ] 2.5 `mise trust` in the dotfiles main checkout (decision 7). Verify in a scratch
+- [x] 2.5 `mise trust` in the dotfiles main checkout (decision 7). Verify in a scratch
       `git worktree add --detach` of dotfiles that `mise ls` lists gitleaks and osv-scanner with no
       "not trusted" error, then remove the scratch worktree.
-- [ ] 2.6 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread
+- [x] 2.6 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread
       (rule R4).
 
 ## 3. Work Mac upgrades
 
-- [ ] 3.1 uv: `brew unpin uv && brew upgrade --dry-run uv` as its own step, reading "Would upgrade N
+- [x] 3.1 uv: `brew unpin uv && brew upgrade --dry-run uv` as its own step, reading "Would upgrade N
       dependents"; stop if it lists anything else. Then `brew-upgrade-pinned uv` (bottle). Verify as
       in 2.1 and 2.2 with prek in place of claude-monitor (`prek --version`), including
       `uv python upgrade`.
@@ -73,7 +73,8 @@ Use the experiments:writing-comments skill for every comment touched.
       `tests/install-script.test.ts` and cover the `brew-version-pins` delta (one `mise` row in
       alphabetical position, pinned when found installed). Verify `bun test` passes.
 - [ ] 4.2 CI: set `version:` to the `mise` row in `.github/workflows/ci.yml`,
-      `.github/workflows/pullfrog.yml` and `.github/actions/osv-scan/action.yml`, move
+      `.github/workflows/pullfrog.yml`, `.github/workflows/workflow-audit.yml` (added by #312) and
+      `.github/actions/osv-scan/action.yml`, move
       `jdx/mise-action` to `138657d3802327733c2c415677eb495ff96a46ca # v5.6.0`, and add a
       `mise lock --check` step to the `main` job right after its mise install. Verify locally with
       `mise lock --check` that it passes on this branch, and that in a scratch copy it fails after

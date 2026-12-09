@@ -52,6 +52,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                      |
 | **CLI Tools**  | [linear](https://github.com/schpet/linear-cli)                                  | Linear issues from the terminal — used by the autonomous label triage; frozen at the verified version      |
 | **CLI Tools**  | [gws](https://github.com/googleworkspace/cli)                                   | Read-only Sheets input for stonks; `googleworkspace-cli` frozen at `0.22.5`                                |
+| **CLI Tools**  | [mise](https://mise.jdx.dev/)                                                   | Runs the pinned gitleaks and osv-scanner for the git hooks; frozen at its `BREW_VERSIONS` row              |
 | **CLI Tools**  | [op](https://developer.1password.com/docs/cli)                                  | 1Password CLI, signed in through the desktop app; `1password-cli` cask frozen at its `BREW_VERSIONS` row   |
 | **Git**        | [git-delta](https://github.com/dandavison/delta)                                | Syntax-highlighted diff viewer                                                                             |
 | **Git**        | [lazygit](https://github.com/jesseduffield/lazygit)                             | TUI for git operations                                                                                     |
@@ -290,7 +291,7 @@ followed by `chezmoi apply`, never through `update-extra`.
 
 ## Working on This Repository
 
-Run `bun install` once in the source directory; it sets up the git hooks. Every commit and every push also needs [mise](https://mise.jdx.dev/), version 2026.10.0 or newer, which you install by hand (the install script does not):
+Run `bun install` once in the source directory; it sets up the git hooks. Every commit and every push also needs [mise](https://mise.jdx.dev/), version 2026.11.15 or newer. The install script installs it and freezes it like any declared package: it pins the installed version and warns when it differs from its `BREW_VERSIONS` row, without downgrading it. To have it before the first apply:
 
 ```sh
 brew install mise
