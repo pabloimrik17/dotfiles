@@ -19,7 +19,6 @@ symbol = " "
 symbol = " "
 
 [conda]
-symbol = " "
 disabled = true
 
 [crystal]
@@ -33,10 +32,7 @@ symbol = " "
 
 [directory]
 read_only = " 󰌾"
-truncate_to_repo = true
-truncation_length = 3
 truncation_symbol = "…/"
-home_symbol = "~"
 style = "bold sapphire"
 
 [docker_context]
@@ -50,10 +46,6 @@ symbol = " "
 
 [fennel]
 symbol = " "
-
-[fossil_branch]
-symbol = " "
-disabled = true
 
 [gcloud]
 symbol = "  "
@@ -69,7 +61,6 @@ tag_symbol = '  '
 symbol = " "
 
 [guix_shell]
-symbol = " "
 disabled = true
 
 [haskell]
@@ -77,10 +68,6 @@ symbol = " "
 
 [haxe]
 symbol = " "
-
-[hg_branch]
-symbol = " "
-disabled = true
 
 [hostname]
 ssh_symbol = " "
@@ -97,9 +84,6 @@ symbol = " "
 [lua]
 symbol = " "
 
-[memory_usage]
-symbol = "󰍛 "
-
 [meson]
 symbol = "󰔷 "
 
@@ -107,61 +91,10 @@ symbol = "󰔷 "
 symbol = "󰆥 "
 
 [nix_shell]
-symbol = " "
 disabled = true
-
-[nodejs]
-symbol = " "
 
 [ocaml]
 symbol = " "
-
-[os.symbols]
-Alpaquita = " "
-Alpine = " "
-AlmaLinux = " "
-Amazon = " "
-Android = " "
-Arch = " "
-Artix = " "
-CachyOS = " "
-CentOS = " "
-Debian = " "
-DragonFly = " "
-Emscripten = " "
-EndeavourOS = " "
-Fedora = " "
-FreeBSD = " "
-Garuda = "󰛓 "
-Gentoo = " "
-HardenedBSD = "󰞌 "
-Illumos = "󰈸 "
-Kali = " "
-Linux = " "
-Mabox = " "
-Macos = " "
-Manjaro = " "
-Mariner = " "
-MidnightBSD = " "
-Mint = " "
-NetBSD = " "
-NixOS = " "
-Nobara = " "
-OpenBSD = "󰈺 "
-openSUSE = " "
-OracleLinux = "󰌷 "
-Pop = " "
-Raspbian = " "
-Redhat = " "
-RedHatEnterprise = " "
-RockyLinux = " "
-Redox = "󰀘 "
-Solus = "󰠳 "
-SUSE = " "
-Ubuntu = " "
-Unknown = " "
-Void = " "
-Windows = "󰍲 "
 
 [package]
 symbol = "󰏗 "
@@ -171,10 +104,6 @@ symbol = " "
 
 [php]
 symbol = " "
-
-[pijul_channel]
-symbol = " "
-disabled = true
 
 [pixi]
 symbol = "󰏗 "
@@ -210,8 +139,6 @@ ahead = "⇡${count}"
 behind = "⇣${count}"
 diverged = "⇕⇡${ahead_count}⇣${behind_count}"
 stashed = "≡"
-untracked = "?"
-conflicted = "="
 index_added = "+${count}"
 index_modified = "~${count}"
 index_deleted = "✘${count}"
@@ -219,15 +146,8 @@ worktree_added = "+${count}"
 worktree_modified = "~${count}"
 worktree_deleted = "✘${count}"
 
-[character]
-success_symbol = "[❯](bold green)"
-error_symbol = "[❯](bold red)"
-vimcmd_symbol = "[❮](bold green)"
-
 [cmd_duration]
-min_time = 2_000
 style = "yellow"
-show_milliseconds = false
 
 [palettes.catppuccin_mocha]
 rosewater = "#f5e0dc"

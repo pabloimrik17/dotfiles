@@ -28,7 +28,7 @@ Tracked as beads:agentic-task-nona.
 
 ### Modified Capabilities
 
-- `gui-app-install`: the core cask set gains `android-studio` (Dev), 23 rows on `arm64` and 22 on `amd64`.
+- `gui-app-install`: the core cask set gains `android-studio` (Dev), 23 rows on every architecture (24 on a `work` render, with `libreoffice`).
 - `zsh-config`: adds the macOS Android SDK and Studio JBR environment.
 - `renovate-config`: adds the custom manager for the agent-device pin.
 

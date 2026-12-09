@@ -6,6 +6,9 @@ no_update_check = true # skip the startup update check; `brew upgrade` is the up
 show_pr_checks = true
 username = "pabloimrik17"
 diff_view = "side-by-side" # runtime-togglable with `:diff`
+wrap = true # off by default since 0.29; runtime-togglable with `:set wrap!`
+compact_folders = true
+ignore_whitespace = "auto" # only in file types where indentation is not syntax
 
 # Ids must stay self-describing: `tuicr review comments` emits only
 # `comment_type` to an agent, never `definition`.
@@ -19,3 +22,4 @@ comment_types = [
 
 [export]
 intro = "Address the review comments below. Treat 'issue' as required, 'suggestion' as recommended, answer each 'question', use judgment on each 'nit', and take no action on 'praise'."
+code_context = true # quote the commented lines in the export

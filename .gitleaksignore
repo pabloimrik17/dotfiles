@@ -1,0 +1,3 @@
+# Revoked secrets only. One commit fingerprint per line, <commit>:<file>:<rule>:<line>, under a line
+# "# revoked YYYY-MM-DD: <provider, reason>". Never a fingerprint without the commit: it skips that line in every commit.
+# A False positive never goes here: it is a rule-scoped regex in .gitleaks.toml.

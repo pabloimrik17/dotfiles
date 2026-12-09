@@ -2,7 +2,8 @@
 
 ## Purpose
 
-Install and integrate the Agent of Empires (`aoe`) agent manager and the Conductor cask via the dotfiles' brew groups, ship a deliberate chezmoi-managed AoE config at `~/.config/agent-of-empires/config.toml`, and guarantee `aoe` is only ever launched on demand by the user (never automatically), since it opens an interactive TUI.
+Install and integrate the Agent of Empires (`aoe`) agent manager via the dotfiles' brew groups, ship a deliberate chezmoi-managed AoE config at `~/.config/agent-of-empires/config.toml`, and guarantee `aoe` is only ever launched on demand by the user (never automatically), since it opens an interactive TUI.
+
 ## Requirements
 
 ### Requirement: aoe binary is installed via the brew packages group
@@ -57,94 +58,6 @@ The `{{ else -}}` (non-macOS) branch of the install script SHALL include `aoe` i
 - **WHEN** the non-macOS branch of the install script completes
 - **THEN** the closing `info "Installation complete!"` block's `CLI tools:` line includes `aoe`
 
-### Requirement: Conductor cask is installed only on Apple Silicon macOS
-
-The `ALL_CASKS` array in the install script SHALL include a `conductor` entry (formatted as `"conductor|Conductor|AI|Claude code parallelisation"`) gated by a chezmoi template guard equivalent to `{{ if and (eq .chezmoi.os "darwin") (eq .chezmoi.arch "arm64") -}}`. On Intel Darwin and on non-Darwin systems the entry SHALL NOT be present in the rendered script.
-
-#### Scenario: Apple Silicon Mac includes conductor in ALL_CASKS
-
-- **WHEN** the install script is rendered on a macOS arm64 host
-- **THEN** the `ALL_CASKS` array contains the entry `"conductor|Conductor|AI|Claude code parallelisation"`
-
-#### Scenario: Intel Mac excludes conductor from ALL_CASKS
-
-- **WHEN** the install script is rendered on a macOS amd64 host
-- **THEN** the `ALL_CASKS` array does NOT contain any `conductor` entry
-
-#### Scenario: Non-macOS excludes conductor
-
-- **WHEN** the install script is rendered on a non-macOS host
-- **THEN** the rendered file does NOT contain the literal string `conductor` anywhere (the cask group itself is gated out by the existing macOS branch)
-
-#### Scenario: Fresh install on Apple Silicon Mac
-
-- **WHEN** the cask group runs on an arm64 macOS host where `/Applications/Conductor.app` does NOT exist AND `brew list --cask conductor` fails AND the user selects `conductor` in the cask picker
-- **THEN** `brew install --cask conductor` is executed
-
-#### Scenario: Idempotent re-run
-
-- **WHEN** the cask group runs on a host where `/Applications/Conductor.app` exists OR `brew list --cask conductor` succeeds
-- **THEN** the entry is detected as installed by `is_cask_installed` and is excluded from the `PENDING_CASKS` list
-
-### Requirement: AoE config sets deliberate knobs for power use
-
-The `~/.config/agent-of-empires/config.toml` managed by chezmoi SHALL contain the following table entries (or their schema-equivalent keys after `aoe init` verification):
-
-- `[session]` with `default_tool = "claude"`, `agent_status_hooks = true`, and `confirm_delete = true` (AoE 1.12.0: confirmation guard before deleting a session from the TUI).
-- `[acp]` with `rate_limit_auto_resume = true` (AoE 1.10.1: opt-in daemon auto-resume of ACP sessions once the adapter-reported rate-limit reset time passes).
-- `[status_hooks]` with `on_waiting` and `on_idle` commands that invoke `terminal-notifier` (already provided by `cli-tool-expansion`).
-- `[worktree]` with `init_submodules = false`.
-- `[tmux]` with `status_bar = "disabled"` (user owns `~/.tmux.conf`).
-- `[updates]` with `update_check_mode = "off"` (updates flow through brew + chezmoi).
-- An `environment` passthrough list including `CLAUDE_CONFIG_DIR`, `EDITOR`, `TERM`, and `COLORTERM`.
-
-The config MAY include a `[theme]` block matching the rest of the dotfiles' Catppuccin Mocha palette if AoE offers an equivalent named theme; otherwise the theme block SHALL be omitted (defaults are acceptable).
-
-#### Scenario: default_tool set to claude
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains `default_tool = "claude"` under a `[session]` table
-
-#### Scenario: agent_status_hooks enabled
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains `agent_status_hooks = true` under a `[session]` table
-
-#### Scenario: Session delete guarded
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains `confirm_delete = true` under a `[session]` table
-
-#### Scenario: Rate-limited ACP sessions auto-resume
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains `rate_limit_auto_resume = true` under an `[acp]` table
-
-#### Scenario: status_hooks use terminal-notifier
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains both `on_waiting` and `on_idle` keys under a `[status_hooks]` table, and each value invokes the `terminal-notifier` binary
-
-#### Scenario: init_submodules disabled
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains `init_submodules = false` under a `[worktree]` table
-
-#### Scenario: tmux status bar disabled
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains `status_bar = "disabled"` under a `[tmux]` table
-
-#### Scenario: Update check disabled
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains `update_check_mode = "off"` under an `[updates]` table
-
-#### Scenario: Environment passthrough includes Claude variables
-
-- **WHEN** the config file is rendered by chezmoi
-- **THEN** the rendered file contains an `environment` list (or table) that names `CLAUDE_CONFIG_DIR`, `EDITOR`, `TERM`, and `COLORTERM`
-
 ### Requirement: AoE interactive startup remains user-initiated
 
 The dotfiles SHALL NOT open the interactive AoE TUI from chezmoi install/apply scripts, git hooks, shell startup or other unattended entry points. An explicit user action SHALL remain necessary to open that TUI. User-triggered gh-dash shortcuts SHALL be allowed to invoke AoE's non-interactive group, session registration, inspection and lifecycle commands through the shared integration, returning control without opening or attaching to the TUI.
@@ -187,45 +100,6 @@ The AoE config (`~/.config/agent-of-empires/config.toml`, chezmoi-managed) SHALL
 
 - **WHEN** the AoE config is rendered by chezmoi
 - **THEN** it contains `clipboard = "enabled"` under a `[tmux]` table
-
-### Requirement: AoE tmux mouse mode is deterministic
-
-The AoE config SHALL set `[tmux].mouse = "auto"`, the value AoE documents as respecting the user's tmux config: AoE leaves the session-local `mouse` option unset, so the global set by `~/.tmux.conf` resolves through instead of being shadowed. `~/.tmux.conf` SHALL remain the single authority for mouse behavior inside aoe panes.
-
-The value SHALL NOT be `"disabled"`: in AoE that means "apply `mouse off`", written as a session-local tmux option, which shadows the global setting rather than deferring to it.
-
-The value SHALL NOT be `"enabled"` either. It produces the same observable behavior as `"auto"` on a host whose `~/.tmux.conf` sets `mouse on`, but it does so by having AoE assert the value independently, so the two configs can silently disagree — the arrangement that caused this requirement to be wrong in the first place. Under `"auto"` AoE asserts no value of its own, so there is nothing that can disagree with `~/.tmux.conf`.
-
-The key SHALL remain present in the chezmoi-managed config rather than being omitted. Omission is behaviorally identical to `"auto"`, but an explicit entry pins the no-op: it records the decision and lets `chezmoi apply` revert any value written into the live config by hand or by AoE.
-
-Because the mouse is active inside aoe panes, this requirement depends on the tmux clipboard passthrough requirement remaining satisfied: tmux copy-mode selections reach the system clipboard only via `set-clipboard on` + `allow-passthrough on`.
-
-#### Scenario: Mouse mode pinned to auto
-
-- **WHEN** the AoE config is rendered by chezmoi
-- **THEN** it contains `mouse = "auto"` under a `[tmux]` table
-
-#### Scenario: AoE defers the tmux mouse option rather than overriding it
-
-- **WHEN** a new aoe session is created after the config is applied
-- **THEN** the session resolves `mouse` to `on`
-- **AND** any session-local `mouse` value equals the global one set by `~/.tmux.conf`, so it never shadows it with a different value
-
-#### Scenario: Clicking a pane selects it
-
-- **WHEN** the user clicks a pane in an aoe session
-- **THEN** that pane becomes the active pane
-
-#### Scenario: Wheel scrolls the pane, not the agent
-
-- **WHEN** the user scrolls the wheel over an aoe pane running an agent that is neither in alternate-screen nor requesting mouse reporting
-- **THEN** the pane enters copy-mode and scrolls its own scrollback
-- **AND** the agent's TUI does not receive the scroll as input
-
-#### Scenario: Applications that request the mouse still receive it
-
-- **WHEN** the user scrolls the wheel over an aoe pane whose application is in alternate-screen or has enabled mouse reporting
-- **THEN** the wheel events are forwarded to that application unchanged
 
 ### Requirement: AoE notifies on session error
 
@@ -278,7 +152,7 @@ Two corrections to the previous wording. `[cockpit]` no longer exists — AoE re
 
 ### Requirement: AoE uses a Catppuccin Mocha theme
 
-The AoE config SHALL set `[theme].name = "catppuccin-mocha"` referencing a chezmoi-managed custom theme at `dot_config/private_agent-of-empires/themes/catppuccin-mocha.toml` (AoE ships no built-in Catppuccin dark theme), aligning AoE with the rest of the Catppuccin Mocha stack. `color_mode` SHALL remain `truecolor`. The theme SHALL define `unread = "#94e2d5"` (Mocha teal) so the unread session state introduced in AoE 1.11.2 is distinguishable from accent-colored elements (omitting the key falls back to the theme accent, blue `#89b4fa`, which this theme already uses for accent/title/hint) while respecting AoE's waiting > unread > idle luminance ordering.
+The AoE config SHALL set `[theme].name = "catppuccin-mocha"`, a chezmoi-managed custom theme at `dot_config/private_agent-of-empires/themes/catppuccin-mocha.toml`. `color_mode` is left at AoE's default and is not managed. The theme SHALL define `unread = "#94e2d5"` (teal) and `favorite = "#f9e2af"` (yellow, the favourites star of aoe 1.19); omitted, both fall back to the accent blue. It SHALL define every role the frozen aoe version reads and no other key.
 
 #### Scenario: Custom Mocha theme referenced
 
@@ -290,14 +164,35 @@ The AoE config SHALL set `[theme].name = "catppuccin-mocha"` referencing a chezm
 - **WHEN** the theme file is rendered by chezmoi
 - **THEN** it contains `unread = "#94e2d5"`
 
+#### Scenario: Favourite star has its own colour
+
+- **WHEN** the theme file is rendered by chezmoi
+- **THEN** it contains `favorite = "#f9e2af"`
+
+#### Scenario: Theme matches the frozen version's roles
+
+- **WHEN** the roles of `aoe theme export` on the frozen aoe version are compared with the keys of the theme file
+- **THEN** no role is missing from the file and the file has no key the export lacks
+
 ### Requirement: AoE plays state-transition sounds
 
-The AoE config `[sound]` table SHALL enable state-transition audio so parallel-session state changes are audible. Sound assets installed by `aoe sounds install` live outside chezmoi and SHALL be excluded via `.chezmoiignore`.
+The AoE config `[sound]` table SHALL enable state-transition audio, with one fixed sound file for the waiting transition and a different one for the error transition, each named with its extension. The start, running and idle transitions SHALL be silent. Without fixed files aoe plays a random one on every transition. Sound assets installed by `aoe sounds install` live outside chezmoi and SHALL be excluded via `.chezmoiignore`.
 
 #### Scenario: Sound enabled in config
 
 - **WHEN** the AoE config is rendered by chezmoi
 - **THEN** `[sound]` has `enabled = true`
+
+#### Scenario: Waiting and error have fixed, different sounds
+
+- **WHEN** the AoE config is rendered by chezmoi
+- **THEN** `[sound]` has `on_waiting` and `on_error` set to two different file names that end in an audio extension
+- **AND** both files exist in `~/.config/agent-of-empires/sounds/` after `aoe sounds install`
+
+#### Scenario: Other transitions are silent
+
+- **WHEN** the AoE config is rendered by chezmoi
+- **THEN** `[sound]` has `server_start_enabled`, `server_running_enabled` and `server_idle_enabled` set to `false`
 
 ### Requirement: AoE exposes a lazygit tool-session hotkey
 
@@ -350,23 +245,24 @@ The implementation tasks SHALL include a manual verification step confirming AoE
 
 ### Requirement: AoE trash retention is pinned to 10 days
 
-Discarding an AoE session moves it to the trash instead of deleting it: transcript and worktree survive until retention expires. That window SHALL be a dotfiles-managed knob pinned to `10`, not inherited from AoE's schema default (`30`). AoE may rewrite the live value between applies; `chezmoi apply` SHALL restore it to `10`.
+A discarded AoE session stays in the trash, transcript and worktree included, until retention expires. That window SHALL be a dotfiles-managed knob pinned to ten days, written as `trash_retention_minutes = 14400`, not inherited from AoE's default (`43200`). `chezmoi apply` SHALL restore it when AoE rewrites it. The managed config SHALL NOT set `trash_retention_days`, which aoe 1.18 removed.
 
 #### Scenario: Retention pinned in the managed config
 
 - **WHEN** chezmoi materializes `~/.config/agent-of-empires/config.toml`
-- **THEN** the file contains `trash_retention_days = 10` under the `[session]` table
+- **THEN** the file contains `trash_retention_minutes = 14400` under the `[session]` table
+- **AND** the merge adds no `trash_retention_days` key
 
 #### Scenario: AoE resolves the value as a user value
 
-- **WHEN** the user runs `aoe settings explain session.trash_retention_days` after `chezmoi apply`
-- **THEN** the resolved value is `10`
+- **WHEN** the user runs `aoe settings explain session.trash_retention_minutes` after `chezmoi apply`
+- **THEN** the resolved value is `14400`
 - **AND** the `source` is `user value`, not `schema default`
 
 #### Scenario: Retention survives AoE runtime writeback
 
 - **WHEN** AoE rewrites the config at runtime and `chezmoi apply` runs afterwards
-- **THEN** `trash_retention_days` is back to `10` if AoE had altered it
+- **THEN** `trash_retention_minutes` is back to `14400` if AoE had altered it
 - **AND** the other tables written by AoE are preserved intact
 
 ### Requirement: The config merge runs isolated from the invoking directory
@@ -400,9 +296,9 @@ The group identifier SHALL be the per-session id AoE exports to hooks (`$AOE_SES
 session title, which AoE does not require to be unique, so a transition in one session does not
 replace the notification for a different session.
 
-This is adoptable on the currently installed `terminal-notifier` 2.0.0, which already documents the
-option, and it is a prerequisite for 3.x, where the absence of a group identifier is what makes
-notifications accumulate.
+On `terminal-notifier` 3.x the group identifier is the notification's request identifier: a new
+post removes the delivered notification with the same identifier, and a post without one never
+replaces anything.
 
 #### Scenario: Every notifying hook passes a group
 
@@ -441,3 +337,127 @@ The command SHALL be bare `tuicr`, not `tuicr -w`, matching `[tools.lazygit]`'s 
 
 - **WHEN** the AoE config is inspected for hotkey collisions against ghostty, tmux, and AoE built-ins
 - **THEN** the tuicr tool-session contributes no binding to check
+
+### Requirement: AoE config manages only values that differ from AoE's defaults
+
+The chezmoi merge for the AoE config SHALL manage a key only when its value differs from the default of the frozen aoe version, or when a host's live file must be corrected. It SHALL manage `session.default_tool`, `acp.rate_limit_auto_resume`, `worktree.init_submodules`, `tmux.status_bar`, `updates.update_check_mode`, the `status_hooks` table and `sandbox.environment`. It SHALL NOT manage `session.agent_status_hooks`, `session.confirm_delete`, `theme.color_mode` or `tmux.mouse`.
+
+#### Scenario: Non-default knobs are rendered
+
+- **WHEN** the config file is rendered by chezmoi from an empty live file
+- **THEN** it contains `default_tool = "claude"` under `[session]`, `rate_limit_auto_resume = true` under `[acp]`, `init_submodules = false` under `[worktree]`, `status_bar = "disabled"` under `[tmux]` and `update_check_mode = "off"` under `[updates]`
+
+#### Scenario: status_hooks use terminal-notifier
+
+- **WHEN** the config file is rendered by chezmoi
+- **THEN** `[status_hooks]` has `enabled = true`, and `on_waiting`, `on_idle` and `on_error` each invoke the `terminal-notifier` binary
+
+#### Scenario: Environment passthrough includes Claude variables
+
+- **WHEN** the config file is rendered by chezmoi
+- **THEN** `[sandbox].environment` names `CLAUDE_CONFIG_DIR`, `EDITOR`, `TERM`, `COLORTERM` and `NVM_DIR`
+
+#### Scenario: Default-valued keys are not rendered
+
+- **WHEN** the config file is rendered by chezmoi from an empty live file
+- **THEN** it contains none of `agent_status_hooks`, `confirm_delete`, `color_mode` and `[tmux].mouse`
+
+#### Scenario: A live value of an unmanaged key survives
+
+- **GIVEN** the live file holds `confirm_delete = false` under `[session]`
+- **WHEN** `chezmoi apply` runs
+- **THEN** the file still holds `confirm_delete = false`
+
+#### Scenario: AoE reports no unknown key
+
+- **WHEN** `aoe list --json` runs after `chezmoi apply`
+- **THEN** stderr carries no "Unrecognized keys in global config" warning
+
+### Requirement: AoE leaves the tmux mouse option to tmux
+
+AoE SHALL NOT assert a mouse value of its own in the sessions it creates, so the global tmux `mouse` option decides. The managed config SHALL NOT set `[tmux].mouse`; a host whose live file sets it to `"enabled"` or `"disabled"` is out of this requirement until the owner resets it.
+
+#### Scenario: A new session resolves the mouse to on
+
+- **GIVEN** the live config holds `[tmux].mouse = "auto"` or no such key
+- **WHEN** a new aoe session is created on tmux 3.8
+- **THEN** the session resolves `mouse` to `on`
+
+#### Scenario: Clicking a pane selects it
+
+- **WHEN** the user clicks a pane in an aoe session
+- **THEN** that pane becomes the active pane
+
+#### Scenario: Wheel scrolls the pane, not the agent
+
+- **WHEN** the user scrolls the wheel over an aoe pane running an agent that is neither in alternate-screen nor requesting mouse reporting
+- **THEN** the pane enters copy-mode and scrolls its own scrollback
+
+### Requirement: AoE telemetry is off
+
+The managed config SHALL set `[telemetry].enabled = false`. The value equals aoe's default; it is managed because the live files hold `true`.
+
+#### Scenario: Telemetry disabled after apply
+
+- **GIVEN** the live file holds `enabled = true` under `[telemetry]`
+- **WHEN** `chezmoi apply` runs
+- **THEN** the file holds `enabled = false` under `[telemetry]`
+
+### Requirement: AoE stops idle sessions after four hours
+
+The managed config SHALL set `[session].auto_stop_idle_secs = 14400`, so a terminal-view session that stays Idle for four hours with no tmux client attached is stopped and its tmux session freed. Sessions that are Waiting, Running or in Error are never stopped by this setting.
+
+#### Scenario: Idle stop configured
+
+- **WHEN** the config file is rendered by chezmoi
+- **THEN** it contains `auto_stop_idle_secs = 14400` under `[session]`
+
+#### Scenario: A stopped session resumes its conversation
+
+- **GIVEN** a session AoE stopped for being idle
+- **WHEN** the user starts it again
+- **THEN** it resumes the same Claude Code conversation
+
+### Requirement: A click on an AoE notification focuses the terminal
+
+Every `terminal-notifier` invocation in the AoE `[status_hooks]` table SHALL pass `-activate com.mitchellh.ghostty`, so clicking the notification brings Ghostty to the front.
+
+#### Scenario: Every notifying hook activates Ghostty
+
+- **WHEN** the AoE config is rendered by chezmoi
+- **THEN** `on_waiting`, `on_idle` and `on_error` each pass `-activate com.mitchellh.ghostty`
+
+#### Scenario: Click brings the terminal forward
+
+- **WHEN** the user clicks an AoE notification while another application is in front
+- **THEN** Ghostty becomes the frontmost application
+
+### Requirement: chezmoi apply warns when notifications are not authorized
+
+On macOS, `chezmoi apply` SHALL run `terminal-notifier -diagnose` (version 3.0.0 or newer) once per pinned terminal-notifier version in `BREW_VERSIONS`; AoE discards its hooks' output. Exit status 3 SHALL print a warning that names System Settings > Notifications; any other failure SHALL print one line with the status. The check SHALL NOT fail the apply.
+
+#### Scenario: Denied permission is reported
+
+- **GIVEN** macOS denies notifications to terminal-notifier
+- **WHEN** `chezmoi apply` runs the check (first apply, or the pinned version changed)
+- **THEN** it prints a warning that names System Settings > Notifications
+- **AND** the apply exits 0
+
+#### Scenario: Authorized host is silent
+
+- **GIVEN** `terminal-notifier -diagnose` exits 0
+- **WHEN** `chezmoi apply` runs the check
+- **THEN** the check prints nothing
+
+#### Scenario: The check runs again only for a new pinned version
+
+- **GIVEN** the check has run for the pinned terminal-notifier version
+- **WHEN** `chezmoi status` runs, before and after another `chezmoi apply`
+- **THEN** it lists no script for the check
+- **AND** after the `BREW_VERSIONS` row for terminal-notifier changes, it lists the check as a script to run
+
+#### Scenario: Old or missing terminal-notifier is skipped
+
+- **GIVEN** `terminal-notifier` is absent or reports a version below 3.0.0
+- **WHEN** `chezmoi apply` runs
+- **THEN** the check prints nothing and does not run `-diagnose`

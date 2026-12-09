@@ -41,7 +41,6 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **CLI Tools**  | [fd](https://github.com/sharkdp/fd)                                             | Fast `find` alternative                                                                                    |
 | **CLI Tools**  | [ripgrep](https://github.com/BurntSushi/ripgrep)                                | Fast recursive grep                                                                                        |
 | **CLI Tools**  | [atuin](https://atuin.sh/)                                                      | Modern shell history search                                                                                |
-| **CLI Tools**  | [direnv](https://direnv.net/)                                                   | Auto-load/unload env vars per directory                                                                    |
 | **CLI Tools**  | [tickrs](https://github.com/tarkah/tickrs)                                      | Real-time stock ticker TUI with curated watchlist                                                          |
 | **CLI Tools**  | [ticker](https://github.com/achannarasappa/ticker)                              | Terminal stock tracker with cost-basis positions and sector groups                                         |
 | **CLI Tools**  | [age](https://age-encryption.org/)                                              | Modern encryption tool backing the chezmoi-managed secrets workflow                                        |
@@ -54,7 +53,8 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                      |
 | **CLI Tools**  | [linear](https://github.com/schpet/linear-cli)                                  | Linear issues from the terminal — used by the autonomous label triage; frozen at the verified version      |
 | **CLI Tools**  | [gws](https://github.com/googleworkspace/cli)                                   | Read-only Sheets input for stonks; `googleworkspace-cli` frozen at `0.22.5`                                |
-| **CLI Tools**  | [op](https://developer.1password.com/docs/cli)                                  | 1Password CLI, signed in through the desktop app; `1password-cli` cask frozen at `2.41.0`                  |
+| **CLI Tools**  | [mise](https://mise.jdx.dev/)                                                   | Runs the pinned scanners and linters of the git hooks; frozen at its `BREW_VERSIONS` row                   |
+| **CLI Tools**  | [op](https://developer.1password.com/docs/cli)                                  | 1Password CLI, signed in through the desktop app; `1password-cli` cask frozen at its `BREW_VERSIONS` row   |
 | **Git**        | [git-delta](https://github.com/dandavison/delta)                                | Syntax-highlighted diff viewer                                                                             |
 | **Git**        | [lazygit](https://github.com/jesseduffield/lazygit)                             | TUI for git operations                                                                                     |
 | **Git**        | [GitHub CLI](https://cli.github.com/)                                           | GitHub from the terminal                                                                                   |
@@ -72,6 +72,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **AI Tooling** | [Plannotator](https://plannotator.ai/)                                          | Local plan/code reviews and an async Inbox for agent questions and files                                   |
 | **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
 | **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
+| **AI Tooling** | [OpenUsage](https://www.openusage.ai/)                                          | AI usage tracker for Claude Code, Codex, Cursor and more (app + CLI)                                       |
 | **Mobile**     | [Android Studio](https://developer.android.com/studio)                          | Android IDE, SDK and emulator; the zshrc sets `ANDROID_HOME`, SDK `PATH` and `JAVA_HOME` (macOS)           |
 | **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
 | **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
@@ -117,18 +118,31 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
 
 ## Setup
 
-**Prerequisite:** [Homebrew](https://brew.sh/) installed. The encrypted source files also need
-the machine's age identity at `~/.config/chezmoi/key.txt`; restore that file from the password
-manager with mode `0600` before applying. For the first identity, run `age-keygen -o
-~/.config/chezmoi/key.txt`, save the complete file to the password manager, and keep the committed
-recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted artifacts such as
-`encrypted_dot_ticker.yaml.age` irrecoverable.
+**Prerequisite:** [Homebrew](https://brew.sh/) installed, and the age identity at
+`~/.config/chezmoi/key.txt` with mode `600`.
+
+> [!IMPORTANT]
+> One age identity decrypts the encrypted source files on every Mac.
+>
+> - **First Mac only:** run `brew install age`, then
+>   `mkdir -p ~/.config/chezmoi && age-keygen -pq -o ~/.config/chezmoi/key.txt && chmod 600 ~/.config/chezmoi/key.txt`,
+>   save the complete file to the password manager **immediately**, and commit its `age1pq1…`
+>   recipient (`age-keygen -y ~/.config/chezmoi/key.txt`) to `.chezmoi.toml.tmpl`.
+> - **Every new Mac:** restore the file from the password manager to `~/.config/chezmoi/key.txt`
+>   and `chmod 600` it before the first apply. Mode 600 is required, not advised: the
+>   first apply runs before `age` is installed, so chezmoi decrypts with its built-in age, which
+>   refuses an identity readable by group or others.
+> - Losing the identity without a backup makes every committed `.age` file unrecoverable.
 
 1. Install [chezmoi](https://www.chezmoi.io/install/):
 
     ```sh
     brew install chezmoi
     ```
+
+    Only this first install is by hand. The first apply's install script then freezes chezmoi like
+    any declared package: it pins the installed version and warns when it differs from its
+    `BREW_VERSIONS` row, without downgrading it.
 
 2. Initialize the source:
 
@@ -137,7 +151,9 @@ recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted a
     ```
 
     Initialization prompts once for name, email, and a required `personal` or `work` machine type;
-    the role has no default and is reused on later runs.
+    the role has no default and is reused on later runs. A `work` machine adds its own packages
+    (act, awsesh, bkt, cocoapods, commitizen, mongosh, watchman, azure-cli, claws, zulu@17,
+    LibreOffice) and twg through Atlassian's installer.
 
 3. Apply the dotfiles:
 
@@ -268,14 +284,112 @@ chezmoi git push
 ```sh
 bubo                  # brew: check what is outdated
 brew-upgrade-pinned <pkg>  # after reading its changelog; repins even if upgrade fails
-# Bump <pkg>'s BREW_VERSIONS row in run_onchange_install-packages.sh.tmpl
+# Bump <pkg>'s row in .chezmoitemplates/brew-versions
 brewsp                # list frozen and held packages
+brew-sync-frozen      # catch this host up to its rows (--list previews)
 update-extra          # the rest: gh extensions, omz plugins, skills, plannotator, themes, tv channels
 ```
 
-Brew packages are upgraded **per package**, not in bulk: a changelog can carry a behaviour change, a removed flag, or a new key that lands in a chezmoi-managed file — see the `classify-tool-updates` skill. The install script freezes every declared formula, CLI cask and font cask at a pinned version and warns when a host differs from its `BREW_VERSIONS` row. If brew refuses because a pinned dependency is outdated (`aoe` needs `tmux`), upgrade that dependency first with `brew-upgrade-pinned`. A version that is wrong for this repo can also be held with a reason and exit condition; an installed held package is pinned, a missing one is not installed, and `brew-upgrade-pinned` refuses any hold the install script has recorded. The freeze and holds are declared in `run_onchange_install-packages.sh.tmpl`, so they apply on both machines when its rendered content changes.
+Brew packages are upgraded **per package**, not in bulk: a changelog can carry a behaviour change, a removed flag, or a new key that lands in a chezmoi-managed file — see the `classify-tool-updates` skill. The install script freezes every declared formula, CLI cask and font cask at a pinned version and warns when a host differs from its `BREW_VERSIONS` row. If brew refuses because a pinned dependency is outdated (`aoe` needs `tmux`), upgrade that dependency first with `brew-upgrade-pinned`. A version that is wrong for this repo can also be held with a reason and exit condition; an installed held package is pinned, a missing one is not installed, and `brew-upgrade-pinned` refuses any hold the install script has recorded. The freeze and holds are declared in `.chezmoitemplates/brew-versions` and `.chezmoitemplates/brew-holds`, which the install script renders, so they apply on both machines when its rendered content changes. After the freeze, the script offers once (`[y/N]`) to sync a host whose packages are behind their rows; `DOTFILES_BREW_SYNC=no` skips the offer and `DOTFILES_BREW_SYNC=yes` accepts it at a terminal. A sync can overshoot a row, because brew installs only the current version.
 
-Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI, pnpm) use their own update paths.
+Self-updating tools (Claude Code, Codex, OpenCode, CodeRabbit, Greptile CLI, pnpm) use their own update paths. On work machines, `twg upgrade` installs new twg versions; its upkeep helper only reports them.
 Run `pnpm self-update` outside any project: inside one it only bumps that project's
 `packageManager` pin. Repo-pinned tools such as claude-swap update through a reviewed pin change
 followed by `chezmoi apply`, never through `update-extra`.
+
+## Working on This Repository
+
+Run `bun install` once in the source directory; it sets up the git hooks. Every commit and every push also needs [mise](https://mise.jdx.dev/), version 2026.11.15 or newer. The install script installs it and freezes it like any declared package: it pins the installed version and warns when it differs from its `BREW_VERSIONS` row, without downgrading it. To have it before the first apply:
+
+```sh
+brew install mise
+```
+
+Without mise, the pre-commit and pre-push hooks stop with the install hint.
+
+`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever copy of the tool is on your PATH.
+
+### Secret scan
+
+The Secret scan fails a change when the change, or the history it builds on, adds text that matches a credential pattern. It runs the pinned gitleaks with its default rules in three places, and each one blocks:
+
+- The pre-commit hook scans the staged changes, after lint-staged.
+- The pre-push hook scans the commits no remote has yet, on every push.
+- CI scans the full history in the required `main` check, on every pull request and every push to `main`.
+
+The Secret scan does not read a merge commit with three or more parents: git prints no added lines for it, so a credential added only in that merge is not found.
+
+To scan by hand:
+
+```sh
+mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
+```
+
+Each finding names the rule, the file and the line, and when it is in a commit, the commit and a fingerprint; the matched text is redacted. Open the file at that line and decide which of the two it is:
+
+- A **False positive** is text that is not a credential and never was: an example value from documentation, a hash, an identifier that only looks like a key.
+- A real credential is anything that gives access or once gave it, including one that has expired or belongs to a test account. If you cannot tell, treat it as real.
+
+To record a False positive, add one `[[allowlists]]` entry to `.gitleaks.toml`, scoped to the one rule that matched:
+
+```toml
+[[allowlists]]
+description = "False positive: <why the matched text is not a credential>"
+targetRules = ["<the one rule that matched>"]
+regexes = ['''<regex on the captured value>''']
+```
+
+gitleaks tests the regex against the value the rule captured, not against the whole match, so the entry still holds after the text moves. To anchor the regex on the text around the value, such as a field name, add `regexTarget = "match"`. If the entry also names `paths` to narrow the regex, give it `condition = "AND"`; without it gitleaks skips every match of the rule in those paths. Keep `[extend]` with `useDefault = true` in the file: without it gitleaks loads no rules and finds nothing.
+
+A real credential is never recorded as a False positive. If the pre-commit hook stopped it, it is in no commit yet: remove it from the staged files and commit again. If the pre-push hook stopped it, the commit has not left this machine: remove the credential by amending or rebasing that commit, and push only then; revoke it anyway if it was exposed anywhere else. If it is in a commit already pushed:
+
+1. Revoke it and rotate it at its provider first.
+2. In one pull request, add the fingerprint gitleaks printed, `<commit>:<file>:<rule>:<line>`, to `.gitleaksignore` under a line `# revoked YYYY-MM-DD: <provider, reason>`, and remove the credential from the files. Never write a fingerprint without its commit: it would skip that line in every commit.
+3. Merge that pull request as a squash merge, never as a rebase merge. A rebase merge gives the commit that added the credential a new id, which the fingerprint does not name, and the scan of `main` fails.
+
+Pushed history is never rewritten: the revoked credential stays in it, recorded as a **Revoked secret**. The same credential added again in a new commit fails the scan again.
+
+An inline `gitleaks:allow` comment has no effect, because every Secret scan command passes `--ignore-gitleaks-allow`. A False positive is recorded only in `.gitleaks.toml`, and a Revoked secret only in `.gitleaksignore`.
+
+### CVE gate
+
+After the Secret scan, the pre-push hook scans `bun.lock` with osv-scanner only when your branch changes it against `origin/main`. The hook only reports, and CI decides.
+
+To scan by hand:
+
+```sh
+mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml
+```
+
+Exit 0 means no advisories remain after the acceptances in `osv-scanner.toml`. Exit 1 means advisories were found, not necessarily blocking ones: CI blocks at CVSS 7.0 or more, or when a finding is unscored and not all of its advisories are LOW or MODERATE. Any other code is a scan error.
+
+Accepted advisories live only in `osv-scanner.toml`, each with an `effectiveUntil` date at most 90 days ahead, a reason, `Owner: pfe` and a follow-up task.
+
+### Workflow lint and Workflow audit
+
+Two checks read the CI workflows under `.github/`. The **Workflow lint** (actionlint) fails a workflow that would not run as written: a mistyped expression, an unknown property, an invalid `runs-on` or `shell`. The **Workflow audit** (zizmor) fails a workflow that could be abused: an action not pinned to a commit SHA, a checkout that keeps its git credential, untrusted text expanded into a shell command. Both read their config from `.github/actionlint.yaml` and `.github/zizmor.yml`.
+
+They run in three places:
+
+- The pre-commit hook checks each staged file under `.github/workflows/`, after oxfmt has formatted it. It runs actionlint without shellcheck, because actionlint 1.7.12 can hang when it calls shellcheck on Apple Silicon Macs ([rhysd/actionlint#650](https://github.com/rhysd/actionlint/issues/650)), and zizmor offline. A commit that stages no workflow runs neither.
+- CI checks every workflow in the required `main` check, on every pull request and every push to `main`. There actionlint also runs shellcheck on each `run:` script, and zizmor also runs its online audits, which ask the GitHub API whether a pinned SHA and its `# vX.Y.Z` comment match and whether a pinned action has a known advisory. Each finding shows as an annotation on the pull request.
+- Once a day, the workflow `workflow-audit.yml` audits `main` online and uploads the findings to the repository's Security tab. It fails only when zizmor or the upload fails, never on a finding.
+
+To run them by hand, from the repository root:
+
+```sh
+mise x -- actionlint -shellcheck= -pyflakes=
+GH_TOKEN=$(gh auth token) mise x -- zizmor .
+```
+
+The first command is the hook's lint; CI runs the same without `-shellcheck=`, so shellcheck checks the scripts too. The second runs every audit CI runs; without a GitHub token, `mise x -- zizmor --offline .` runs only the offline audits, as the hook does.
+
+Every finding blocks, whatever its severity: zizmor's `low` (shown as `help`) and `informational` findings too. Fix it. If a finding must stay, record it as an **Accepted finding**, a finding left in place on purpose with its reason, in the one place its tool allows:
+
+| Finding from               | Recorded as                                                                                                                                               |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| zizmor                     | `# zizmor: ignore[<audit>] <reason>` on the line it reports                                                                                               |
+| shellcheck                 | `# shellcheck disable=SC<code> # <reason>` on the line above, inside the `run:` script                                                                    |
+| any other actionlint check | an `ignore` entry in `.github/actionlint.yaml`, scoped to the paths it affects and matching only that finding's message, with a comment giving the reason |
+
+`.github/zizmor.yml` keeps zizmor's defaults and never holds an Accepted finding. Dismissing an alert in the Security tab accepts nothing: the Security tab is a view only, and the `main` check still fails on the finding.

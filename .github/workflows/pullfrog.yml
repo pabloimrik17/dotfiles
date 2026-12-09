@@ -25,6 +25,19 @@ jobs:
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   fetch-depth: 1
+                  # Pullfrog uses its own installation token for GitHub operations.
+                  persist-credentials: false
+            # Not part of the generated Pullfrog file: the agent's bun install sets up the git hooks,
+            # and the pre-commit hook needs mise and the pinned gitleaks.
+            - name: Require mise.lock
+              run: |
+                  test -f mise.lock || { echo "::error::mise.lock is missing, so gitleaks cannot be installed locked."; exit 1; }
+            - name: Install mise and gitleaks
+              uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+              with:
+                  version: 2026.12.5
+                  cache: false
+                  install_args: gitleaks
             - name: Run agent
               uses: pullfrog/pullfrog@4512b5574fe4cb556c3cb7da3a5c38aa7a26d94f # v0.1.109
               with:

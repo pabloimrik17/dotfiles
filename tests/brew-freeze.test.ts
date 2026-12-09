@@ -10,11 +10,17 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { renderTemplate } from "./support/render-template";
 
-const template = readFileSync(
-    path.resolve(import.meta.dir, "../run_onchange_install-packages.sh.tmpl"),
-    "utf8",
-);
+const templatePath = path.resolve(import.meta.dir, "../run_onchange_install-packages.sh.tmpl");
+const template = readFileSync(templatePath, "utf8");
+
+function render(machineType: string): string {
+    return renderTemplate(templatePath, {
+        machineType,
+        chezmoi: { os: "darwin", arch: "amd64", destDir: "/home/test" },
+    });
+}
 
 function arrayTokens(source: string, name: string): string[] {
     const match = source.match(new RegExp(`^${name}=\\(([^)]*)\\)`, "m"));
@@ -22,26 +28,56 @@ function arrayTokens(source: string, name: string): string[] {
     return (match[1].match(/"[^"]+"|\S+/g) ?? []).map((token) => token.replace(/^"|"$/g, ""));
 }
 
-test("every frozen brew package has exactly one version row", () => {
-    const frozen = [
-        ...arrayTokens(template, "BREW_PACKAGES"),
-        ...arrayTokens(template, "ZSH_PLUGIN_FORMULAE"),
-        ...arrayTokens(template, "BREW_CLI_CASKS"),
-        ...arrayTokens(template, "FONT_CASKS").map((spec) => spec.split(":")[0]),
-    ];
-    const rows = arrayTokens(template, "BREW_VERSIONS").map((row) => row.split("|"));
-    const versionNames = rows.map(([name]) => name);
-    for (const [name, version] of rows) {
-        expect(name).toBeTruthy();
-        expect(version).toBeTruthy();
-    }
-    expect(versionNames).toEqual(
-        [...versionNames].sort((a, b) =>
-            a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0,
-        ),
-    );
-    expect([...versionNames].sort()).toEqual([...frozen].sort());
-});
+// Work-only packages and their rows render only for work, so each render must
+// hold its own invariant.
+test.each(["personal", "work"])(
+    "%s render: every frozen brew package has exactly one sorted version row",
+    (machineType) => {
+        const rendered = render(machineType);
+        const frozen = [
+            ...arrayTokens(rendered, "BREW_PACKAGES"),
+            ...arrayTokens(rendered, "ZSH_PLUGIN_FORMULAE"),
+            ...arrayTokens(rendered, "BREW_CLI_CASKS"),
+            ...arrayTokens(rendered, "FONT_CASKS").map((spec) => spec.split(":")[0]),
+        ];
+        const rows = arrayTokens(rendered, "BREW_VERSIONS").map((row) => row.split("|"));
+        const versionNames = rows.map(([name]) => name);
+        for (const [name, version] of rows) {
+            expect(name).toBeTruthy();
+            expect(version).toBeTruthy();
+        }
+        expect(versionNames).toEqual(
+            [...versionNames].sort((a, b) =>
+                a.toLowerCase() < b.toLowerCase() ? -1 : a.toLowerCase() > b.toLowerCase() ? 1 : 0,
+            ),
+        );
+        expect([...versionNames].sort()).toEqual([...frozen].sort());
+    },
+);
+
+test.each(["personal", "work"])(
+    "%s render: chezmoi is frozen with exactly one row, right after beads",
+    (machineType) => {
+        const rendered = render(machineType);
+        expect(arrayTokens(rendered, "BREW_PACKAGES")).toContain("chezmoi");
+        const rows = arrayTokens(rendered, "BREW_VERSIONS");
+        const names = rows.map((row) => row.split("|")[0]);
+        expect(rows.filter((row) => row.startsWith("chezmoi|"))).toEqual(["chezmoi|2.74.2"]);
+        expect(names.indexOf("chezmoi")).toBe(names.indexOf("beads") + 1);
+    },
+);
+
+test.each(["personal", "work"])(
+    "%s render: mise is frozen with exactly one row, right after mdfried",
+    (machineType) => {
+        const rendered = render(machineType);
+        expect(arrayTokens(rendered, "BREW_PACKAGES")).toContain("mise");
+        const rows = arrayTokens(rendered, "BREW_VERSIONS");
+        const names = rows.map((row) => row.split("|")[0]);
+        expect(names.filter((name) => name === "mise")).toHaveLength(1);
+        expect(names.indexOf("mise")).toBe(names.indexOf("mdfried") + 1);
+    },
+);
 
 // Pins packages installed in the same pass: Group 3 installs the last frozen ones.
 test("the freeze pass runs after Group 3 and before Group 4", () => {
@@ -195,6 +231,45 @@ test("installed formula is pinned and recorded", () => {
     expect(result.pinned).toEqual(["git 2.55.0"]);
     expect(result.record).toEqual(["formula git"]);
     expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("an installed, unpinned chezmoi is pinned and recorded", () => {
+    const result = runFreeze({
+        packages: ["chezmoi"],
+        versions: ["chezmoi|2.74.2"],
+        installed: ["formula|chezmoi|2.74.2|chezmoi"],
+    });
+    expect(result.exitCode, result.output).toBe(0);
+    expect(result.log).toContain("pin --formula chezmoi");
+    expect(result.pinned).toEqual(["chezmoi 2.74.2"]);
+    expect(result.record).toEqual(["formula chezmoi"]);
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("an installed, unpinned mise is pinned and recorded", () => {
+    const result = runFreeze({
+        packages: ["mise"],
+        versions: ["mise|2026.12.5"],
+        installed: ["formula|mise|2026.12.5|mise"],
+    });
+    expect(result.exitCode, result.output).toBe(0);
+    expect(result.log).toContain("pin --formula mise");
+    expect(result.pinned).toEqual(["mise 2026.12.5"]);
+    expect(result.record).toEqual(["formula mise"]);
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("a fresh host's newer chezmoi is pinned as installed, with drift and no downgrade", () => {
+    const result = runFreeze({
+        packages: ["chezmoi"],
+        versions: ["chezmoi|2.74.2"],
+        installed: ["formula|chezmoi|2.75.0|chezmoi"],
+    });
+    expect(result.exitCode, result.output).toBe(0);
+    expect(result.pinned).toEqual(["chezmoi 2.75.0"]);
+    expect(result.output).toContain("WARNING: chezmoi: declared 2.74.2, pinned 2.75.0");
+    expect(result.output).toContain("ERROR_COUNT=0");
+    expect(result.log).not.toMatch(/^(install|upgrade|uninstall) /m);
 });
 
 test("installed CLI and font casks are pinned and recorded as casks", () => {

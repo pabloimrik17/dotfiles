@@ -22,6 +22,7 @@
 
 [fetch]
 	prune = true
+	followRemoteHEAD = always
 
 [rerere]
 	enabled = true
@@ -49,7 +50,8 @@
 [delta]
 	navigate = true
 	light = false
-	side-by-side = true
+	# Side-by-side from 140 columns; narrower terminals get the unified view (delta 0.21+).
+	side-by-side = 140
 	line-numbers = true
 	features = catppuccin-mocha
 

@@ -1,7 +1,9 @@
 ## Purpose
 
 Specification for chezmoi-managed git configuration files (`~/.gitconfig` and `~/.gitignore_global`), covering modern defaults, delta pager integration, curated aliases, and comprehensive global ignore patterns.
+
 ## Requirements
+
 ### Requirement: Chezmoi-managed gitconfig template
 
 The system SHALL provide a `dot_gitconfig.tmpl` file that chezmoi renders to `~/.gitconfig`. The template SHALL use `{{ .name }}` and `{{ .email }}` from chezmoi data for the `[user]` section.
@@ -32,7 +34,7 @@ The gitconfig SHALL include the following sections with the specified values:
 - `[init] defaultBranch = main`
 - `[push] default = current` and `autoSetupRemote = true`
 - `[pull] rebase = false`
-- `[fetch] prune = true`
+- `[fetch] prune = true` and `followRemoteHEAD = always`
 - `[rerere] enabled = true`
 - `[diff] colorMoved = default` and `algorithm = histogram`
 - `[merge] conflictstyle = zdiff3`
@@ -58,6 +60,11 @@ The gitconfig SHALL include the following sections with the specified values:
 - **WHEN** a merge conflict is resolved and the same conflict appears again
 - **THEN** git automatically applies the previously recorded resolution
 
+#### Scenario: Fetch follows the remote's default branch
+
+- **WHEN** a repository's default branch changes on the remote and `git fetch` is run with git ≥2.56
+- **THEN** `refs/remotes/origin/HEAD` points at the new default branch, with no warning printed
+
 ### Requirement: Core settings
 
 The gitconfig SHALL set `[core]` with:
@@ -77,12 +84,20 @@ The gitconfig SHALL set `[core]` with:
 The gitconfig SHALL configure delta with:
 
 - `[interactive] diffFilter = delta --color-only`
-- `[delta] navigate = true`, `light = false`, `side-by-side = true`, `line-numbers = true`
+- `[delta] navigate = true`, `light = false`, `side-by-side = 140`, `line-numbers = true`
+
+`side-by-side = 140` is a minimum width (delta ≥0.21): narrower terminals, such as split tmux panes
+and tool previews, get the unified view.
 
 #### Scenario: Git diff output
 
-- **WHEN** `git diff` is run
+- **WHEN** `git diff` is run in a terminal at least 140 columns wide
 - **THEN** output is rendered through delta with side-by-side view and line numbers
+
+#### Scenario: Narrow terminal falls back to unified
+
+- **WHEN** `git diff` is run in a terminal narrower than 140 columns
+- **THEN** delta renders the unified view with line numbers instead of two cramped columns
 
 ### Requirement: Delta does not set syntax-theme
 
@@ -187,4 +202,3 @@ The install script SHALL include `git` in `BREW_PACKAGES` so that Homebrew insta
 
 - **WHEN** brew packages are installed and shell is restarted
 - **THEN** `git --version` reports 2.37 or higher
-

@@ -13,11 +13,11 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { installerTemplate, renderTemplate } from "./support/render-template";
 
 setDefaultTimeout(30_000);
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
-const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
 const temporaryDirectories: string[] = [];
 
 afterEach(async () => {
@@ -44,42 +44,39 @@ function run(command: string[], env?: Record<string, string>) {
 
 const renders = new Map<string, string>();
 
-function render(os: string, arch = "arm64", machineType = "personal"): string {
+// A null machine type renders from a config that has none.
+function render(os: string, arch = "arm64", machineType: string | null = "personal"): string {
     const key = `${os}|${arch}|${machineType}`;
     const cached = renders.get(key);
     if (cached !== undefined) return cached;
-    const result = run([
-        "chezmoi",
-        "execute-template",
-        "--config",
-        "/dev/null",
-        "--config-format",
-        "toml",
-        "--override-data",
-        JSON.stringify({
-            machineType,
-            chezmoi: { os, arch, destDir: "/home/test" },
-        }),
-        "--file",
-        installerTemplate,
-    ]);
-    expect(result.exitCode, result.stderr).toBe(0);
-    renders.set(key, result.stdout);
-    return result.stdout;
+    const data: Record<string, unknown> = { chezmoi: { os, arch, destDir: "/home/test" } };
+    if (machineType !== null) data.machineType = machineType;
+    const rendered = renderTemplate(installerTemplate, data);
+    renders.set(key, rendered);
+    return rendered;
 }
 
-test.each(["darwin", "linux"])("%s render passes bash -n", async (os) => {
+test.each([
+    ["darwin", "personal"],
+    ["darwin", "work"],
+    ["darwin", null],
+    ["linux", "personal"],
+] as const)("%s %p render passes bash -n", async (os, machineType) => {
     const root = await mkdtemp(path.join(tmpdir(), "install-script-render-"));
     temporaryDirectories.push(root);
     const script = path.join(root, "install.sh");
-    await writeFile(script, render(os));
+    await writeFile(script, render(os, "arm64", machineType));
     const result = run(["/bin/bash", "-n", script]);
     expect(result.exitCode, result.stderr).toBe(0);
 });
 
 // Runs the macOS Group 1 pre-scan and install loop with brew stubbed and only
 // the CLI casks declared. An `op` on PATH stands in for 1Password's .pkg.
-async function runGroupOne(options: { caskInstalled: boolean; opOnPath: boolean }) {
+async function runGroupOne(options: {
+    caskInstalled: boolean;
+    opOnPath: boolean;
+    packagesOnPath?: string[];
+}) {
     const rendered = render("darwin");
     const start = rendered.indexOf("# Pre-scan: check which brew packages");
     const end = rendered.indexOf("# Group 1.25:");
@@ -90,15 +87,16 @@ async function runGroupOne(options: { caskInstalled: boolean; opOnPath: boolean 
     const bin = path.join(root, "bin");
     const log = path.join(root, "brew.log");
     await mkdir(bin);
-    if (options.opOnPath) {
-        await writeFile(path.join(bin, "op"), "#!/bin/sh\n");
-        await chmod(path.join(bin, "op"), 0o755);
+    const packages = options.packagesOnPath ?? [];
+    for (const binary of [...(options.opOnPath ? ["op"] : []), ...packages]) {
+        await writeFile(path.join(bin, binary), "#!/bin/sh\n");
+        await chmod(path.join(bin, binary), 0o755);
     }
     const script = path.join(root, "group-one.sh");
     await writeFile(
         script,
         `ERRORS=0
-BREW_PACKAGES=()
+BREW_PACKAGES=(${packages.join(" ")})
 BREW_CLI_CASKS=(1password-cli)
 BREW_HOLDS_ABSENT=()
 info() { printf 'INFO: %s\\n' "$*"; }
@@ -144,6 +142,28 @@ test("an installed CLI cask is counted and not reinstalled", async () => {
     expect(result.log).not.toContain("install");
 });
 
+test("a declared package already on PATH is counted installed and not reinstalled", async () => {
+    const result = await runGroupOne({
+        caskInstalled: true,
+        opOnPath: false,
+        packagesOnPath: ["chezmoi"],
+    });
+    expect(result.output).toContain("INFO: Brew packages: 2/2 installed");
+    expect(result.output).not.toContain("CONFIRM:");
+    expect(result.log).not.toContain("install");
+});
+
+test.each(["darwin", "linux"])(
+    "%s op guidance names the macOS 27 Files & Folders permission",
+    (os) => {
+        const guidance = render(os).match(/^print_op_guidance\(\) \{[\s\S]*?^\}/m)?.[0];
+        expect(guidance).toBeDefined();
+        expect(guidance).toContain("macOS 27");
+        expect(guidance).toContain("Privacy & Security → Files & Folders");
+        expect(guidance).toContain("Data shared by 1Password");
+    },
+);
+
 // Evaluates a rendered top-level array assignment (one line or several) in bash
 // and returns its rows.
 function renderedArray(rendered: string, name: string): string[] {
@@ -158,17 +178,118 @@ function renderedArray(rendered: string, name: string): string[] {
 
 const obsidianRow = "obsidian|Obsidian|Productivity|Knowledge base";
 
+const openusageRow = "openusage|OpenUsage|AI|AI usage tracker";
+const libreofficeRow = "libreoffice|LibreOffice|Productivity|Office suite";
+
 test.each([
-    ["arm64", 23],
-    ["amd64", 22],
-] as const)("the %s core cask set has %i rows and includes obsidian", (arch, count) => {
-    const core = renderedArray(render("darwin", arch), "ALL_CASKS").filter(
-        (row) => row.split("|")[2] !== "Optional",
-    );
-    expect(core).toHaveLength(count);
-    expect(core).toContain(obsidianRow);
-    expect(core.indexOf(obsidianRow)).toBe(
-        core.indexOf("adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader") + 1,
+    ["arm64", "personal", 23],
+    ["amd64", "personal", 23],
+    ["arm64", "work", 24],
+    ["amd64", "work", 24],
+] as const)(
+    "the %s %s core cask set has %i rows and includes obsidian",
+    (arch, machineType, count) => {
+        const core = renderedArray(render("darwin", arch, machineType), "ALL_CASKS").filter(
+            (row) => row.split("|")[2] !== "Optional",
+        );
+        expect(core).toHaveLength(count);
+        expect(core).toContain(obsidianRow);
+        expect(core.indexOf(obsidianRow)).toBe(
+            core.indexOf("adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader") + 1,
+        );
+        expect(core).toContain(openusageRow);
+        expect(core.includes(libreofficeRow)).toBe(machineType === "work");
+    },
+);
+
+test.each([
+    ["arm64", "personal"],
+    ["amd64", "personal"],
+    ["arm64", "work"],
+    ["amd64", "work"],
+    ["arm64", null],
+] as const)(
+    "the %s %p render declares no conductor and only Mela from the App Store",
+    (arch, machineType) => {
+        const rendered = render("darwin", arch, machineType);
+        const casks = renderedArray(rendered, "ALL_CASKS").map((row) => row.split("|")[0]);
+        expect(casks).not.toContain("conductor");
+        expect(rendered).not.toMatch(/brew uninstall[^\n]*conductor/);
+        expect(renderedArray(rendered, "MAS_APPS")).toEqual(["1568924476|Mela|Recipe manager"]);
+    },
+);
+
+const sharedTaps = ["tarkah/tickrs", "achannarasappa/tap", "AlexsJones/llmfit", "schpet/tap"];
+const workTaps = ["elva-labs/elva", "avivsinai/tap", "clawscli/tap"];
+const sharedPackages = [
+    "git",
+    "git-delta",
+    "starship",
+    "eza",
+    "bat",
+    "zoxide",
+    "atuin",
+    "fzf",
+    "ripgrep",
+    "lazygit",
+    "worktrunk",
+    "terminal-notifier",
+    "fd",
+    "beads",
+    "dolt",
+    "gh",
+    "tmux",
+    "uv",
+    "mise",
+    "mas",
+    "wget",
+    "television",
+    "tarkah/tickrs/tickrs",
+    "achannarasappa/tap/ticker",
+    "age",
+    "chezmoi",
+    "mole",
+    "aoe",
+    "glow",
+    "mdfried",
+    "AlexsJones/llmfit/llmfit",
+    "tuicr",
+    "schpet/tap/linear",
+    "googleworkspace-cli",
+];
+const workPackages = [
+    "act",
+    "elva-labs/elva/awsesh",
+    "avivsinai/tap/bitbucket-cli",
+    "cocoapods",
+    "commitizen",
+    "mongosh",
+    "watchman",
+];
+const workCliCasks = ["azure-cli", "clawscli/tap/claws", "zulu@17"];
+
+test.each([
+    ["personal", sharedTaps, sharedPackages, ["1password-cli"]],
+    [null, sharedTaps, sharedPackages, ["1password-cli"]],
+    [
+        "work",
+        [...sharedTaps, ...workTaps],
+        [...sharedPackages, ...workPackages],
+        ["1password-cli", ...workCliCasks],
+    ],
+] as const)(
+    "the %p render declares its brew taps, packages and CLI casks",
+    (machineType, taps, packages, cliCasks) => {
+        const rendered = render("darwin", "arm64", machineType);
+        expect(renderedArray(rendered, "BREW_TAPS")).toEqual([...taps]);
+        expect(renderedArray(rendered, "BREW_PACKAGES")).toEqual([...packages]);
+        expect(renderedArray(rendered, "BREW_CLI_CASKS")).toEqual([...cliCasks]);
+    },
+);
+
+test("a config without a machine type renders the personal version rows", () => {
+    expect(renderedArray(render("darwin", "arm64", null), "BREW_VERSIONS")).toEqual(
+        renderedArray(render("darwin", "arm64", "personal"), "BREW_VERSIONS"),
     );
 });
 
@@ -188,11 +309,50 @@ test("android-studio is a core Dev cask right after dbeaver-community", () => {
     }
 });
 
+test.each([
+    ["elva-labs/elva/awsesh", "awsesh"],
+    ["avivsinai/tap/bitbucket-cli", "bkt"],
+    ["cocoapods", "pod"],
+    ["commitizen", "cz"],
+    ["mongosh", "mongosh"],
+    ["watchman", "watchman"],
+    ["act", "act"],
+])("pkg_bin maps %s to %s", (pkg, bin) => {
+    const pkgBin = render("darwin", "arm64", "work").match(/^pkg_bin\(\) \{[\s\S]*?^\}/m)?.[0];
+    expect(pkgBin).toBeDefined();
+    const result = run(["/bin/bash", "-c", `${pkgBin}\npkg_bin "$1"`, "pkg_bin", pkg]);
+    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.stdout).toBe(`${bin}\n`);
+});
+
+test("the non-macOS instructions name none of the work entries", () => {
+    const lines = render("linux", "amd64", "work").split("\n");
+    const cliTools = lines.filter((line) => line.startsWith('info "  CLI tools:'));
+    expect(cliTools.length).toBeGreaterThan(0);
+    for (const line of cliTools) expect(line.split(/[:,"]\s*/)).not.toContain("act");
+    const text = lines.join("\n");
+    for (const entry of [
+        "awsesh",
+        "bitbucket-cli",
+        "bkt",
+        "cocoapods",
+        "commitizen",
+        "mongosh",
+        "watchman",
+        "azure-cli",
+        "claws",
+        "zulu@17",
+        "twg",
+    ]) {
+        expect(text, entry).not.toContain(entry);
+    }
+});
+
 test("obsidian carries no brew pin or version freeze", () => {
     const rendered = render("darwin");
     for (const name of ["BREW_VERSIONS", "BREW_HOLDS"]) {
         const names = renderedArray(rendered, name).map((row) => row.split("|")[0]);
-        expect(names.length, name).toBeGreaterThan(0);
+        if (name === "BREW_VERSIONS") expect(names.length, name).toBeGreaterThan(0);
         expect(
             names.some((entry) => entry.split("/").pop() === "obsidian"),
             name,
@@ -1063,4 +1223,206 @@ test("Greptile's login and install lines are printed, and nothing pins or brews 
     for (const file of ["renovate.json", "dot_zshrc.tmpl"]) {
         expect(await readFile(path.join(repositoryRoot, file), "utf8")).not.toMatch(/greptile/i);
     }
+});
+
+const twgGroup = "# Group 1.6: twg";
+const twgInstaller = "https://teamwork-graph.atlassian.com/cli/install";
+
+// Runs the macOS twg step of a work render with twg, curl and the installer's
+// bash stubbed as asked.
+async function runTwgGroup(options: {
+    twg?: boolean;
+    confirmed?: boolean;
+    curlExit?: number;
+    installerExit?: number;
+}) {
+    const { root, bin } = await scratch("install-script-twg-");
+    const curlLog = path.join(root, "curl.log");
+    const installerLog = path.join(root, "installer.log");
+    if (options.twg) await writeExecutable(path.join(bin, "twg"), "#!/bin/sh\n");
+    await writeExecutable(
+        path.join(bin, "curl"),
+        `#!/bin/sh\nprintf '%s\\n' "$*" >> "$CURL_LOG"\necho 'echo installer'\nexit ${options.curlExit ?? 0}\n`,
+    );
+    await writeExecutable(
+        path.join(bin, "bash"),
+        `#!/bin/sh\n/bin/cat >> "$INSTALLER_LOG"\nexit ${options.installerExit ?? 0}\n`,
+    );
+    const script = path.join(root, "twg.sh");
+    // The real script sets pipefail, which is what lets a failed download count.
+    await writeFile(
+        script,
+        `set -o pipefail
+${shellHelpers}${section(render("darwin", "arm64", "work"), twgGroup, "# Television:")}
+printf 'ERROR_COUNT=%s\\n' "$ERRORS"
+`,
+    );
+    const result = run(["/bin/bash", script], {
+        PATH: bin,
+        CURL_LOG: curlLog,
+        INSTALLER_LOG: installerLog,
+        CONFIRMED: options.confirmed === false ? "0" : "1",
+    });
+    expect(result.exitCode, result.stderr).toBe(0);
+    return {
+        output: result.stdout,
+        curl: await readFile(curlLog, "utf8").catch(() => ""),
+        installer: await readFile(installerLog, "utf8").catch(() => ""),
+    };
+}
+
+test("the twg step runs Atlassian's installer when twg is missing", async () => {
+    const result = await runTwgGroup({});
+    expect(result.output).toContain(
+        "CONFIRM: Install twg (Atlassian Teamwork Graph CLI) with its official installer?",
+    );
+    expect(result.curl).toBe(`-fsSL --retry 2 ${twgInstaller}\n`);
+    expect(result.installer).toBe("echo installer\n");
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("the twg step skips a twg already on PATH", async () => {
+    const result = await runTwgGroup({ twg: true });
+    expect(result.output).toContain("INFO: twg — already installed, skipping");
+    expect(result.output).not.toContain("CONFIRM:");
+    expect(result.curl).toBe("");
+});
+
+test("a declined twg step downloads nothing", async () => {
+    const result = await runTwgGroup({ confirmed: false });
+    expect(result.output).toContain("INFO: Skipping twg.");
+    expect(result.curl).toBe("");
+    expect(result.installer).toBe("");
+});
+
+test.each([
+    ["download", { curlExit: 22 }],
+    ["installer", { installerExit: 1 }],
+] as const)("a failed twg %s is counted and the script continues", async (_, failure) => {
+    const result = await runTwgGroup(failure);
+    expect(result.output).toContain("ERROR: Failed to install twg");
+    expect(result.output).toContain("ERROR_COUNT=1");
+});
+
+test("the twg step renders only on work, after Group 1.5 puts ~/.local/bin on PATH", () => {
+    const work = render("darwin", "arm64", "work");
+    const pathExport = work.indexOf('export PATH="$OPENCODE_BIN_DIR:$HOME/.local/bin:$PATH"');
+    expect(pathExport).toBeGreaterThan(-1);
+    expect(work.indexOf(twgGroup)).toBeGreaterThan(pathExport);
+    for (const machineType of ["personal", null]) {
+        const rendered = render("darwin", "arm64", machineType);
+        expect(rendered, String(machineType)).not.toContain(twgGroup);
+        expect(rendered, String(machineType)).not.toContain(twgInstaller);
+    }
+});
+
+test.each(["personal", "work"])("no brew entry in the %s render names twg", (machineType) => {
+    const rendered = render("darwin", "arm64", machineType);
+    for (const name of ["BREW_TAPS", "BREW_PACKAGES", "BREW_CLI_CASKS", "BREW_VERSIONS"]) {
+        const rows = renderedArray(rendered, name);
+        expect(rows.length, name).toBeGreaterThan(0);
+        expect(
+            rows.some((row) => /twg|teamwork-graph/.test(row)),
+            name,
+        ).toBe(false);
+    }
+});
+
+// Runs the Catppuccin tmux plugin step against a temporary HOME. git rewrites the
+// GitHub URL to a local repository with tags v2.3.0 and v2.3.2, or to a missing
+// path when the repository is unreachable.
+async function catppuccinFixture() {
+    const { root } = await scratch("install-script-catppuccin-");
+    const origin = path.join(root, "origin");
+    const home = path.join(root, "home");
+    await mkdir(origin);
+    await mkdir(home);
+    const git = (...args: string[]) => {
+        const result = run([
+            "git",
+            "-C",
+            origin,
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            ...args,
+        ]);
+        expect(result.exitCode, result.stderr).toBe(0);
+    };
+    git("init", "-q");
+    for (const tag of ["v2.3.0", "v2.3.2"]) {
+        git("commit", "-q", "--allow-empty", "-m", tag);
+        git("tag", tag);
+    }
+    const plugin = path.join(home, ".config", "tmux", "plugins", "catppuccin", "tmux");
+    const env = (reachable: boolean) => ({
+        HOME: home,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: `url.file://${reachable ? origin : path.join(root, "missing")}.insteadOf`,
+        GIT_CONFIG_VALUE_0: "https://github.com/catppuccin/tmux.git",
+    });
+    const script = path.join(root, "catppuccin.sh");
+    await writeFile(
+        script,
+        `${shellHelpers}${section(render("darwin"), "# tmux plugin: Catppuccin", "# Group: gh CLI extensions")}`,
+    );
+    const step = (reachable = true) => {
+        const result = run(["/bin/bash", script], env(reachable));
+        expect(result.exitCode, result.stderr).toBe(0);
+        return result.stdout;
+    };
+    const checkout = (tag: string) => {
+        const result = run(
+            [
+                "git",
+                "clone",
+                "-q",
+                "--depth",
+                "1",
+                "--branch",
+                tag,
+                "https://github.com/catppuccin/tmux.git",
+                plugin,
+            ],
+            env(true),
+        );
+        expect(result.exitCode, result.stderr).toBe(0);
+    };
+    const describe = () => run(["git", "-C", plugin, "describe", "--tags"]).stdout.trim();
+    return { plugin, step, checkout, describe };
+}
+
+test("a fresh install clones the pinned Catppuccin tag shallowly", async () => {
+    const fixture = await catppuccinFixture();
+    const output = fixture.step();
+    expect(output).toContain("INFO:   tmux Catppuccin plugin installed successfully");
+    expect(fixture.describe()).toBe("v2.3.2");
+    expect(
+        run(["git", "-C", fixture.plugin, "rev-parse", "--is-shallow-repository"]).stdout.trim(),
+    ).toBe("true");
+});
+
+test("a checkout already at the pinned tag fetches nothing", async () => {
+    const fixture = await catppuccinFixture();
+    fixture.checkout("v2.3.2");
+    const output = fixture.step(false);
+    expect(output).toContain("INFO:   tmux Catppuccin plugin — already at v2.3.2, skipping");
+    expect(output).not.toContain("WARN:");
+});
+
+test("an older Catppuccin checkout moves to the pinned tag", async () => {
+    const fixture = await catppuccinFixture();
+    fixture.checkout("v2.3.0");
+    const output = fixture.step();
+    expect(output).toContain("INFO:   tmux Catppuccin plugin moved to v2.3.2");
+    expect(fixture.describe()).toBe("v2.3.2");
+});
+
+test("a Catppuccin checkout that cannot fetch the tag is left alone with a warning", async () => {
+    const fixture = await catppuccinFixture();
+    fixture.checkout("v2.3.0");
+    const output = fixture.step(false);
+    expect(output).toContain(`WARN: Could not move ${fixture.plugin} to v2.3.2; left as it is`);
+    expect(fixture.describe()).toBe("v2.3.0");
 });

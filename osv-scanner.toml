@@ -1,0 +1,5 @@
+# Accepted advisories live only here, as [[IgnoredVulns]] entries. Each entry needs:
+#   - an effectiveUntil date no more than 90 days after it is added,
+#   - a reason,
+#   - "Owner: pfe",
+#   - a follow-up task.

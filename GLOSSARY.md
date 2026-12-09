@@ -28,6 +28,10 @@ _Avoid_: mandatory account, core account
 The required accounts of the employer's organization, `work` and `work2`. Their quota belongs first to the work Mac.
 _Avoid_: company accounts, work pool
 
+**Personal accounts**:
+The accounts outside the employer's organization, `personal` and `personal2`. The counterpart of the **Work accounts**.
+_Avoid_: own accounts, private accounts, Pro accounts
+
 **Optional account**:
 An enrolled account the setup never demands; it may be unusable for months without making setup incomplete. `personal2` is the only one.
 _Avoid_: secondary account, extra account, seasonal account
@@ -63,6 +67,106 @@ _Avoid_: leftover, spare quota
 **Switch line**:
 The utilization at which autoswitch leaves the active account and above which no account is a proactive target. Each account has one line per machine type, applied to both its 5-hour and 7-day windows.
 _Avoid_: threshold (alone), limit
+
+### Claude Code sessions
+
+**Auto-compact window**:
+The conversation size at which Claude Code summarises a session to free context. Distinct from the model's maximum context, which it never exceeds.
+_Avoid_: compact limit, compaction level, context window
+
+### Homebrew packages
+
+**Frozen package**:
+A brew package the repo declares with a reference version. Every host pins it where it is installed; a newer upstream version is reported, never installed on its own.
+_Avoid_: pinned package (alone), locked package
+
+**Reference version**:
+The version declared for a frozen package, verified on its reference host.
+_Avoid_: target version, pinned version
+
+**Candidate version**:
+The upstream version of a frozen package that a review reads and an upgrade installs. It becomes the reference version once verified on the reference host.
+_Avoid_: target version, new version
+
+**Reference host**:
+The Mac whose installed version a reference version records: the Intel personal Mac, or the work Mac for a package declared only for the work machine type.
+_Avoid_: main machine, primary host
+
+**Drift**:
+The difference between a frozen package's reference version and the version a host has installed. Reported; only a sync corrects it, for a behind package, with consent.
+_Avoid_: mismatch, skew
+
+**Behind**:
+Said of a frozen package whose installed version is older than its reference version, revision included.
+_Avoid_: outdated (brew's word for a newer upstream version), stale, lagging
+
+**Sync**:
+Upgrading every behind frozen package on one host, with the person's consent. Brew installs the current version, so a sync can overshoot the reference version.
+_Avoid_: catch-up, enforce, update
+
+**Held package**:
+A brew package the repo blocks from being installed or advanced, because the version brew would install is wrong for this repo. It carries a reason and an exit condition.
+_Avoid_: pin (alone), frozen package, blocked package
+
+**Undeclared package**:
+A brew package installed on request on a host that the repo does not declare.
+_Avoid_: unpinned package, manual install
+
+**Shadowed package**:
+A declared package whose command resolves to a binary brew does not own, so the freeze neither pins nor reports the version that runs.
+_Avoid_: masked package, foreign install
+
+**Transitive formula**:
+A formula installed only because another package depends on it.
+_Avoid_: dependency (alone), library
+
+### Encryption
+
+**Identity**:
+The secret key that decrypts the repo's encrypted files. One for every Mac: each Mac keeps a copy, the password manager keeps the backup, and the repo never holds it.
+_Avoid_: private key, key pair, per-host key
+
+**Recipient**:
+The public counterpart of the identity, committed in the repo. Every encrypted file is encrypted to it.
+_Avoid_: public key (alone)
+
+**Classic identity**:
+An age X25519 **Identity** (`AGE-SECRET-KEY-1…`, **Recipient** `age1…`), as opposed to the post-quantum one (`AGE-SECRET-KEY-PQ-1…`, **Recipient** `age1pq1…`). A future quantum computer could read what was encrypted to it, ciphertext already in the public history included.
+_Avoid_: legacy key, old key
+
+### Tooling
+
+**CVE gate**:
+The check that fails a change when its lockfile resolves a package with a known advisory of blocking severity; below that severity it only reports.
+_Avoid_: audit, vulnerability scan
+
+**Accepted advisory**:
+An advisory the CVE gate ignores until a review date, recorded with a reason and an owner.
+_Avoid_: whitelist, suppression, exception
+
+**Secret scan**:
+The check that fails a change when the change, or the history it builds on, adds text matching a credential pattern.
+_Avoid_: leak check, gitleaks
+
+**False positive**:
+A Secret scan match that is not a credential, recorded with a reason so the Secret scan skips it. A real credential is never one: it is revoked and becomes a Revoked secret.
+_Avoid_: whitelist, allowlist, ignored leak, exception
+
+**Revoked secret**:
+A real credential that stays in history after it was revoked, recorded with its revocation date so the Secret scan skips that one occurrence; the same credential added again fails the Secret scan.
+_Avoid_: False positive, ignored leak
+
+**Workflow lint**:
+The check that fails a change when a CI workflow would not run as written: invalid syntax, a wrong expression or action input, or a shell mistake in one of its steps.
+_Avoid_: actionlint, workflow validation
+
+**Workflow audit**:
+The check that fails a change when a CI workflow could be abused: permissions broader than its jobs need, untrusted input reaching a command, credentials left where later steps can read them, or an action not pinned to an exact commit.
+_Avoid_: zizmor, workflow scan, workflow security scan
+
+**Accepted finding**:
+A Workflow lint or Workflow audit finding left in place on purpose, recorded with the reason it stays. Unlike an Accepted advisory, it has no review date.
+_Avoid_: False positive, which belongs to the Secret scan; suppression, whitelist, exception
 
 ### Knowledge
 

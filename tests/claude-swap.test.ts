@@ -2,6 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { access, chmod, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const chezmoiConfigTemplate = path.join(repositoryRoot, ".chezmoi.toml.tmpl");
@@ -816,28 +817,16 @@ describe("pinned claude-swap installer", () => {
     });
 
     test("renders an explicit command-free non-macOS skip", () => {
-        const result = run([
-            "chezmoi",
-            "execute-template",
-            "--config",
-            "/dev/null",
-            "--config-format",
-            "toml",
-            "--override-data",
-            JSON.stringify({
-                machineType: "personal",
-                chezmoi: { os: "linux", arch: "amd64" },
-            }),
-            "--file",
-            installerTemplate,
-        ]);
+        const rendered = renderTemplate(installerTemplate, {
+            machineType: "personal",
+            chezmoi: { os: "linux", arch: "amd64" },
+        });
 
-        expect(result.exitCode, result.stderr).toBe(0);
-        expect(result.stdout).toContain(
+        expect(rendered).toContain(
             "claude-swap: skipped — the managed account-switching integration is macOS-only",
         );
-        expect(result.stdout).not.toContain("claude-swap[menubar]==");
-        expect(result.stdout).not.toContain("uv tool install --managed-python");
+        expect(rendered).not.toContain("claude-swap[menubar]==");
+        expect(rendered).not.toContain("uv tool install --managed-python");
     });
 
     test("upgrades from the previous 0.29.0 pin and refreshes the menu service", async () => {
@@ -2252,6 +2241,7 @@ describe("claude-swap documentation", () => {
         expect(section).not.toContain("claude.ai/artifact/6TgAbxVLuaYbFj3Psick5k");
         expect(section).not.toContain("add-optional-claude-account");
         expect(section).toContain("<code>1.2.0</code>");
+        expect(section).toContain('<h3 id="advisor">Advisor</h3>');
         expect(manual.match(/<summary>\d+\./g)).toHaveLength(15);
         expect(manual.match(/<a href="#[^"]+">\d+\./g)).toHaveLength(15);
         expect(manual).toContain("<summary>15. Agent Sessions (Agent of Empires)</summary>");

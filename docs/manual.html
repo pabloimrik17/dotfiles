@@ -738,7 +738,11 @@
 
                     <h3>atuin (history)</h3>
                     <p class="note">
-                        Daemon-backed in-memory search indexing enabled for fast results.
+                        On macOS the atuin daemon runs as a launchd agent
+                        (<code>sh.atuin.daemon</code>); it records history. <kbd>Ctrl</kbd>+<kbd
+                            >R</kbd
+                        >
+                        searches in the default fuzzy mode, backed by SQLite.
                     </p>
                     <table>
                         <thead>
@@ -751,21 +755,6 @@
                             <tr>
                                 <td><kbd>Ctrl</kbd>+<kbd>R</kbd></td>
                                 <td>Full-text history search (replaces fzf Ctrl+R)</td>
-                            </tr>
-                            <tr>
-                                <td><kbd>?</kbd><code>describe what you want</code></td>
-                                <td>
-                                    AI-powered command generation from natural language (type
-                                    <kbd>?</kbd> at start of line)
-                                </td>
-                            </tr>
-                            <tr>
-                                <td><code>~/.config/atuin/TERMINAL.md</code></td>
-                                <td>
-                                    Stack/keybindings/conventions context auto-loaded by
-                                    <code>atuin ai</code> to inform <kbd>?</kbd> suggestions (zsh +
-                                    bun-only, owned keybindings, workflow shortcuts)
-                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -1149,7 +1138,12 @@
                             </tr>
                             <tr>
                                 <td><code>gf</code></td>
-                                <td><code>git fetch</code></td>
+                                <td>
+                                    <code>git fetch</code> &mdash;
+                                    <code>fetch.followRemoteHEAD = always</code> keeps
+                                    <code>origin/HEAD</code> on the remote's default branch (git
+                                    &ge;2.56)
+                                </td>
                             </tr>
                             <tr>
                                 <td><code>gfa</code></td>
@@ -1385,9 +1379,10 @@
                             <tr>
                                 <td><code>delta</code></td>
                                 <td>
-                                    Pager: side-by-side diffs, line numbers, navigate mode,
-                                    color-moved. Supports external subcommands (<code>delta rg</code
-                                    >, <code>delta diff</code>)
+                                    Pager: side-by-side diffs from 140 columns, unified below (split
+                                    tmux panes, previews), line numbers, navigate mode, color-moved.
+                                    Supports external subcommands (<code>delta rg</code>,
+                                    <code>delta diff</code>)
                                 </td>
                             </tr>
                             <tr>
@@ -1404,7 +1399,12 @@
                                     <kbd>V</kbd> opens <code>tuicr -w</code> to self-review the
                                     working tree (<kbd>W</kbd> is lazygit's universal diffing menu,
                                     so it is not free); diffs render through <code>delta</code> via
-                                    <code>git.diffRenderers</code>
+                                    <code>git.diffRenderers</code>, reading
+                                    <code>~/.gitconfig</code>
+                                    with side-by-side and navigate turned off.
+                                    <code>update.method: never</code>
+                                    &mdash; brew and the freeze choose the version, so lazygit opens
+                                    no update menu
                                 </td>
                             </tr>
                             <tr>
@@ -1567,9 +1567,16 @@
                                     chezmoi-managed: <code>catppuccin-mocha</code>,
                                     <code>no_update_check</code> (brew owns updates),
                                     <code>show_pr_checks</code>, <code>username</code>,
-                                    <code>diff_view</code> (<code>side-by-side</code>), five
-                                    <code>comment_types</code>, and the
-                                    <code>[export] intro</code>
+                                    <code>diff_view</code> (<code>side-by-side</code>),
+                                    <code>wrap</code> (long lines wrap;
+                                    <code>:set wrap!</code> toggles it),
+                                    <code>compact_folders</code> (a folder chain with one child each
+                                    takes one row),
+                                    <code>ignore_whitespace = "auto"</code> (whitespace-only changes
+                                    hidden where indentation is not syntax), five
+                                    <code>comment_types</code>, and in <code>[export]</code> the
+                                    <code>intro</code> and <code>code_context</code> (the export
+                                    quotes the commented lines)
                                 </td>
                             </tr>
                         </tbody>
@@ -1651,7 +1658,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>wt create &lt;name&gt;</code></td>
+                                <td><code>wt switch --create &lt;name&gt;</code></td>
                                 <td>Create worktree + auto-install deps (bun/pnpm/npm)</td>
                             </tr>
                             <tr>
@@ -1666,12 +1673,16 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td><code>wt commit</code></td>
+                                <td><code>wt step commit</code></td>
                                 <td>Commit with AI-generated message (Claude Haiku)</td>
                             </tr>
                             <tr>
-                                <td><code>wt cd &lt;name&gt;</code></td>
+                                <td><code>wt switch &lt;name&gt;</code></td>
                                 <td>Switch to worktree directory</td>
+                            </tr>
+                            <tr>
+                                <td><code>wt switch -</code></td>
+                                <td>Return to the previous worktree</td>
                             </tr>
                             <tr>
                                 <td><code>wt step &lt;alias&gt;</code></td>
@@ -1683,6 +1694,27 @@
                             <tr>
                                 <td><code>wt merge --no-ff</code></td>
                                 <td>Merge with semi-linear history (no fast-forward)</td>
+                            </tr>
+                            <tr>
+                                <td><code>wt merge --branch &lt;name&gt;</code></td>
+                                <td>Merge another branch without switching to its worktree</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <code
+                                        >wt switch --create --base refs/wt-backup/&lt;name&gt;
+                                        --no-hooks recovery/&lt;name&gt;</code
+                                    >
+                                </td>
+                                <td>
+                                    Recover work discarded by <code>wt remove --force</code> or
+                                    swept into a squash: wt backs it up to
+                                    <code>refs/wt-backup/&lt;name&gt;</code> first and prints this
+                                    command with the backup's SHA; list backups with
+                                    <code>git for-each-ref refs/wt-backup</code>. Ignored files and
+                                    changes inside submodules are not backed up, and a squash backs
+                                    up only what it stages
+                                </td>
                             </tr>
                             <tr>
                                 <td><code>wt wtpr</code></td>
@@ -1748,7 +1780,10 @@
                                 <td>pre-remove</td>
                                 <td>
                                     Syncs <code>.claude/settings.local.json</code> back to base via
-                                    jq merge
+                                    jq merge, under a lock so concurrent removals keep every entry.
+                                    If the lock stays held for about 5 s, it warns and skips the
+                                    merge; delete <code>.claude/.sync-claude.lock</code> in the base
+                                    worktree only when no removal is running
                                 </td>
                             </tr>
                         </tbody>
@@ -1756,8 +1791,8 @@
 
                     <div class="flow-only">
                         <strong>Flow: Isolated feature work</strong><br />
-                        <code>wt create feat-x</code> &rarr; auto deps install &rarr; code &rarr;
-                        <code>wt commit</code> (AI message) &rarr; merge
+                        <code>wt switch --create feat-x</code> &rarr; auto deps install &rarr; code
+                        &rarr; <code>wt step commit</code> (AI message) &rarr; merge
                     </div>
                 </div>
             </details>
@@ -2409,13 +2444,13 @@
                         Installed from the <code>schpet/tap</code> tap as
                         <code>schpet/tap/linear</code>, whose formula unpacks the sha256-pinned
                         release tarball. The install script freezes it at its
-                        <code>BREW_VERSIONS</code> row (<code>2.6.0</code>), the version the
-                        autonomous loop's <code>label-triage</code> step was verified against. A
-                        host that installs after a newer tap release gets that release and a drift
-                        warning. To raise the row, run the triage checklist next to the
-                        <code>BREW_PACKAGES</code> declaration on the candidate release, then
-                        <code>brew-upgrade-pinned schpet/tap/linear</code> and bump the row. On
-                        Linux, install it by hand at that version.
+                        <code>BREW_VERSIONS</code> row (<code>4.0.0</code>), the version the
+                        autonomous loop was verified against. A host that installs after a newer tap
+                        release gets that release and a drift warning. To raise the row, run
+                        <code>brew-upgrade-pinned schpet/tap/linear</code>, then a dry iteration of
+                        the autonomous loop (<code>/autonomous:loop</code> without
+                        <code>--apply</code>), and bump the row once it reads the Linear tasks
+                        without error. On Linux, install it by hand at that version.
                     </p>
                     <table>
                         <thead>
@@ -2510,13 +2545,12 @@
                     <h3>1Password CLI (op)</h3>
                     <p class="note">
                         Homebrew's <code>1password-cli</code> cask (<code>BREW_CLI_CASKS</code>) is
-                        frozen at the <code>1password-cli|2.41.0</code> row of
-                        <code>BREW_VERSIONS</code>. Only the cask counts as installed: an
-                        <code>op</code> from 1Password's <code>.pkg</code> does not, and blocks the
-                        cask on Intel; remove it and re-run. To upgrade, run
-                        <code>brew-upgrade-pinned 1password-cli</code> and bump the row. Never run
-                        <code>op update</code>: it downloads releases outside Homebrew. On Linux,
-                        install with apt, dnf or the release binary per
+                        frozen at its <code>1password-cli</code> row of <code>BREW_VERSIONS</code>.
+                        Only the cask counts as installed: an <code>op</code> from 1Password's
+                        <code>.pkg</code> does not, and blocks the cask on Intel; remove it and
+                        re-run. To upgrade, run <code>brew-upgrade-pinned 1password-cli</code> and
+                        bump the row. Never run <code>op update</code>: it downloads releases
+                        outside Homebrew. On Linux, install with apt, dnf or the release binary per
                         <code>https://developer.1password.com/docs/cli/get-started</code>.
                     </p>
                     <table>
@@ -2547,6 +2581,19 @@
                                 <td>
                                     Check the integration; the app asks you to authorize the
                                     terminal session
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Privacy &amp; Security &rarr; Files &amp; Folders (macOS 27)
+                                </td>
+                                <td>
+                                    If <code>op</code> reports no accounts with the integration on,
+                                    turn on the setting that starts with
+                                    <strong>Data shared by 1Password</strong> for your terminal
+                                    under System Settings, then quit and reopen the terminal. If it
+                                    is not listed, run an <code>op</code> command in that terminal,
+                                    choose <strong>Allow</strong> and check again
                                 </td>
                             </tr>
                         </tbody>
@@ -2601,14 +2648,18 @@
                             <tr>
                                 <td>
                                     <code
-                                        >mkdir -p ~/.config/chezmoi &amp;&amp; age-keygen -o
+                                        >mkdir -p ~/.config/chezmoi &amp;&amp; age-keygen -pq -o
                                         ~/.config/chezmoi/key.txt &amp;&amp; chmod 600
                                         ~/.config/chezmoi/key.txt</code
                                     >
                                 </td>
                                 <td>
-                                    Generate a new keypair (first machine only; back up to password
-                                    manager)
+                                    Generate the post-quantum identity (first Mac only, after
+                                    <code>brew install age</code>). Save the file to the password
+                                    manager immediately and commit its
+                                    <code>age1pq1&hellip;</code> recipient to
+                                    <code>.chezmoi.toml.tmpl</code>;
+                                    <code>age-keygen -y ~/.config/chezmoi/key.txt</code> prints it
                                 </td>
                             </tr>
                         </tbody>
@@ -2617,7 +2668,8 @@
                         <strong>Flow: Update encrypted positions</strong><br />
                         <code>$EDITOR ~/.ticker.yaml</code> &rarr;
                         <code>chezmoi re-add --encrypt ~/.ticker.yaml</code> &rarr;
-                        <code>chezmoi git add encrypted_dot_ticker.yaml.age</code> &rarr; commit
+                        <code>chezmoi git add encrypted_private_dot_ticker.yaml.age</code> &rarr;
+                        commit
                     </div>
                     <div class="flow-only">
                         <strong>Flow: Add or rotate a shell secret</strong><br />
@@ -2663,6 +2715,69 @@
                         <code>chmod 600 ~/.config/chezmoi/key.txt</code> &rarr;
                         <code>chezmoi apply</code>
                     </div>
+                    <div class="warn">
+                        <strong>One identity, mode 600, backed up.</strong> The same identity
+                        decrypts on every Mac; each Mac keeps a copy and the password manager keeps
+                        the backup. Mode 600 is required, not advised: the first
+                        <code>chezmoi apply</code> runs before <code>age</code> is installed, so
+                        chezmoi decrypts with its built-in age, which refuses an identity readable
+                        by group or others. Losing the identity without a backup makes every
+                        committed <code>.age</code> file unrecoverable.
+                    </div>
+
+                    <h3>chezmoi apply conflicts</h3>
+                    <p>
+                        When a target changed since chezmoi last wrote it,
+                        <code>chezmoi apply</code> asks
+                        <code>&lt;target&gt; has changed since chezmoi last wrote it</code>. Answer
+                        with one letter; case matters.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Key</th>
+                                <th>Choice</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><kbd>d</kbd></td>
+                                <td><code>diff</code> &mdash; show the diff, then ask again</td>
+                            </tr>
+                            <tr>
+                                <td><kbd>o</kbd></td>
+                                <td><code>overwrite</code> &mdash; overwrite this target</td>
+                            </tr>
+                            <tr>
+                                <td><kbd>a</kbd></td>
+                                <td>
+                                    <code>all-overwrite</code> &mdash; overwrite this and every
+                                    later target without asking
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><kbd>s</kbd></td>
+                                <td>
+                                    <code>skip</code> &mdash; keep this target; ask again at the
+                                    next conflict
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><kbd>S</kbd></td>
+                                <td>
+                                    <code>Skip-conflicts</code> &mdash; keep this target and every
+                                    later conflicting one, apply the rest; this run only
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><kbd>q</kbd></td>
+                                <td>
+                                    <code>quit</code> &mdash; stop with exit 0; targets already
+                                    written stay
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </details>
 
@@ -2714,15 +2829,101 @@
                                 </td>
                             </tr>
                             <tr>
+                                <td><code>brew-sync-frozen</code></td>
+                                <td>
+                                    Sync this host: upgrade every frozen package behind its row in
+                                    <code>.chezmoitemplates/brew-versions</code>, one at a time, and
+                                    pin it again even if the upgrade fails or is interrupted. Skips
+                                    held packages and packages installed from another source, naming
+                                    each. Warns when brew lands above the row, since brew installs
+                                    only the current version. On amd64 it stops below 13 GiB free.
+                                    macOS only
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>brew-sync-frozen --list</code></td>
+                                <td>
+                                    Preview: each behind package with its installed version, its row
+                                    and the version brew would install; changes nothing
+                                </td>
+                            </tr>
+                            <tr>
                                 <td><code>brewsp</code></td>
                                 <td>
-                                    List frozen and held packages. The install script declares
-                                    <code>BREW_VERSIONS</code> for every brew formula, CLI cask and
-                                    font cask it installs, pins them, and warns when a pinned
-                                    version differs. <code>BREW_HOLDS</code> carry a reason and exit
+                                    List frozen and held packages. The install script renders
+                                    <code>BREW_VERSIONS</code> and <code>BREW_HOLDS</code> from
+                                    <code>.chezmoitemplates/brew-versions</code> and
+                                    <code>brew-holds</code>, covering every brew formula, CLI cask
+                                    and font cask it installs, pins them, and warns when a pinned
+                                    version differs. After that freeze pass it lists any behind
+                                    package and asks once, <code>[y/N]</code>, whether to sync;
+                                    without a terminal nothing is upgraded.
+                                    <code>DOTFILES_BREW_SYNC=no</code> skips the offer;
+                                    <code>yes</code> accepts it without the prompt, only at a
+                                    terminal. <code>BREW_HOLDS</code> carry a reason and exit
                                     condition; a missing held package is skipped with a warning.
                                     Chezmoi re-runs the script when its rendered content changes. A
-                                    hand-made <code>brew pin</code> is invisible to the repo
+                                    hand-made <code>brew pin</code> is invisible to the repo.
+                                    Work-only packages and their rows render only when
+                                    <code>machineType</code> is <code>work</code>; their reference
+                                    versions come from the work Mac
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="note">
+                        <strong>chezmoi is frozen too.</strong> A new Mac installs it by hand with
+                        <code>brew install chezmoi</code> before the first
+                        <code>chezmoi apply</code>. That apply's install script pins it and warns
+                        when it differs from its <code>BREW_VERSIONS</code> row, without downgrading
+                        it.
+                    </p>
+                    <p class="note">
+                        <strong>mise is frozen too.</strong> The git hooks and CI run the pinned
+                        scanners and linters through it, and the hooks need mise
+                        <code>2026.11.15</code> or newer to read <code>mise.lock</code>. The install
+                        script installs it and pins it like any declared package. CI installs the
+                        version of its <code>BREW_VERSIONS</code> row (without a <code>_N</code>
+                        revision suffix); when you bump the row, bump the
+                        <code>version</code> of each <code>jdx/mise-action</code> step under
+                        <code>.github/</code> with it, or the tests fail. Upgrade it with
+                        <code>brew-upgrade-pinned mise</code>.
+                    </p>
+
+                    <h3>Work machine packages</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Package</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Formulae</td>
+                                <td>
+                                    <code>act</code>, <code>awsesh</code>,
+                                    <code>bkt</code> (bitbucket-cli), <code>pod</code> (cocoapods),
+                                    <code>cz</code> (commitizen), <code>mongosh</code>,
+                                    <code>watchman</code> &mdash; frozen
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>CLI casks</td>
+                                <td>
+                                    <code>az</code> (azure-cli), <code>claws</code>,
+                                    <code>zulu@17</code> (JDK 17; pkg, asks for sudo) &mdash; frozen
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>LibreOffice</td>
+                                <td>Core app cask, work only</td>
+                            </tr>
+                            <tr>
+                                <td><code>twg</code></td>
+                                <td>
+                                    Atlassian Teamwork Graph CLI from its official installer (Group
+                                    1.6), outside the freeze; upgrade with <code>twg upgrade</code>
                                 </td>
                             </tr>
                         </tbody>
@@ -2757,6 +2958,12 @@
                         &rarr; bump its <code>BREW_VERSIONS</code> row &rarr;
                         <code>update-extra</code> (self-updating tools handle themselves;
                         repo-pinned tools use a pin bump; held packages stay put by declaration)
+                    </div>
+                    <div class="flow-only">
+                        <strong>Flow: Catch a host up to its rows</strong><br />
+                        <code>brew-sync-frozen --list</code> &rarr; check the brew column for
+                        overshoot &rarr; <code>brew-sync-frozen</code> (or answer <code>y</code> to
+                        the offer in <code>chezmoi update</code>)
                     </div>
 
                     <h3 id="knowledge-base-install">Knowledge base (Obsidian)</h3>
@@ -3286,8 +3493,8 @@
                     <p>
                         For a persistent managed opt-out, change <code>tui</code> to
                         <code>"default"</code> in <code>dot_claude/modify_settings.json.tmpl</code>
-                        and apply it. Ordinary tmux sessions need mouse mode for wheel scrolling
-                        (already enabled by these dotfiles); fullscreen is incompatible with
+                        and apply it. Ordinary tmux sessions need mouse mode for wheel scrolling (on
+                        by default since tmux 3.8); fullscreen is incompatible with
                         <code>tmux -CC</code>. See the
                         <a href="https://code.claude.com/docs/en/fullscreen"
                             >official fullscreen guide</a
@@ -3328,6 +3535,130 @@
                             <tr>
                                 <td><code>CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude</code></td>
                                 <td>Skip Code Mode for one launch</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3 id="advisor">Advisor</h3>
+                    <p>
+                        Chezmoi sets <code>advisorModel</code> in
+                        <code>~/.claude/settings.json</code>: <code>"fable"</code> when
+                        <code>machineType=work</code>, <code>"opus"</code> everywhere else (unset
+                        included). Every <code>chezmoi apply</code> enforces it and undoes
+                        <code>/advisor</code>, including <code>/advisor off</code>. An apply without
+                        <code>uv</code> on PATH leaves the file as it is; the next apply with
+                        <code>uv</code> sets it.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>/advisor &lt;model&gt;</code> then <code>/clear</code>
+                                </td>
+                                <td>Override until the next apply</td>
+                            </tr>
+                            <tr>
+                                <td><code>claude --settings '{"advisorModel":"opus"}'</code></td>
+                                <td>Override for one launch</td>
+                            </tr>
+                            <tr>
+                                <td>When it applies</td>
+                                <td>From the next launch; running sessions keep their advisor</td>
+                            </tr>
+                            <tr>
+                                <td>Fable allowance (work)</td>
+                                <td>
+                                    Team premium seat: Fable up to 50% of the weekly limit. Past
+                                    that, org usage credits are off, so the advisor drops silently
+                                    until the weekly reset. Stopgap: <code>/advisor opus</code> then
+                                    <code>/clear</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Fable main model (non-work)</td>
+                                <td>
+                                    The <code>opus</code> advisor is dropped silently, so
+                                    <code>/model fable</code> runs with no advisor
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Billing risk (work)</td>
+                                <td>
+                                    Fable overage consent is already stored. If the work org turns
+                                    usage credits on, Fable past the allowance bills the employer
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>All options</td>
+                                <td>
+                                    <code
+                                        >openspec/explorations/claude-advisor-options-2026-12-03.md</code
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3>Auto-compact window</h3>
+                    <p>
+                        Chezmoi pins <code>autoCompactWindow</code> to <code>500000</code> (500K) at
+                        the top level of <code>~/.claude/settings.json</code>, the same on personal
+                        and work machines.
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Topic</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>/autocompact</code>
+                                </td>
+                                <td>
+                                    Saves a per-model override in
+                                    <code>modelSettings.&lt;model&gt;.autoCompactWindow</code>; it
+                                    wins over the pin and survives <code>chezmoi apply</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Clear an override</td>
+                                <td>
+                                    Delete the
+                                    <code>modelSettings.&lt;model&gt;.autoCompactWindow</code>
+                                    entry. <code>/autocompact 500k</code> saves a new 500K override,
+                                    which does not follow a later change to the pin
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Invalid value</td>
+                                <td>
+                                    Claude Code ignores a top-level value that is not an integer of
+                                    at least 100000 (<code>"400k"</code>, <code>99999</code>)
+                                    without a warning, and uses Anthropic's served value
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>/autocompact auto</code></td>
+                                <td>
+                                    Saves <code>"auto"</code> for that model and hands it back to
+                                    Anthropic's served value
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>CLAUDE_CODE_AUTO_COMPACT_WINDOW=500000 claude</code></td>
+                                <td>
+                                    Sets the window for one launch; overrides every settings file
+                                    and blocks <code>/autocompact</code>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -3379,8 +3710,11 @@
                                 <td>Requirements</td>
                                 <td>
                                     <code>bun</code> and the <code>openusage</code> CLI on
-                                    <code>PATH</code>. OpenUsage is installed manually; without it
-                                    the gate reports <code>not-evaluable</code>
+                                    <code>PATH</code>. OpenUsage is a core cask on every host; its
+                                    CLI ships inside the app
+                                    (<code>Contents/Helpers/openusage</code>), and the app links it
+                                    to <code>/usr/local/bin/openusage</code>. Without it the gate
+                                    reports <code>not-evaluable</code>
                                 </td>
                             </tr>
                             <tr>
@@ -3968,6 +4302,15 @@
                         <code>.beads/config.yaml</code> can neither disable nor re-enable it.
                     </p>
 
+                    <h3>dolt release check (off)</h3>
+                    <p>
+                        The shell exports <code>DOLT_DISABLE_VERSION_CHECKS=true</code>. dolt is a
+                        frozen package, behind its newest release by design; without the variable
+                        <code>dolt version</code> warns whenever a newer release exists, which it
+                        looks up over the network once a week. <code>.zshrc</code> sets it, so
+                        interactive shells and what they start have it; other shells do not.
+                    </p>
+
                     <h3>claude-swap accounts and quota (macOS)</h3>
                     <p>
                         Chezmoi pins
@@ -4508,6 +4851,17 @@
                                         >superpowers@git+https://github.com/obra/superpowers.git</code
                                     >
                                     package; workflows use OpenCode's native skill discovery
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>worktrunk</td>
+                                <td>
+                                    Creates OpenCode's worktrees through worktrunk and shows 🤖/💬
+                                    in
+                                    <code>wt list</code>; the install script runs
+                                    <code>wt config plugins opencode install --yes</code>, which
+                                    writes
+                                    <code>~/.config/opencode/plugins/worktrunk.ts</code>
                                 </td>
                             </tr>
                         </tbody>
@@ -5218,8 +5572,8 @@
                             <tr>
                                 <td>Theme</td>
                                 <td>
-                                    <code>catppuccin-mocha</code> (custom), <code>truecolor</code>,
-                                    unread sessions in teal
+                                    <code>catppuccin-mocha</code> (custom) &mdash; unread sessions
+                                    in teal, the favourites star in yellow
                                 </td>
                             </tr>
                             <tr>
@@ -5227,18 +5581,13 @@
                                 <td><code>claude</code></td>
                             </tr>
                             <tr>
-                                <td>Delete guard</td>
-                                <td>
-                                    <code>confirm_delete = true</code> &mdash; confirmation before
-                                    deleting a session from the TUI
-                                </td>
-                            </tr>
-                            <tr>
                                 <td>Trash retention</td>
                                 <td>
-                                    <code>trash_retention_days = 10</code> &mdash; a trashed session
-                                    keeps its transcript and worktree for 10 days, then AoE purges
-                                    it (schema default is 30)
+                                    <code>trash_retention_minutes = 14400</code> &mdash; a trashed
+                                    session keeps its transcript and worktree for 10 days, then AoE
+                                    purges it (schema default is 30 days); restore one with
+                                    <kbd>Ctrl</kbd>+<kbd>K</kbd> &rarr;
+                                    <em>Restore selected Trash session</em>
                                 </td>
                             </tr>
                             <tr>
@@ -5249,21 +5598,40 @@
                                 </td>
                             </tr>
                             <tr>
+                                <td>Idle stop</td>
+                                <td>
+                                    <code>auto_stop_idle_secs = 14400</code> &mdash; a session left
+                                    Idle with no tmux client attached stops after 4 hours. The stop
+                                    kills its tmux session (scrollback, unsent input, background
+                                    processes); a restart resumes the same conversation
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Daemon</td>
+                                <td>
+                                    any <code>aoe</code> command starts a background daemon that
+                                    outlives the TUI; <code>aoe daemon status</code> /
+                                    <code>stop</code> / <code>restart</code>
+                                </td>
+                            </tr>
+                            <tr>
                                 <td>Status hooks</td>
                                 <td>
                                     <code>terminal-notifier</code> on waiting/idle/error &mdash;
                                     distinct sounds (Glass / &mdash; / Basso),
                                     <code>$AOE_SESSION_TITLE</code>;
                                     <code>-group "aoe-$AOE_SESSION_ID"</code> replaces the session's
-                                    previous notification
+                                    previous notification; <code>-activate</code> focuses Ghostty on
+                                    click. The daemon runs them, so they fire with the TUI closed
                                 </td>
                             </tr>
                             <tr>
                                 <td>Sound</td>
                                 <td>
-                                    <code>enabled = true</code> &mdash; state-transition audio
-                                    (assets via <code>aoe sounds install</code>,
-                                    <code>.chezmoiignore</code>d)
+                                    <code>enabled = true</code> &mdash; waiting plays
+                                    <code>waiting.wav</code>, error plays <code>error.wav</code>;
+                                    start, running and idle are silent. TUI open only (assets via
+                                    <code>aoe sounds install</code>, <code>.chezmoiignore</code>d)
                                 </td>
                             </tr>
                             <tr>
@@ -5297,20 +5665,16 @@
                                 </td>
                             </tr>
                             <tr>
-                                <td>tmux mouse</td>
-                                <td>
-                                    <code>auto</code> &mdash; defers to
-                                    <code>~/.tmux.conf</code> (<code>mouse on</code>); no second
-                                    source of truth
-                                </td>
-                            </tr>
-                            <tr>
                                 <td>Worktree submodules</td>
                                 <td><code>init_submodules = false</code></td>
                             </tr>
                             <tr>
                                 <td>Update check</td>
                                 <td><code>off</code> &mdash; updates via brew + chezmoi</td>
+                            </tr>
+                            <tr>
+                                <td>Telemetry</td>
+                                <td><code>[telemetry] enabled = false</code></td>
                             </tr>
                         </tbody>
                     </table>
@@ -5345,20 +5709,64 @@
                             <tr>
                                 <td>Status column</td>
                                 <td>
-                                    self-gating session-status hooks across eight events, baked into
-                                    <code>~/.claude/settings.json</code>, report Claude state to AoE
-                                    (no-op when <code>$AOE_INSTANCE_ID</code> is unset). An apply
-                                    replaces only the hook groups AoE itself claims (every command
-                                    ends in <code>0 # aoe-hooks</code> or carries the legacy
-                                    <code>aoe-hooks/$AOE_INSTANCE_ID</code> path); groups other
-                                    tools add, such as Rex's <code>SessionStart</code> hook, survive
+                                    AoE writes its own session-status hook groups into
+                                    <code>~/.claude/settings.json</code> when it launches a session
+                                    (no-op when <code>$AOE_INSTANCE_ID</code> is unset). The chezmoi
+                                    merge passes every <code>hooks</code> group through, AoE's and
+                                    other tools' (such as Rex's <code>SessionStart</code>), and only
+                                    deletes <code>hooks.PreCompact</code>. A new machine gets AoE's
+                                    groups with its first session
                                 </td>
                             </tr>
                             <tr>
-                                <td>Conductor</td>
+                                <td>Session list</td>
                                 <td>
-                                    GUI alternative on Apple-Silicon Macs (cask, arm64-only) &mdash;
-                                    see README
+                                    <kbd>g</kbd> group by (status, repository owner&hellip;);
+                                    <kbd>y</kbd> hide stopped sessions in groups; <kbd>f</kbd>
+                                    favourite, pinned to the top of its group in every sort;
+                                    <kbd>Ctrl</kbd>+<kbd>K</kbd> command palette
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Notification permission</td>
+                                <td>
+                                    terminal-notifier posts only once macOS allows it. First grant:
+                                    <code
+                                        >open -n "$(brew --prefix
+                                        terminal-notifier)/terminal-notifier.app" --args -message
+                                        test</code
+                                    >. Once denied, macOS no longer asks: turn it on in System
+                                    Settings &gt; Notifications &gt; terminal-notifier; if it is not
+                                    listed, run
+                                    <code
+                                        >tccutil reset UserNotification
+                                        fr.julienxx.oss.terminal-notifier</code
+                                    >
+                                    and the first-grant command again.
+                                    <code>chezmoi apply</code> checks it on a new machine and after
+                                    each terminal-notifier upgrade; any time:
+                                    <code>terminal-notifier -diagnose</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>tmux 3.8</td>
+                                <td>
+                                    <code>mouse</code> is on by default; <kbd>Ctrl</kbd>+drag in a
+                                    pane opens a floating pane, <kbd>Alt</kbd>+drag moves one;
+                                    <kbd>prefix</kbd> <kbd>Tab</kbd> switches windows,
+                                    <kbd>prefix</kbd> <kbd>⇧</kbd>+<kbd>Tab</kbd> sessions
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Upgrading aoe or tmux</td>
+                                <td>
+                                    one window per host: quit the TUI and run
+                                    <code>aoe daemon stop</code>, upgrade from a terminal outside
+                                    tmux, run <code>aoe</code> once by hand (it migrates and can
+                                    take a minute), then <code>tmux kill-server</code> from outside
+                                    tmux so the new tmux takes over (it ends every session). On the
+                                    Intel Mac aoe builds from source and needs <code>node</code>,
+                                    uninstalled afterwards
                                 </td>
                             </tr>
                         </tbody>

@@ -1,0 +1,82 @@
+name: OSV scan
+description: Scan bun.lock with osv-scanner, report every finding, upload SARIF and apply the CVE gate.
+
+runs:
+    using: composite
+    steps:
+        # The mise action adds --locked only when mise.lock exists, so a missing lock must fail here.
+        - name: Require mise.lock
+          shell: bash
+          run: |
+              test -f mise.lock || { echo "::error::mise.lock is missing, so osv-scanner cannot be installed locked."; exit 1; }
+
+        # No cache, so every run downloads the scanner and checks it against mise.lock.
+        - name: Install mise and osv-scanner
+          uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+          with:
+              version: 2026.12.5
+              cache: false
+              install_args: osv-scanner
+
+        # Exit 1 means findings; any other non-zero exit is a scanner error.
+        # jq -e takes its status from the last document only, so the output must be exactly one.
+        - name: Scan for advisories
+          shell: bash
+          run: |
+              status=0
+              osv-scanner scan source -L bun.lock --config osv-scanner.toml --format json > "$RUNNER_TEMP/osv.json" || status=$?
+              case "$status" in
+                  0 | 1) ;;
+                  *)
+                      echo "::error::osv-scanner exited with $status."
+                      exit "$status"
+                      ;;
+              esac
+              jq -e -s 'length == 1 and (.[0].results | type == "array")' "$RUNNER_TEMP/osv.json" > /dev/null || {
+                  echo "::error::osv-scanner output is not one JSON document with a results array."
+                  exit 1
+              }
+
+        # GitHub shows only some annotations per step; the job summary lists every finding.
+        - name: Report findings
+          shell: bash
+          run: |
+              jq -r --arg output annotations -f .github/osv-gate.jq "$RUNNER_TEMP/osv.json"
+              jq -r --arg output summary -f .github/osv-gate.jq "$RUNNER_TEMP/osv.json" >> "$GITHUB_STEP_SUMMARY"
+
+        - name: Scan for SARIF
+          shell: bash
+          run: |
+              status=0
+              osv-scanner scan source -L bun.lock --config osv-scanner.toml --format sarif > "$RUNNER_TEMP/osv.sarif" || status=$?
+              case "$status" in
+                  0 | 1) ;;
+                  *)
+                      echo "::error::osv-scanner exited with $status."
+                      exit "$status"
+                      ;;
+              esac
+
+        - name: Upload SARIF
+          if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+          uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+          with:
+              sarif_file: ${{ runner.temp }}/osv.sarif
+              category: osv-scanner
+
+        # report: a blocking finding only prints a notice and the step passes; scan errors still fail.
+        - name: Evaluate CVE gate
+          shell: bash
+          env:
+              CVE_GATE_MODE: block
+          run: |
+              status=0
+              jq -e -f .github/osv-gate.jq "$RUNNER_TEMP/osv.json" > /dev/null || status=$?
+              if [[ "$status" -eq 1 ]]; then
+                  if [[ "$CVE_GATE_MODE" == report ]]; then
+                      echo "The CVE gate would block in block mode; see the job summary."
+                      exit 0
+                  fi
+                  echo "::error::The CVE gate blocks; see the job summary."
+              fi
+              exit "$status"

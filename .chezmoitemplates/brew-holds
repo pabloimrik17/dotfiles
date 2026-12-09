@@ -1,0 +1,2 @@
+{{- /* BREW_HOLDS entries for the install script and brew-sync-frozen. Format and
+rules: the comment above BREW_HOLDS in run_onchange_install-packages.sh.tmpl. */}}

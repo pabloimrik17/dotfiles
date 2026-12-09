@@ -1,0 +1,80 @@
+# lazygit — Catppuccin Mocha (Blue) theme
+# https://github.com/catppuccin/lazygit
+
+gui:
+    # Nerd Font glyphs for branch/file icons. `showIcons` is NOT also needed:
+    # it is declared deprecated upstream and its only consumer is unreachable
+    # once nerdFontsVersion is set, so setting it was a no-op. Since 0.64.0 an
+    # open PR renders its checks state as plain Unicode, needing no icon font.
+    nerdFontsVersion: "3"
+    # Give the side panels only the height their content needs (0.64.0).
+    # Must be a direct child of `gui:` — lazygit unmarshals without
+    # KnownFields, so nesting it under `theme:` would be a silent no-op.
+    shrinkSidePanelsToContent: true
+    theme:
+        activeBorderColor:
+            - "#89b4fa"
+            - bold
+        inactiveBorderColor:
+            - "#a6adc8"
+        searchingActiveBorderColor:
+            - "#f9e2af"
+        optionsTextColor:
+            - "#89b4fa"
+        selectedLineBgColor:
+            - "#313244"
+        inactiveViewSelectedLineBgColor:
+            - "#6c7086"
+        cherryPickedCommitFgColor:
+            - "#89b4fa"
+        cherryPickedCommitBgColor:
+            - "#45475a"
+        markedBaseCommitFgColor:
+            - "#89b4fa"
+        markedBaseCommitBgColor:
+            - "#f9e2af"
+        unstagedChangesColor:
+            - "#f38ba8"
+        defaultFgColor:
+            - "#cdd6f4"
+        # Under `theme` since 0.66: left at `gui.authorColors`, lazygit migrates
+        # the key and rewrites this whole chezmoi-managed file.
+        authorColors:
+            "*": "#b4befe"
+
+# brew and the BREW_VERSIONS freeze choose lazygit's version, so no update menu
+# at startup.
+update:
+    method: never
+
+# Render diffs through delta (0.64.0 key name): lazygit does not inherit the git
+# pager. delta still reads ~/.gitconfig and its Catppuccin include; the flags turn
+# off side-by-side and navigate, which do not fit lazygit's panel (a flag
+# overrides a gitconfig switch since delta 0.21).
+# Only `diffRenderers` is written here: the superseded `git.pagers` key triggers
+# lazygit's migration, which rewrites this whole chezmoi-managed file.
+# A single entry means there is nothing to cycle, so no keybinding is needed.
+git:
+    diffRenderers:
+        - command: delta --side-by-side=false --navigate=false --paging=never
+
+# Open the selected file rendered via the mdview dispatcher (glow / mdfried).
+# `output: terminal` hands the terminal to the viewer and resumes lazygit on exit
+# (the modern, non-deprecated form of `subprocess: true` — using the deprecated
+# key makes lazygit migrate + rewrite this whole file, which drifts from chezmoi).
+# This views a whole document; diffs remain delta's job (unchanged).
+# `{{.SelectedFile...}}` is lazygit's own template: keep this file out of chezmoi
+# templating (no .tmpl suffix), or chezmoi tries to resolve it.
+customCommands:
+    - key: "g"
+      context: "files"
+      command: "mdview {{.SelectedFile.Name | quote}}"
+      output: terminal
+      description: "Open file rendered (mdview: glow/mdfried)"
+    # V (reView), not W: W is lazygit's universal `diffingMenu`, so it is live
+    # in the files context too and binding it here would shadow a built-in.
+    - key: "V"
+      context: "files"
+      command: "tuicr -w"
+      output: terminal
+      description: "Self-review working tree (tuicr)"

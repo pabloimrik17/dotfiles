@@ -2,15 +2,22 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const settings = path.join(repositoryRoot, "dot_claude", "modify_settings.json.tmpl");
-const SENTINEL = "# aoe-hooks";
 
 type Hook = { type: string; command: string; timeout?: number };
 type Group = { matcher?: string; hooks: Hook[] };
 type Hooks = Record<string, Group[]>;
 
+const aoe: Record<string, Hooks> = {
+    "1.14": await Bun.file(path.join(import.meta.dir, "fixtures", "aoe-hooks-1.14.json")).json(),
+    "1.26": await Bun.file(path.join(import.meta.dir, "fixtures", "aoe-hooks-1.26.json")).json(),
+};
+const versions = Object.keys(aoe);
+
+// Keys out of alphabetical order: the merge must keep each writer's key order.
 const rexGroup: Group = {
     hooks: [
         {
@@ -21,176 +28,124 @@ const rexGroup: Group = {
         },
     ],
 };
-const foreignHook: Hook = { type: "command", command: "echo foreign" };
-const staleAoeGroup: Group = {
-    hooks: [{ type: "command", command: "sh -c 'printf old; exit 0 # aoe-hooks'" }],
+const unknownAoeGroup: Group = {
+    hooks: [{ type: "command", command: "sh -c 'printf whatever; exit 0 # aoe-hooks'" }],
 };
+const bdPrimeGroup: Group = { hooks: [{ type: "command", command: "bd prime" }] };
 
 let directory: string;
 let script: string;
-let managed: Hooks;
+let managedText: string;
 
-function run(command: string[], input?: string) {
-    const result = Bun.spawnSync(command, {
+function merge(live: string) {
+    const result = Bun.spawnSync(["/bin/sh", script], {
         cwd: repositoryRoot,
-        stdin: input === undefined ? "ignore" : Buffer.from(input),
+        stdin: Buffer.from(live),
         stdout: "pipe",
         stderr: "pipe",
     });
-    return {
-        exitCode: result.exitCode,
-        stdout: result.stdout.toString(),
-        stderr: result.stderr.toString(),
-    };
+    expect(result.exitCode, result.stderr.toString()).toBe(0);
+    return result.stdout.toString();
 }
 
-function merge(live: unknown) {
-    const input = typeof live === "string" ? live : JSON.stringify(live);
-    const result = run(["/bin/sh", script], input);
-    expect(result.exitCode, result.stderr).toBe(0);
-    return { text: result.stdout, hooks: JSON.parse(result.stdout).hooks as Hooks };
+// A live file that already holds every managed key, so only `hooks` can differ.
+function convergedWith(hooks: Hooks) {
+    return JSON.stringify({ ...JSON.parse(managedText), hooks }, null, 2) + "\n";
+}
+
+function isAoeCommand(command: string) {
+    return command.replace(/['"\s]+$/, "").endsWith("0 # aoe-hooks");
 }
 
 beforeAll(async () => {
-    const rendered = run([
-        "chezmoi",
-        "execute-template",
-        "--config",
-        "/dev/null",
-        "--config-format",
-        "toml",
-        "--override-data",
-        JSON.stringify({
-            machineType: "personal",
-            chezmoi: { os: "darwin", arch: "arm64", homeDir: "/home/test", destDir: "/home/test" },
-        }),
-        "--file",
-        settings,
-    ]);
-    expect(rendered.exitCode, rendered.stderr).toBe(0);
+    const rendered = renderTemplate(settings, {
+        machineType: "personal",
+        chezmoi: { os: "darwin", arch: "arm64", homeDir: "/home/test", destDir: "/home/test" },
+    });
     directory = await mkdtemp(path.join(tmpdir(), "claude-hooks-"));
     script = path.join(directory, "modify_settings.sh");
-    await writeFile(script, rendered.stdout, { mode: 0o755 });
-    managed = merge("{}").hooks;
+    await writeFile(script, rendered, { mode: 0o755 });
+    managedText = merge("{}");
 });
 
 afterAll(async () => {
     await rm(directory, { recursive: true, force: true });
 });
 
-describe("hooks.<Event> merge by matcher group", () => {
-    test("every managed group is AoE-owned", () => {
-        // A managed group without the sentinel would be kept as foreign once
-        // its live copy drifts from the template, and then duplicated.
-        for (const groups of Object.values(managed)) {
-            for (const group of groups) {
-                expect(group.hooks.length).toBeGreaterThan(0);
-                for (const hook of group.hooks) expect(hook.command).toContain(SENTINEL);
-            }
+describe("AoE owns its Claude Code hooks", () => {
+    test.each([
+        ["no live file", ""],
+        ["an empty live file", "{}"],
+    ])("managed settings from %s carry no AoE hook", (_, live) => {
+        const out = merge(live);
+        expect(out).not.toContain("aoe-hooks");
+        expect(JSON.parse(out)).not.toHaveProperty("hooks");
+    });
+
+    test.each(versions)("fixture %s holds only AoE groups, SessionStart among them", (version) => {
+        expect(aoe[version].SessionStart?.length).toBeGreaterThan(0);
+        const groups = Object.values(aoe[version]).flat();
+        for (const group of groups) {
+            expect(group.hooks.length).toBeGreaterThan(0);
+            for (const hook of group.hooks) expect(isAoeCommand(hook.command)).toBe(true);
         }
     });
 
-    test("fresh {} gives exactly the managed groups", () => {
-        expect(Object.keys(managed).sort()).toEqual(
-            [
-                "ElicitationResult",
-                "Notification",
-                "PostToolUse",
-                "PreToolUse",
-                "SessionStart",
-                "Stop",
-                "StopFailure",
-                "UserPromptSubmit",
-            ].sort(),
-        );
-        expect(managed).not.toHaveProperty("PreCompact");
+    test.each(versions)("AoE %s groups survive an apply byte-identical", (version) => {
+        const live = convergedWith(aoe[version]);
+        expect(merge(live)).toBe(live);
     });
 
-    test("Rex group in SessionStart survives ahead of the managed group", () => {
-        const { hooks } = merge({ hooks: { SessionStart: [rexGroup] } });
-        expect(hooks.SessionStart).toEqual([rexGroup, ...managed.SessionStart]);
-        expect({ ...hooks, SessionStart: managed.SessionStart }).toEqual(managed);
+    // AoE 1.26 writes settings.json without a final newline.
+    test("a converged file without a final newline is kept byte-identical", () => {
+        const live = convergedWith(aoe["1.26"]).replace(/\n$/, "");
+        expect(merge(live)).toBe(live);
     });
+});
 
-    test("stale AoE group is replaced, not duplicated", () => {
-        const { hooks } = merge({ hooks: { Stop: [staleAoeGroup] } });
-        expect(hooks.Stop).toEqual(managed.Stop);
-    });
-
-    test("foreign group in another managed event survives", () => {
-        const foreign: Group = { matcher: "Bash", hooks: [foreignHook] };
-        const { hooks } = merge({ hooks: { PreToolUse: [foreign, ...managed.PreToolUse] } });
-        expect(hooks.PreToolUse).toEqual([foreign, ...managed.PreToolUse]);
-    });
-
-    test("group mixing an AoE and a foreign command is kept", () => {
-        const mixed: Group = { hooks: [...staleAoeGroup.hooks, foreignHook] };
-        const { hooks } = merge({ hooks: { Stop: [mixed] } });
-        expect(hooks.Stop).toEqual([mixed, ...managed.Stop]);
-    });
-
-    test("foreign command mentioning the sentinel mid-string is kept", () => {
-        const mention: Group = {
-            hooks: [{ type: "command", command: "echo '# aoe-hooks marks AoE groups' >> log" }],
-        };
-        const { hooks } = merge({ hooks: { Stop: [mention] } });
-        expect(hooks.Stop).toEqual([mention, ...managed.Stop]);
-    });
-
-    test("legacy AoE group with only the path marker is replaced", () => {
-        const legacy: Group = {
-            hooks: [
-                {
-                    type: "command",
-                    command: `sh -c 'mkdir -p "/tmp/aoe-hooks/$AOE_INSTANCE_ID"; printf idle > status'`,
-                },
-            ],
-        };
-        const { hooks } = merge({ hooks: { Stop: [legacy] } });
-        expect(hooks.Stop).toEqual(managed.Stop);
-    });
-
-    test("live copy of a managed group is not duplicated", () => {
-        const { hooks } = merge({ hooks: { Notification: managed.Notification } });
-        expect(hooks.Notification).toEqual(managed.Notification);
-    });
-
-    test("unmanaged event survives untouched", () => {
-        const subagent = [{ hooks: [foreignHook] }];
-        const { hooks } = merge({ hooks: { SubagentStop: subagent } });
-        expect(hooks.SubagentStop).toEqual(subagent);
-    });
-
-    const repeatCases: [string, () => string][] = [
-        ["fresh", () => "{}"],
-        ["Rex", () => JSON.stringify({ hooks: { SessionStart: [rexGroup] } })],
+describe("Live hook groups pass through the merge", () => {
+    test.each([
+        ["Rex, then AoE", () => [rexGroup, aoe["1.26"].SessionStart[0]]],
+        ["AoE, then Rex", () => [aoe["1.26"].SessionStart[0], rexGroup]],
         [
-            "Rex after AoE in AoE key order",
-            () =>
-                JSON.stringify(
-                    {
-                        hooks: {
-                            SessionStart: [
-                                {
-                                    hooks: [
-                                        {
-                                            type: "command",
-                                            command: managed.SessionStart[0].hooks[0].command,
-                                        },
-                                    ],
-                                },
-                                rexGroup,
-                            ],
-                        },
-                    },
-                    null,
-                    2,
-                ) + "\n",
+            "AoE 1.14, AoE 1.26, unknown AoE",
+            () => [aoe["1.14"].SessionStart[0], aoe["1.26"].SessionStart[0], unknownAoeGroup],
         ],
-    ];
-    test.each(repeatCases)("%s: output fed back in is byte-identical", (_, live) => {
+    ])("SessionStart with %s is unchanged and in order", (_, groups) => {
+        const live = convergedWith({ SessionStart: groups() });
+        expect(merge(live)).toBe(live);
+    });
+
+    test("hooks survive unchanged while managed keys are added", () => {
+        const hooks: Hooks = {
+            ...aoe["1.26"],
+            SessionStart: [aoe["1.26"].SessionStart[0], rexGroup],
+        };
+        const out = JSON.parse(merge(JSON.stringify({ hooks, theme: "dark" })));
+        expect(out.advisorModel).toBeDefined();
+        expect(JSON.stringify(out.hooks)).toBe(JSON.stringify(hooks));
+    });
+
+    test("hooks.PreCompact is deleted, the other events kept", () => {
+        const live = convergedWith({ PreCompact: [bdPrimeGroup], SessionStart: [rexGroup] });
+        expect(merge(live)).toBe(convergedWith({ SessionStart: [rexGroup] }));
+    });
+
+    test.each([
+        ["no live file", () => ""],
+        ["an empty live file", () => "{}"],
+        [
+            "Rex and AoE 1.26 groups, no managed keys",
+            () =>
+                JSON.stringify({
+                    hooks: {
+                        ...aoe["1.26"],
+                        SessionStart: [rexGroup, ...aoe["1.26"].SessionStart],
+                    },
+                }),
+        ],
+    ])("%s: output fed back in is byte-identical", (_, live) => {
         const first = merge(live());
-        const second = merge(first.text);
-        expect(second.text).toBe(first.text);
+        expect(merge(first)).toBe(first);
     });
 });

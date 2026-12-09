@@ -57,17 +57,34 @@ run_claude_step() {
 }
 
 confirm() {
-    local prompt="$1"
+    local prompt="$1" default="${2:-yes}"
     local reply
-    printf "[dotfiles] %s [Y/n] " "$prompt"
+    if [ "$default" = no ]; then
+        printf "[dotfiles] %s [y/N] " "$prompt"
+    else
+        printf "[dotfiles] %s [Y/n] " "$prompt"
+    fi
     if ! read -r reply </dev/tty 2>/dev/null; then
         warn "No TTY available for '$prompt' — defaulting to no"
         return 1
+    fi
+    # An earlier step's terminal queries (background colour, cursor position) can leave
+    # their replies in the input buffer, where this read takes them ahead of the answer.
+    reply="$(printf '%s' "$reply" | LC_ALL=C sed -E $'s#\e[]P_^X][^\a\e]*(\a|\e\\\\)##g; s#\e\\[[0-9;?<=>]*[ -/]*[@-~]##g')"
+    if [ "$default" = no ]; then
+        case "$reply" in
+            [yY]*) return 0 ;;
+            *) return 1 ;;
+        esac
     fi
     case "$reply" in
         [nN]*) return 1 ;;
         *) return 0 ;;
     esac
+}
+
+tty_available() {
+    { : </dev/tty; } 2>/dev/null
 }
 
 print_linear_mcp_guidance() {
@@ -112,6 +129,7 @@ print_op_guidance() {
     info "      Open and unlock the 1Password app, then turn on Settings → Developer → Integrate with 1Password CLI"
     info "      Optional: turn on Touch ID (macOS) or system authentication (Linux) in the app to approve op requests with it"
     info "      Check: op vault list (the app asks you to authorize the terminal session)"
+    info "      macOS 27: if op reports no accounts, turn on the setting starting with 'Data shared by 1Password' for your terminal under System Settings → Privacy & Security → Files & Folders, then reopen the terminal"
 }
 
 AGENT_DEVICE_SPEC="agent-device@0.21.44"
@@ -129,7 +147,7 @@ fi
 # ------------------------------------------------------------------
 # Group 1: Brew packages
 # ------------------------------------------------------------------
-BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)
+BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap{{ if eq (get . "machineType" | default "") "work" }} elva-labs/elva avivsinai/tap clawscli/tap{{ end }})
 # Tap-sourced formulae are listed fully qualified (<user>/<tap>/<formula>).
 # Homebrew 6 refuses to load a bare-named formula from a third-party tap, so a
 # bare entry is uninstallable on a fresh host — and an untrusted tap is omitted
@@ -141,19 +159,10 @@ BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)
 # x86_64 macOS bottle — an Intel host would compile it on install and on every
 # upgrade. The tap formula unpacks a sha256-pinned prebuilt release tarball.
 #
-# linear (schpet/linear-cli) is called by the autonomous label-triage step. Its
-# BREW_VERSIONS row is the version that step was verified against. Raise the row
-# only after every check below passes on the candidate release:
-#   linear issue query --all-teams --json
-#     → {nodes, pageInfo}; every node carries labels.nodes[].name
-#   linear label list --json
-#     → {nodes, pageInfo}
-#   linear issue update <id> --add-label <name>
-#     → adds the label and keeps the existing ones; --label replaces the set
-#   linear label create -n <name> -c '#rrggbb'
-#     → creates the label with that color
-# Write checks run against a disposable issue and a disposable label, deleted
-# afterwards with linear issue delete and linear label delete.
+# linear (schpet/linear-cli) is read by the autonomous loop. Raise its
+# BREW_VERSIONS row only after a dry loop iteration (/autonomous:loop without
+# --apply) reads the Linear tasks without error on a host with the candidate
+# version installed.
 # googleworkspace-cli is the stonks sheet adapter's frozen read backend.
 # Before raising its BREW_VERSIONS row, check the candidate against your own sheet:
 #   gws sheets spreadsheets values get --params '{"spreadsheetId":"<spreadsheet-id>","range":"<tab>!A1:E5","valueRenderOption":"UNFORMATTED_VALUE"}'
@@ -162,54 +171,16 @@ BREW_TAPS=(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)
 # name, not by gid. Use placeholders here; keep personal IDs and values out.
 # After the check passes, run brew-upgrade-pinned googleworkspace-cli, then bump
 # the googleworkspace-cli BREW_VERSIONS row to the verified installed version.
-BREW_PACKAGES=(git git-delta starship eza bat zoxide atuin fzf ripgrep lazygit worktrunk terminal-notifier fd direnv beads gh tmux uv mas wget television tarkah/tickrs/tickrs achannarasappa/tap/ticker age mole aoe glow mdfried AlexsJones/llmfit/llmfit tuicr schpet/tap/linear googleworkspace-cli)
+BREW_PACKAGES=(git git-delta starship eza bat zoxide atuin fzf ripgrep lazygit worktrunk terminal-notifier fd beads dolt gh tmux uv mise mas wget television tarkah/tickrs/tickrs achannarasappa/tap/ticker age chezmoi mole aoe glow mdfried AlexsJones/llmfit/llmfit tuicr schpet/tap/linear googleworkspace-cli{{ if eq (get . "machineType" | default "") "work" }} act elva-labs/elva/awsesh avivsinai/tap/bitbucket-cli cocoapods commitizen mongosh watchman{{ end }})
 # CLI tools shipped as casks: they install with --cask and freeze as casks.
-BREW_CLI_CASKS=(1password-cli)
+BREW_CLI_CASKS=(1password-cli{{ if eq (get . "machineType" | default "") "work" }} azure-cli clawscli/tap/claws zulu@17{{ end }})
 
-# Reference versions from the Intel host. Keep one row for every formula in
+# Reference versions from each package's reference host: the Intel host, or the
+# work Mac for an entry that renders only on work. Keep one row for every formula in
 # BREW_PACKAGES and ZSH_PLUGIN_FORMULAE, every cask in BREW_CLI_CASKS, and every
 # font cask in FONT_CASKS.
 # A mismatch is reported after pinning; brew cannot install an older version.
-BREW_VERSIONS=(
-    "1password-cli|2.41.0"
-    "achannarasappa/tap/ticker|5.3.0"
-    "age|1.3.2"
-    "AlexsJones/llmfit/llmfit|1.1.16"
-    "aoe|1.14.0"
-    "atuin|18.22.0"
-    "bat|0.26.1"
-    "beads|1.3.0"
-    "direnv|2.37.1"
-    "eza|0.23.5"
-    "fd|10.5.0"
-    "font-hack-nerd-font|3.5.1"
-    "font-jetbrains-mono-nerd-font|3.5.1"
-    "fzf|0.74.4"
-    "gh|2.100.0"
-    "git|2.55.0"
-    "git-delta|0.19.2"
-    "glow|3.0.0"
-    "googleworkspace-cli|0.22.5"
-    "lazygit|0.65.0"
-    "mas|7.0.0"
-    "mdfried|0.22.5"
-    "mole|1.53.0"
-    "ripgrep|15.2.0"
-    "schpet/tap/linear|2.6.0"
-    "starship|1.26.0"
-    "tarkah/tickrs/tickrs|0.15.0"
-    "television|0.15.9"
-    "terminal-notifier|2.0.0"
-    "tmux|3.7b"
-    "tuicr|0.25.0"
-    "uv|0.12.13"
-    "wget|1.25.0"
-    "worktrunk|0.77.0"
-    "zoxide|0.10.0"
-    "zsh-autosuggestions|0.7.1"
-    "zsh-completions|0.36.0"
-    "zsh-syntax-highlighting|0.8.0"
-)
+BREW_VERSIONS=({{ template "brew-versions" . }})
 
 # ---- Platform constraint: Intel x86_64 bottle EOL -------------------------
 # Homebrew stopped producing x86_64 macOS bottles in September 2026 (announced
@@ -235,9 +206,7 @@ BREW_VERSIONS=(
 #
 # Format: "package|reason|exit condition". Both text fields are mandatory — a
 # hold with no stated exit condition is indistinguishable from an oversight.
-BREW_HOLDS=(
-    "beads|1.2.2 is v1.1.2 republished under a higher version number: its binary knows schema v53 while the local Dolt databases are migrated to v65, so every bd command fails and the bd prime session hook drops memories from injected context without erroring|a beads release whose schema cursor reaches v65 or higher"
-)
+BREW_HOLDS=({{ template "brew-holds" . }})
 
 # Record of the holds this script applied, so removing a declaration actually
 # releases the hold instead of leaving the host frozen with no message. A script
@@ -262,6 +231,8 @@ pkg_bin() {
         worktrunk) echo "wt" ;;
         beads)     echo "bd" ;;
         television) echo "tv" ;;
+        cocoapods) echo "pod" ;;
+        commitizen) echo "cz" ;;
         # Qualified tap entries: the identity mapping would yield
         # "achannarasappa/tap/ticker", and `command -v` on that can never
         # succeed — the idempotency check would fail on every run and the
@@ -269,6 +240,8 @@ pkg_bin() {
         tarkah/tickrs/tickrs)      echo "tickrs" ;;
         achannarasappa/tap/ticker) echo "ticker" ;;
         AlexsJones/llmfit/llmfit)  echo "llmfit" ;;
+        elva-labs/elva/awsesh)     echo "awsesh" ;;
+        avivsinai/tap/bitbucket-cli) echo "bkt" ;;
         googleworkspace-cli)      echo "gws" ;;
         schpet/tap/linear)         echo "linear" ;;
         *)         echo "$1" ;;
@@ -763,6 +736,27 @@ else
     info "Skipping opencode + CodeRabbit + Codex official-installer setup."
 fi
 
+{{ if eq (get . "machineType" | default "") "work" -}}
+# ------------------------------------------------------------------
+# Group 1.6: twg (Atlassian Teamwork Graph CLI; work machines only)
+# ------------------------------------------------------------------
+# Official installer, not the teamwork-graph-cli cask: a brew pin would hold twg
+# below the minimum version Atlassian sets for security fixes. The installer edits
+# ~/.zshrc only when ~/.local/bin is missing from PATH, and Group 1.5 has already
+# added it.
+if command -v twg &>/dev/null; then
+    info "twg — already installed, skipping"
+elif confirm "Install twg (Atlassian Teamwork Graph CLI) with its official installer?"; then
+    info "  Installing twg via official installer..."
+    if ! curl -fsSL --retry 2 https://teamwork-graph.atlassian.com/cli/install | bash; then
+        error "Failed to install twg"
+    fi
+    hash -r
+else
+    info "Skipping twg."
+fi
+
+{{ end -}}
 # ------------------------------------------------------------------
 # Television: download community cable channels
 # ------------------------------------------------------------------
@@ -779,26 +773,6 @@ if command -v atuin &>/dev/null; then
     if [ "$ATUIN_COUNT" -eq 0 ]; then
         info "  Importing shell history into atuin..."
         atuin import auto 2>/dev/null || true
-    fi
-fi
-
-# ------------------------------------------------------------------
-# Bat theme: Catppuccin Mocha
-# ------------------------------------------------------------------
-if command -v bat &>/dev/null; then
-    BAT_THEMES_DIR="$(bat --config-dir)/themes"
-    if [ -f "$BAT_THEMES_DIR/Catppuccin Mocha.tmTheme" ]; then
-        info "  bat Catppuccin Mocha theme — already installed, skipping"
-    else
-        info "  Installing bat Catppuccin Mocha theme..."
-        mkdir -p "$BAT_THEMES_DIR"
-        if curl -fsSLo "$BAT_THEMES_DIR/Catppuccin Mocha.tmTheme" \
-            "https://raw.githubusercontent.com/catppuccin/bat/main/themes/Catppuccin%20Mocha.tmTheme"; then
-            bat cache --build
-            info "  bat Catppuccin Mocha theme installed successfully"
-        else
-            error "Failed to download bat Catppuccin Mocha theme"
-        fi
     fi
 fi
 
@@ -854,15 +828,26 @@ else
 fi
 
 # ------------------------------------------------------------------
-# tmux plugin: Catppuccin (pinned to v2.3.0)
+# tmux plugin: Catppuccin (pinned to v2.3.2)
 # ------------------------------------------------------------------
 TMUX_CATPPUCCIN_DIR="$HOME/.config/tmux/plugins/catppuccin/tmux"
+TMUX_CATPPUCCIN_TAG="v2.3.2"
 if [ -d "$TMUX_CATPPUCCIN_DIR" ]; then
-    info "  tmux Catppuccin plugin — already installed, skipping"
+    # An empty HEAD (not a git checkout) never matches, so it goes to the warning.
+    catppuccin_head="$(git -C "$TMUX_CATPPUCCIN_DIR" rev-parse -q --verify HEAD 2>/dev/null)"
+    catppuccin_tag="$(git -C "$TMUX_CATPPUCCIN_DIR" rev-parse -q --verify "refs/tags/$TMUX_CATPPUCCIN_TAG^{commit}" 2>/dev/null)"
+    if [ -n "$catppuccin_head" ] && [ "$catppuccin_head" = "$catppuccin_tag" ]; then
+        info "  tmux Catppuccin plugin — already at $TMUX_CATPPUCCIN_TAG, skipping"
+    elif git -C "$TMUX_CATPPUCCIN_DIR" fetch -q --depth 1 origin tag "$TMUX_CATPPUCCIN_TAG" &&
+        git -C "$TMUX_CATPPUCCIN_DIR" -c advice.detachedHead=false checkout -q "$TMUX_CATPPUCCIN_TAG"; then
+        info "  tmux Catppuccin plugin moved to $TMUX_CATPPUCCIN_TAG"
+    else
+        warn "Could not move $TMUX_CATPPUCCIN_DIR to $TMUX_CATPPUCCIN_TAG; left as it is. Until it moves, messages paint only part of the status line. Retry: git -C \"$TMUX_CATPPUCCIN_DIR\" fetch --depth 1 origin tag $TMUX_CATPPUCCIN_TAG && git -C \"$TMUX_CATPPUCCIN_DIR\" checkout $TMUX_CATPPUCCIN_TAG"
+    fi
 else
-    info "  Installing tmux Catppuccin plugin (v2.3.0)..."
+    info "  Installing tmux Catppuccin plugin ($TMUX_CATPPUCCIN_TAG)..."
     mkdir -p "$(dirname "$TMUX_CATPPUCCIN_DIR")"
-    if git clone --depth 1 --branch v2.3.0 \
+    if git clone --depth 1 --branch "$TMUX_CATPPUCCIN_TAG" \
         "https://github.com/catppuccin/tmux.git" "$TMUX_CATPPUCCIN_DIR"; then
         info "  tmux Catppuccin plugin installed successfully"
     else
@@ -1252,6 +1237,69 @@ apply_brew_freeze() {
 # END BREW_FREEZE_HELPERS
 apply_brew_freeze
 
+# BEGIN BREW_SYNC_OFFER
+# Every failure here is a warning, never an error: an error makes the script exit
+# non-zero, and chezmoi then re-runs it, and offers the sync again, on every apply.
+offer_brew_sync() {
+    local helper="$HOME/.local/bin/brew-sync-frozen" mode="${DOTFILES_BREW_SYNC:-}"
+    local list status count line
+    if [ ! -x "$helper" ]; then
+        warn "$helper is missing; no sync offered. Once chezmoi installs it, run brew-sync-frozen --list"
+        return 0
+    fi
+    case "$mode" in
+        "" | yes) ;;
+        no) return 0 ;;
+        *)
+            warn "DOTFILES_BREW_SYNC=$mode is neither yes nor no; asking instead"
+            mode=""
+            ;;
+    esac
+    list="$("$helper" --list)"
+    status=$?
+    if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
+        warn "brew-sync-frozen --list failed (exit $status); no sync offered"
+        return 0
+    fi
+    [ -n "$list" ] || return 0
+    count="$(printf '%s\n' "$list" | wc -l | tr -d ' ')"
+    info "Frozen packages behind their reference version:"
+    while IFS= read -r line; do
+        info "  $line"
+    done <<< "$list"
+    if [ "$status" -eq 3 ]; then
+        warn "The sync needs 13 GiB free on amd64; no sync offered"
+        return 0
+    fi
+    if [ "$mode" = yes ]; then
+        if ! tty_available; then
+            warn "DOTFILES_BREW_SYNC=yes, but the sync needs a terminal; nothing upgraded"
+            return 0
+        fi
+    elif ! confirm "Sync $count behind frozen packages?" no; then
+        return 0
+    fi
+    if ! "$helper"; then
+        warn "The sync did not finish cleanly; check with brew-sync-frozen --list"
+    fi
+}
+# END BREW_SYNC_OFFER
+offer_brew_sync
+
+# ------------------------------------------------------------------
+# Group 3.5: worktrunk's OpenCode plugin
+# ------------------------------------------------------------------
+# wt writes ~/.config/opencode/plugins/worktrunk.ts itself, so the file always
+# matches the installed worktrunk; chezmoi does not manage it. It runs after the
+# brew sync, which can upgrade worktrunk. The BREW_VERSIONS block above re-runs
+# this script when the worktrunk row changes.
+if command -v wt &>/dev/null && command -v opencode &>/dev/null; then
+    info "worktrunk OpenCode plugin: installing or refreshing..."
+    wt config plugins opencode install --yes || error "Failed to install worktrunk's OpenCode plugin"
+else
+    info "Skipping worktrunk's OpenCode plugin (needs wt and opencode on PATH)."
+fi
+
 # ------------------------------------------------------------------
 # Group 4: Brew casks (GUI apps) — unified structured list
 # Format: "cask-name|AppName|Category|Description"
@@ -1279,15 +1327,16 @@ ALL_CASKS=(
     "claude|Claude|AI|Claude desktop app"
     "chatgpt|ChatGPT|AI|ChatGPT desktop app"
     "ollama-app|Ollama|AI|Local LLM runner"
-{{ if eq .chezmoi.arch "arm64" -}}
-    "conductor|Conductor|AI|Claude code parallelisation"
-{{ end -}}
     "tailscale-app|Tailscale|Productivity|Mesh VPN based on WireGuard"
     "1password|1Password|Security|Password manager"
     "iina|IINA|Media|Modern media player"
     "superwhisper|superwhisper|AI|Voice-to-text via Whisper"
+    "openusage|OpenUsage|AI|AI usage tracker"
     "adobe-acrobat-reader|Adobe Acrobat Reader|Productivity|PDF reader"
     "obsidian|Obsidian|Productivity|Knowledge base"
+{{- if eq (get . "machineType" | default "") "work" }}
+    "libreoffice|LibreOffice|Productivity|Office suite"
+{{- end }}
     "telegram|Telegram|Optional|Messaging"
     "whatsapp|WhatsApp.localized/WhatsApp|Optional|Messaging"
     "microsoft-teams|Microsoft Teams|Optional|Video conferencing"
@@ -1493,7 +1542,6 @@ fi
 # Format: "app_id|app_name|description"
 # ------------------------------------------------------------------
 MAS_APPS=(
-    "6714467650|Perplexity|AI search assistant"
     "1568924476|Mela|Recipe manager"
 )
 
@@ -2721,7 +2769,7 @@ info ""
 info "Please install the following packages manually:"
 info ""
 info "  claude-swap: skipped — the managed account-switching integration is macOS-only"
-info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, fd, direnv, beads, gh, tmux, uv, wget, tickrs, ticker, age, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op"
+info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, fd, beads, dolt, gh, tmux, uv, mise, wget, tickrs, ticker, age, chezmoi, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op"
 info "    - terminal-notifier: macOS-only (skip on Linux)"
 info "    - fd: on Debian/Ubuntu install fd-find; binary is fdfind — symlink with: ln -s \$(command -v fdfind) ~/.local/bin/fd"
 info "    - worktrunk: brew install worktrunk  OR  cargo install worktrunk"
@@ -2746,9 +2794,9 @@ info "    - glow: brew install glow (or your distro's package manager, or 'go in
 info "    - mdfried: brew install mdfried (or cargo install mdfried); its image / mermaid / Big-Header rendering needs a terminal with a graphics protocol (Kitty, iTerm2, or Sixel) and otherwise degrades to character rendering"
 info "    - llmfit: brew install AlexsJones/llmfit/llmfit (upstream tap; prebuilt Linux and macOS binaries) OR, without brew, uv tool install -U llmfit"
 info "    - tuicr: cargo install tuicr (or the official installer: curl -fsSL tuicr.dev/install.sh | sh)"
-info "    - linear: brew install schpet/tap/linear (installs the tap's latest release) OR the release tarball from https://github.com/schpet/linear-cli/releases at the verified version: the schpet/tap/linear row of BREW_VERSIONS in run_onchange_install-packages.sh.tmpl"
-info "    - gws: brew install googleworkspace-cli (installs the latest formula; verified version: the googleworkspace-cli row of BREW_VERSIONS in run_onchange_install-packages.sh.tmpl)"
-info "    - op: apt, dnf or the release binary per https://developer.1password.com/docs/cli/get-started (verified version: the 1password-cli row of BREW_VERSIONS in run_onchange_install-packages.sh.tmpl)"
+info "    - linear: brew install schpet/tap/linear (installs the tap's latest release) OR the release tarball from https://github.com/schpet/linear-cli/releases at the verified version: the schpet/tap/linear row of BREW_VERSIONS in .chezmoitemplates/brew-versions"
+info "    - gws: brew install googleworkspace-cli (installs the latest formula; verified version: the googleworkspace-cli row of BREW_VERSIONS in .chezmoitemplates/brew-versions)"
+info "    - op: apt, dnf or the release binary per https://developer.1password.com/docs/cli/get-started (verified version: the 1password-cli row of BREW_VERSIONS in .chezmoitemplates/brew-versions)"
 info "  Fonts: Hack Nerd Font + JetBrainsMono Nerd Font (https://www.nerdfonts.com/)"
 info "  Shell: zsh, then oh-my-zsh (https://ohmyz.sh/)"
 info "    - zsh: install it first — the oh-my-zsh installer aborts when zsh is missing (apt install zsh, dnf install zsh, …)"
@@ -2768,10 +2816,6 @@ info "    - gh skill install github/gh-stack gh-stack --agent claude-code --scop
 info "  Knowledge base (requires an authenticated gh; never pulled afterwards):"
 info "    - gh repo clone pabloimrik17/knowledge ~/WebstormProjects/knowledge"
 info "    - Obsidian CLI: turn on Settings → General → Command line interface in the Obsidian app"
-info "  Bat theme: Catppuccin Mocha"
-info "    mkdir -p \"\$(bat --config-dir)/themes\""
-info "    curl -fsSLo \"\$(bat --config-dir)/themes/Catppuccin Mocha.tmTheme\" https://raw.githubusercontent.com/catppuccin/bat/main/themes/Catppuccin%20Mocha.tmTheme"
-info "    bat cache --build"
 info "  Plannotator CLI (serves OpenCode, Claude Code, and Codex):"
 info "    - curl -fsSL https://plannotator.ai/install.sh | bash -s -- --non-interactive"
 info "    - Inbox onboarding: docs/manual.html#plannotator-inbox; enable OpenCode in Inbox Settings once per machine, then restart agent sessions"
@@ -2819,7 +2863,7 @@ fi
 
 info "Installation complete!"
 {{ if eq .chezmoi.os "darwin" -}}
-info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, terminal-notifier, fd, direnv, beads, gh, tmux, uv, wget, opencode, codex, tickrs, ticker, age, mole, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op"
+info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, terminal-notifier, fd, beads, dolt, gh, tmux, uv, mise, wget, opencode, codex, tickrs, ticker, age, chezmoi, mole, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op{{ if eq (get . "machineType" | default "") "work" }}, act, awsesh, bkt, pod, cz, mongosh, watchman, az, claws, java (zulu@17), twg{{ end }}"
 {{ else -}}
-info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, fd, direnv, beads, gh, tmux, uv, wget, opencode, codex, tickrs, ticker, age, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op"
+info "  CLI tools: git, git-delta, starship, eza, bat, zoxide, atuin, fzf, ripgrep, lazygit, worktrunk, fd, beads, dolt, gh, tmux, uv, mise, wget, opencode, codex, tickrs, ticker, age, chezmoi, aoe, glow, mdfried, llmfit, tuicr, linear, gws, op"
 {{ end -}}

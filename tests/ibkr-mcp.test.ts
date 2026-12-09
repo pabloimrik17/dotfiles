@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const installer = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
@@ -40,23 +41,10 @@ async function installerArray(name: string): Promise<string[]> {
 }
 
 function render(file: string, os = "darwin", arch = "amd64", machineType = "personal") {
-    const result = run([
-        "chezmoi",
-        "execute-template",
-        "--config",
-        "/dev/null",
-        "--config-format",
-        "toml",
-        "--override-data",
-        JSON.stringify({
-            machineType,
-            chezmoi: { os, arch, homeDir: "/home/test", destDir: "/home/test" },
-        }),
-        "--file",
-        file,
-    ]);
-    expect(result.exitCode, result.stderr).toBe(0);
-    return result.stdout;
+    return renderTemplate(file, {
+        machineType,
+        chezmoi: { os, arch, homeDir: "/home/test", destDir: "/home/test" },
+    });
 }
 
 type Permissions = { allow: string[]; ask: string[]; deny: string[] };

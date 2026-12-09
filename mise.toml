@@ -1,0 +1,12 @@
+# Bun stays on .bun-version.
+min_version = "2026.11.15"
+
+[tools]
+gitleaks = "8.30.1"
+osv-scanner = "2.7.1"
+zizmor = "1.32.0"
+"aqua:rhysd/actionlint" = "1.7.12"
+shellcheck = "0.11.0"
+
+[settings]
+lockfile_platforms = ["linux-x64", "macos-arm64", "macos-x64"]

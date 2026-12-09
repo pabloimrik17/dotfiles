@@ -468,21 +468,6 @@ The dotfiles SHALL NOT configure an `autonomous` counterpart for Codex, OpenCode
 - **THEN** the Daily Agentic Task Force row lists `autonomous@daily-agentic-task-force` under Claude Code
 - **AND** Codex, OpenCode, and Junie contain no `autonomous` configuration and keep their `none` entries with the upstream-distribution reason
 
-### Requirement: OpenUsage remains a manual prerequisite of the autonomous plugin
-
-The dotfiles SHALL NOT install OpenUsage or add its CLI to `PATH` for the autonomous plugin. The manual SHALL list `bun` and the `openusage` CLI as the plugin's runtime requirements and state that `openusage` is installed manually.
-
-#### Scenario: Apply on a machine without OpenUsage
-
-- **WHEN** chezmoi applies the dotfiles on a machine where OpenUsage is not installed
-- **THEN** no OpenUsage cask is installed and no shell file adds an OpenUsage path
-- **AND** `autonomous@daily-agentic-task-force` is still installed and enabled
-
-#### Scenario: Manual is inspected
-
-- **WHEN** the manual's Claude Code section is read
-- **THEN** it lists `bun` and the `openusage` CLI as requirements of `/autonomous:run` and says `openusage` is installed manually
-
 ### Requirement: Prompt-presets plugin is provisioned
 
 The managed Claude Code plugin setup SHALL install `prompt-presets@monolab` through the existing idempotent plugin installation flow, reusing the `pabloimrik17/monolab` marketplace registration already in that flow. The marketplace SHALL remain registered once. The non-macOS setup guidance SHALL provide the corresponding marketplace-add and plugin-install command.
@@ -843,3 +828,23 @@ The install script SHALL keep a list of plugins removed without a replacement, s
 
 - **WHEN** the install script and the managed settings template are rendered
 - **THEN** neither `CC_PLUGINS` nor the managed `enabledPlugins` object names `code-review@claude-plugins-official`
+
+### Requirement: OpenUsage comes from the core cask group
+
+The `openusage` CLI that the autonomous plugin needs SHALL come from the OpenUsage app, which the
+core cask group offers on every host (`gui-app-install`). The CLI ships inside the app, and the app
+links it to `/usr/local/bin/openusage`. No shell file SHALL add an OpenUsage path. The manual SHALL
+list `bun` and the `openusage` CLI as the plugin's runtime requirements and state that OpenUsage is
+a core cask.
+
+#### Scenario: Apply on a machine without OpenUsage
+
+- **WHEN** chezmoi applies the dotfiles on a machine where OpenUsage is not installed
+- **THEN** the core cask group offers the `openusage` cask, and no shell file adds an OpenUsage path
+- **AND** `autonomous@daily-agentic-task-force` is still installed and enabled
+
+#### Scenario: Manual is inspected
+
+- **WHEN** the manual's Claude Code section is read
+- **THEN** it lists `bun` and the `openusage` CLI as requirements of `/autonomous:run` and says
+  OpenUsage is a core cask

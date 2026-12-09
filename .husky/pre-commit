@@ -1,1 +1,8 @@
+if ! command -v mise >/dev/null 2>&1; then
+  echo "pre-commit: mise is not on PATH and the git hooks need it; install it with: brew install mise" >&2
+  exit 1
+fi
+# With auto-install off, mise x runs any same-named binary on PATH instead of the pinned one.
+export MISE_EXEC_AUTO_INSTALL=true MISE_AUTO_INSTALL=true
 bunx lint-staged --config lint-staged.config.ts
+mise x -- gitleaks git --pre-commit --staged --redact -v --no-banner --ignore-gitleaks-allow

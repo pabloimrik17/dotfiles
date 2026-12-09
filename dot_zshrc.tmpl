@@ -95,6 +95,9 @@ export OPENCODE_EXPERIMENTAL_LSP_TOOL=true
 export OPENCODE_ENABLE_EXA=true
 export OPENCODE_EXPERIMENTAL_OXFMT=true
 export OPENCODE_EXPERIMENTAL_FILEWATCHER=true
+# dolt is frozen below its newest release: without this, `dolt version` warns about
+# every newer release, which it looks up over the network once a week.
+export DOLT_DISABLE_VERSION_CHECKS=true
 
 # Secret env vars (age-encrypted source, mode 600). Edit with `chezmoi edit`.
 [[ -r "$XDG_CONFIG_HOME/zsh/secrets.zsh" ]] && source "$XDG_CONFIG_HOME/zsh/secrets.zsh"
@@ -133,6 +136,17 @@ export BAT_THEME="Catppuccin Mocha"
 # Starship prompt - Fast, customizable prompt for any shell
 eval "$(starship init zsh)"
 
+{{ if eq .chezmoi.os "darwin" -}}
+# Brew's git ahead of Apple's /usr/bin/git: on Apple Silicon /opt/homebrew/bin
+# reaches PATH after /usr/bin. Only the git keg moves, not all of brew.
+# Removed and prepended again, not guarded: in a login shell that inherits PATH
+# (every tmux pane), path_helper has already moved the entry behind /usr/bin.
+{{-   if eq .chezmoi.arch "arm64" }}
+path=(/opt/homebrew/opt/git/bin ${path:#/opt/homebrew/opt/git/bin})
+{{-   else }}
+path=(/usr/local/opt/git/bin ${path:#/usr/local/opt/git/bin})
+{{-   end }}
+{{ end }}
 # fzf - Fuzzy finder for command history and files
 {{- if eq .chezmoi.os "darwin" }}
 {{-   if eq .chezmoi.arch "arm64" }}
@@ -158,20 +172,19 @@ export FZF_DEFAULT_OPTS="
   --height 40%
   --layout=reverse
   --border
-  --preview 'case {} in *.md|*.markdown) CLICOLOR_FORCE=1 glow -s dark -- {};; *) bat --color=always --style=numbers --line-range=:500 -- {};; esac'
-  --preview-window=right:60%
+  --preview 'case {} in *.md|*.markdown) CLICOLOR_FORCE=1 glow -s dark -- {};; *) bat --color=always -n --line-range=:500 -- {};; esac'
+  --preview-window=60%
   --bind='ctrl-/:toggle-preview'
   --color=bg+:#313244,bg:#1E1E2E,spinner:#F5E0DC,hl:#F38BA8
   --color=fg:#CDD6F4,header:#F38BA8,info:#CBA6F7,pointer:#F5E0DC
   --color=marker:#B4BEFE,fg+:#CDD6F4,prompt:#CBA6F7,hl+:#F38BA8
   --color=selected-bg:#45475A,border:#6C7086,label:#CDD6F4
 "
-export FZF_CTRL_T_OPTS="--preview 'case {} in *.md|*.markdown) CLICOLOR_FORCE=1 glow -s dark -- {};; *) bat --color=always --style=numbers --line-range=:500 -- {};; esac'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --color=always -- {} | head -200'"
 
 # television - Smart fuzzy finder with context-aware autocomplete
 # Init order: fzf → tv → atuin. tv overrides fzf's Ctrl+T with smart
-# autocomplete; atuin then overrides tv's Ctrl+R for AI-powered history.
+# autocomplete; atuin then overrides tv's Ctrl+R for history.
 if command -v tv &>/dev/null; then
   eval "$(tv init zsh)"
   # Wrap Ctrl+T: empty prompt → fzf file picker, non-empty → tv smart autocomplete.
@@ -187,9 +200,7 @@ if command -v tv &>/dev/null; then
   zle -N tv-smart-autocomplete _tv_ctrl_t_wrapper
 fi
 
-# atuin - Modern shell history (replaces fzf's Ctrl+R). The `?` AI widget comes
-# with this init too (gated on `[ai] enabled` in config.toml + ATUIN_NOBIND
-# unset), so no separate `atuin ai init zsh` line is needed.
+# atuin - Modern shell history (replaces fzf's Ctrl+R)
 eval "$(atuin init zsh --disable-up-arrow)"
 
 # Worktrunk - Git worktree management (cd integration + completions)
@@ -382,15 +393,12 @@ _update_extra_step() {
 # Catppuccin Mocha assets — same URLs as run_onchange_install-packages.sh.tmpl.
 _update_extra_catppuccin() {
   local base="https://raw.githubusercontent.com/catppuccin"
-  curl -fsSLo "$(bat --config-dir)/themes/Catppuccin Mocha.tmTheme" \
-    "$base/bat/main/themes/Catppuccin%20Mocha.tmTheme" &&
   curl -fsSLo "$HOME/.config/delta/catppuccin.gitconfig" \
     "$base/delta/main/catppuccin.gitconfig" &&
   curl -fsSLo "$HOME/.zsh/catppuccin_mocha-zsh-syntax-highlighting.zsh" \
     "$base/zsh-syntax-highlighting/main/themes/catppuccin_mocha-zsh-syntax-highlighting.zsh" &&
   curl -fsSLo "$HOME/.config/atuin/themes/catppuccin-mocha-blue.toml" \
-    "$base/atuin/main/themes/mocha/catppuccin-mocha-blue.toml" &&
-  bat cache --build
+    "$base/atuin/main/themes/mocha/catppuccin-mocha-blue.toml"
 }
 
 # Download-then-run so a failed download reports ✗ (curl | bash exits 0 when
@@ -417,9 +425,6 @@ update-extra() {
   echo "\nupdate-extra: $_ue_ok ok, $_ue_failed failed"
   (( _ue_failed == 0 ))
 }
-
-# Tool environment
-command -v direnv &>/dev/null && eval "$(direnv hook zsh)"
 
 # User-local binaries (Claude Code, plannotator, etc.)
 export PATH="$HOME/.local/bin:$PATH"

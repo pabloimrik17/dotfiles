@@ -21,7 +21,7 @@ Load `experiments:writing-comments` before writing or editing any code comment (
 
 ## 4. Android Studio cask and shell environment
 
-- [x] 4.1 In `tests/install-script.test.ts`, change the core cask counts to 23 (`arm64`) and 22 (`amd64`), and add a test for the `android-studio|Android Studio|Dev|` row after `dbeaver-community` with no `BREW_VERSIONS` or `BREW_HOLDS` entry. Verify: they fail first.
+- [x] 4.1 In `tests/install-script.test.ts`, change the core cask counts to 23 (`personal`) and 24 (`work`), and add a test for the `android-studio|Android Studio|Dev|` row after `dbeaver-community` with no `BREW_VERSIONS` or `BREW_HOLDS` entry. Verify: they fail first.
 - [x] 4.2 Add `"android-studio|Android Studio|Dev|Android IDE and SDK manager"` to `ALL_CASKS` after `dbeaver-community` (design decision 6). Verify: `bun test tests/install-script.test.ts` passes.
 - [x] 4.3 Add zshrc tests (in `tests/agent-device.test.ts`): render `dot_zshrc.tmpl` for `darwin` and `linux` with `chezmoi execute-template`; extract the Android block from the `darwin` render and source it in `zsh -f` with a temp `HOME`, once with the JBR path replaced by an existing temp directory and once by a missing one; assert `ANDROID_HOME`, the PATH tail and `JAVA_HOME` per the `zsh-config` scenarios; assert the literal JBR path in the block and no `ANDROID_HOME` in the `linux` render. Verify: they fail first.
 - [x] 4.4 Add the macOS Android block to `dot_zshrc.tmpl` after the pnpm block (design decision 5). Verify: the zshrc tests and `bun test tests/agent-shell.test.ts` pass.

@@ -10,11 +10,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { installerTemplate, renderTemplate } from "./support/render-template";
 
-const template = readFileSync(
-    path.resolve(import.meta.dir, "../run_onchange_install-packages.sh.tmpl"),
-    "utf8",
-);
+const template = readFileSync(installerTemplate, "utf8");
 const recordWriter = template.match(/^write_brew_record\(\) \{[\s\S]*?^\}/m)?.[0];
 const holdPass = template.match(/^apply_brew_holds\(\) \{[\s\S]*?^\}/m)?.[0];
 const freezeHelpers = template.match(
@@ -176,17 +174,24 @@ test("an already recorded hold needs no pin or warning", () => {
     expect(result.holdRecord).toBe("git");
 });
 
-test("every declared hold has a reason and an exit condition", () => {
-    const declarations = template.match(/^BREW_HOLDS=\(\n([\s\S]*?)^\)/m)?.[1];
-    expect(declarations).toBeDefined();
-    const entries = [...declarations!.matchAll(/^\s*"([^"]+)"\s*$/gm)].map((match) => match[1]);
-    expect(entries.length).toBeGreaterThan(0);
-    for (const entry of entries) {
-        const fields = entry.split("|");
-        expect(fields).toHaveLength(3);
-        expect(fields.every((field) => field.trim().length > 0)).toBe(true);
-    }
-});
+test.each(["personal", "work"])(
+    "%s render: every declared hold has a reason and an exit condition",
+    (machineType) => {
+        const rendered = renderTemplate(installerTemplate, {
+            machineType,
+            chezmoi: { os: "darwin", arch: "amd64", destDir: "/home/test" },
+        });
+        const declarations = rendered.match(/^BREW_HOLDS=\(\n([\s\S]*?)^\)/m)?.[1];
+        expect(declarations).toBeDefined();
+        for (const line of declarations!.split("\n").filter((line) => line.trim())) {
+            const entry = line.match(/^\s*"([^"]+)"\s*$/)?.[1];
+            expect(entry, line).toBeDefined();
+            const fields = entry!.split("|");
+            expect(fields).toHaveLength(3);
+            expect(fields.every((field) => field.trim().length > 0)).toBe(true);
+        }
+    },
+);
 
 test("an absent held package is skipped with its reason and exit condition", () => {
     const result = runHolds({ installed: false });

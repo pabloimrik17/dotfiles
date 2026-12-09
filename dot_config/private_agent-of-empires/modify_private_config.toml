@@ -58,14 +58,14 @@ import tomlkit
 # serialization of the status_hooks commands (no double-quote escaping churn).
 MANAGED = [
     (("theme", "name"), "catppuccin-mocha", False),
-    (("theme", "color_mode"), "truecolor", False),
     (("session", "default_tool"), "claude", False),
-    (("session", "agent_status_hooks"), True, False),
-    # Confirmation guard before deleting a session from the TUI (aoe 1.12.0).
-    (("session", "confirm_delete"), True, False),
-    # Days a trashed session (transcript + worktree) survives before AoE purges
-    # it. Pinned here so the schema default (30) can't drift back in.
-    (("session", "trash_retention_days"), 10, False),
+    # Ten days, in minutes: how long a trashed session (transcript + worktree)
+    # survives before AoE purges it. The schema default is 43200 (30 days).
+    (("session", "trash_retention_minutes"), 14400, False),
+    # Stops a session left Idle with no tmux client attached for 4 hours. The
+    # stop kills its tmux session (scrollback, unsent input, background
+    # processes); a restart resumes the same conversation.
+    (("session", "auto_stop_idle_secs"), 14400, False),
     # Auto-resume ACP sessions once the adapter-reported rate-limit reset
     # passes (aoe 1.10.1, opt-in; +15s default grace). Terminal/tmux-view
     # sessions are unaffected; status_hooks below still notify.
@@ -73,25 +73,31 @@ MANAGED = [
     (("worktree", "init_submodules"), False, False),
     (("tmux", "status_bar"), "disabled", False),
     (("tmux", "clipboard"), "enabled", False),
-    # "auto" defers to ~/.tmux.conf in each session; "disabled" applies `mouse
-    # off`, shadowing it. Pinned so `chezmoi apply` reverts a stray value.
-    (("tmux", "mouse"), "auto", False),
     (("updates", "update_check_mode"), "off", False),
+    # Equal to aoe's default, but the live files hold `true`.
+    (("telemetry", "enabled"), False, False),
     (("sound", "enabled"), True, False),
+    # Played only with the TUI open; the hooks below cover a closed TUI. AoE joins
+    # the value to its sounds directory as written, so the extension is required.
+    (("sound", "on_waiting"), "waiting.wav", False),
+    (("sound", "on_error"), "error.wav", False),
+    (("sound", "server_start_enabled"), False, False),
+    (("sound", "server_running_enabled"), False, False),
+    (("sound", "server_idle_enabled"), False, False),
     (("status_hooks", "enabled"), True, False),
     # -group keyed on $AOE_SESSION_ID, which is unique and survives a rename;
     # AoE lets two sessions share a title. A new notification for a session
     # replaces that session's previous one instead of stacking beside it, while
     # two different sessions stay independent. Without it every transition
-    # leaves a notification behind, and AoE supervises a fleet. Already
-    # supported by the installed terminal-notifier 2.0.0; in 3.x the absence of
-    # a group is what makes them accumulate.
+    # leaves a notification behind, and AoE supervises a fleet. In
+    # terminal-notifier 3.x the group is the request identifier: a post without
+    # one never replaces anything. -activate brings Ghostty forward on click.
     (("status_hooks", "on_waiting"),
-     'terminal-notifier -title "aoe: $AOE_SESSION_TITLE" -message "needs input" -sound Glass -group "aoe-$AOE_SESSION_ID"', True),
+     'terminal-notifier -title "aoe: $AOE_SESSION_TITLE" -message "needs input" -sound Glass -group "aoe-$AOE_SESSION_ID" -activate com.mitchellh.ghostty', True),
     (("status_hooks", "on_idle"),
-     'terminal-notifier -title "aoe: $AOE_SESSION_TITLE" -message "done" -group "aoe-$AOE_SESSION_ID"', True),
+     'terminal-notifier -title "aoe: $AOE_SESSION_TITLE" -message "done" -group "aoe-$AOE_SESSION_ID" -activate com.mitchellh.ghostty', True),
     (("status_hooks", "on_error"),
-     'terminal-notifier -title "aoe: $AOE_SESSION_TITLE" -message "errored" -sound Basso -group "aoe-$AOE_SESSION_ID"', True),
+     'terminal-notifier -title "aoe: $AOE_SESSION_TITLE" -message "errored" -sound Basso -group "aoe-$AOE_SESSION_ID" -activate com.mitchellh.ghostty', True),
     # NVM_DIR lets the claude-node-launch shim resolve the project's Node from
     # $NVM_DIR/versions/node/ when AoE runs claude inside the sandbox (the shim
     # needs the dir, not the nvm shell function). Outside the sandbox (the

@@ -107,51 +107,27 @@ The managed key set SHALL be declared explicitly in the source, so that a reader
 - **WHEN** a maintainer reads the chezmoi source for the settings file
 - **THEN** the set of keys chezmoi enforces SHALL be enumerable from the source text alone
 
-### Requirement: Foreign hook groups survive the merge
+### Requirement: Live hook groups pass through the merge
 
-For each managed `hooks.<Event>` array, the merge SHALL drop live matcher groups that are AoE-owned (every command is one AoE v1.14.0's `is_aoe_hook_command` claims: it ends in `0 # aoe-hooks` once trailing quotes and whitespace are stripped, or it contains `aoe-hooks/$AOE_INSTANCE_ID`) or equal to a managed group, keep the other live groups in live order, and append the managed groups. It SHALL NOT remove any other group, such as the `SessionStart` group Rex adds.
+The merge SHALL NOT add, replace, reorder or remove any group of a `hooks.<Event>` array: Rex's, AoE's and any other writer's groups pass through as the live file holds them. The deletion of `hooks.PreCompact` that the merge already performs is unchanged.
 
-#### Scenario: Rex group survives an apply
+#### Scenario: Rex and AoE groups survive an apply
 
-- **WHEN** the live `hooks.SessionStart` holds a Rex group and the AoE group
+- **WHEN** the live `hooks.SessionStart` holds a Rex group and an AoE group
 - **AND** `chezmoi apply` runs
-- **THEN** `hooks.SessionStart` holds the Rex group, unchanged, followed by the managed AoE group
+- **THEN** `hooks.SessionStart` holds both groups, unchanged and in the same order
 
-#### Scenario: A stale AoE group is replaced
+#### Scenario: An AoE group of any version is kept
 
-- **WHEN** a live group in a managed event is AoE-owned and differs from every managed group
+- **WHEN** a live group's commands all end in `0 # aoe-hooks`, whatever text precedes the trailer
 - **AND** `chezmoi apply` runs
-- **THEN** that group is gone and the managed groups are present
+- **THEN** that group survives unchanged
 
-#### Scenario: A foreign group in another managed event survives
+#### Scenario: A fresh file gets no hook groups
 
-- **WHEN** a live group without the sentinel sits in a managed event other than `SessionStart` (for example `Stop`)
+- **WHEN** no live file exists
 - **AND** `chezmoi apply` runs
-- **THEN** that group survives, ahead of the managed groups
-
-#### Scenario: A foreign command that mentions the sentinel is kept
-
-- **WHEN** a live group's only command contains `# aoe-hooks` but does not end in `0 # aoe-hooks`
-- **AND** `chezmoi apply` runs
-- **THEN** that group survives, ahead of the managed groups
-
-#### Scenario: A legacy AoE group is replaced
-
-- **WHEN** a live group's only command contains `aoe-hooks/$AOE_INSTANCE_ID` and no trailer
-- **AND** `chezmoi apply` runs
-- **THEN** that group is gone and the managed groups are present
-
-#### Scenario: A group mixing AoE and foreign commands is kept as foreign
-
-- **WHEN** a live group holds one command with the sentinel and one without
-- **AND** `chezmoi apply` runs
-- **THEN** that group survives unchanged, and the managed groups are appended after it
-
-#### Scenario: A fresh file gets only the managed groups
-
-- **WHEN** no live file exists, or it has no `hooks`
-- **AND** `chezmoi apply` runs
-- **THEN** each managed `hooks.<Event>` holds exactly the managed groups
+- **THEN** the result has no AoE hook group
 
 #### Scenario: Repeat merge is byte-identical
 

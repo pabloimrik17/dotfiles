@@ -1,0 +1,7 @@
+# actionlint reads this file. Each entry is an Accepted finding: a Workflow lint
+# finding left in place on purpose, with a comment giving the reason it stays.
+paths:
+    .github/workflows/**/*.{yml,yaml}:
+        ignore:
+            # Accepted finding: actionlint 1.7.12 predates GitHub's self-repository syntax (uses: $/...). Remove once actionlint accepts it.
+            - 'specifying action "\$/[^"]+" in invalid format'
