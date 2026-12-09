@@ -4,11 +4,11 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
 
 ## 1. Pin the tools
 
-- [ ] 1.1 Add `zizmor = "1.32.0"`, `"aqua:rhysd/actionlint" = "1.7.12"` and `shellcheck = "0.11.0"` to `mise.toml` `[tools]`, then run `mise lock`. Verify:
+- [x] 1.1 Add `zizmor = "1.32.0"`, `"aqua:rhysd/actionlint" = "1.7.12"` and `shellcheck = "0.11.0"` to `mise.toml` `[tools]`, then run `mise lock`. Verify:
     - `mise.lock` holds a URL and checksum for `aqua:zizmorcore/zizmor`, `aqua:rhysd/actionlint` and `aqua:koalaman/shellcheck` on linux-x64, macos-arm64 and macos-x64, and the gitleaks and osv-scanner entries are unchanged.
     - `mise install --locked` with empty `MISE_DATA_DIR`, `MISE_CACHE_DIR` and `MISE_STATE_DIR` downloads the three tools and verifies their checksums.
     - `mise x -- zizmor --version`, `mise x -- actionlint -version` and `mise x -- shellcheck --version` print 1.32.0, 1.7.12 and 0.11.0. Run them with no `-C`, which would change the working directory.
-- [ ] 1.2 Check that chezmoi still applies none of the files this change adds or touches. On a scratch copy of the source directory, `chezmoi -S <copy> -D <empty dir> managed` lists none of `mise.toml`, `mise.lock`, `.github/zizmor.yml` and `.github/actionlint.yaml`; `.chezmoiignore.tmpl` still lists `mise.toml` and `mise.lock`.
+- [x] 1.2 Check that chezmoi still applies none of the files this change adds or touches. On a scratch copy of the source directory, `chezmoi -S <copy> -D <empty dir> managed` lists none of `mise.toml`, `mise.lock`, `.github/zizmor.yml` and `.github/actionlint.yaml`; `.chezmoiignore.tmpl` still lists `mise.toml` and `mise.lock`.
 
 ## 2. Fix the baseline and add the config files
 
