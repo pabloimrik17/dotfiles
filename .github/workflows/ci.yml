@@ -85,7 +85,7 @@ jobs:
               if: ${{ github.event_name == 'pull_request' }}
 
             - name: 🔍 CVE gate
-              uses: ./.github/actions/osv-scan
+              uses: $/.github/actions/osv-scan
               if: ${{ steps.cve-scope.outputs.scan == 'true' }}
 
             - name: Setup Bun

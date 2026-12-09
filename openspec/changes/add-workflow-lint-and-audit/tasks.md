@@ -12,13 +12,13 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
 
 ## 2. Fix the baseline and add the config files
 
-- [ ] 2.1 Change both `uses: ./.github/actions/osv-scan` to `uses: $/.github/actions/osv-scan` (`ci.yml` step "🔍 CVE gate", `cve-scan.yml`), and in the same commit add `.github/actionlint.yaml` with the header and the step-level `$/` entry from design.md, 4-space YAML indent. The hook lints both staged workflows, so the entry must land with them. Verify from the repository root:
+- [x] 2.1 Change both `uses: ./.github/actions/osv-scan` to `uses: $/.github/actions/osv-scan` (`ci.yml` step "🔍 CVE gate", `cve-scan.yml`), and in the same commit add `.github/actionlint.yaml` with the header and the step-level `$/` entry from design.md, 4-space YAML indent. The hook lints both staged workflows, so the entry must land with them. Verify from the repository root:
     - `mise x -- actionlint -shellcheck= -pyflakes=` passes, and a scratch copy of `ci.yml` with an invalid `shell:` still fails it.
     - `mise x -- zizmor --offline .` reports no `self-repository` finding.
-- [ ] 2.2 Add `.github/zizmor.yml` with the three-line comment and `rules: {}` from design.md. Verify:
+- [x] 2.2 Add `.github/zizmor.yml` with the three-line comment and `rules: {}` from design.md. Verify:
     - `mise x -- zizmor --offline .` and `GH_TOKEN=$(gh auth token) mise x -- zizmor .` report no findings.
     - zizmor discovers the file both for `.` and for one workflow file given as an absolute path, as the hook passes it (`zizmor -v` shows the config it loaded).
-- [ ] 2.3 Verify the whole baseline is clear from the repository root:
+- [x] 2.3 Verify the whole baseline is clear from the repository root:
     - `mise x -- actionlint -shellcheck= -pyflakes=` reports nothing. If you run it with shellcheck on this Mac, kill it after a minute: actionlint 1.7.12 can hang on arm64.
     - `GH_TOKEN=$(gh auth token) mise x -- zizmor .` reports no findings and no `# zizmor: ignore` comment exists.
     - `bun run lint:oxfmt` passes.
