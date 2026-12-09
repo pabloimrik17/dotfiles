@@ -24,8 +24,9 @@ inbox thread "Brew 2026-12 · Secrets and network" and wait.
       `jq -r '.runtime_dependencies[].full_name' $(brew --cellar)/eza/*/INSTALL_RECEIPT.json`.
 - [x] 1.4 Work Mac: sweep for openssl@3 users outside the Cellar (decision 4): `otool -L` on the
       Mach-O files under `~/.local`, `~/.local/share/mise`, `~/.gem`, `~/.rbenv`, `~/.nvm`,
-      `~/.cache`, `~/.cargo`, `~/.bun` and the non-symlinked files of `/opt/homebrew/lib` and
-      `/opt/homebrew/bin`; `rg -l 'opt/openssl@3'` over the same trees and `/opt/homebrew/lib/pkgconfig`.
+      `~/.cache`, `~/.cargo`, `~/.bun`, `~/Library/Application Support` (max depth 4) and the
+      non-symlinked files of `/opt/homebrew/lib` and `/opt/homebrew/bin`; `rg -uuu -a -l -F 'openssl@3'`
+      (binary-inclusive) over the same trees and `/opt/homebrew/lib/pkgconfig`.
       Report every hit in the thread and wait; openssl@3 stays until each one moves.
 - [x] 1.5 Work Mac: check the bundle (decision 7). List the certificates of
       `/Library/Keychains/System.keychain` that pass the formula's filters (unexpired,
@@ -62,15 +63,15 @@ inbox thread "Brew 2026-12 · Secrets and network" and wait.
 
 ## 3. Work Mac (bottles)
 
-- [ ] 3.1 python@3.14 (decision 2): `brew upgrade --dry-run python@3.14` lists only python@3.14
+- [x] 3.1 python@3.14 (decision 2): `brew upgrade --dry-run python@3.14` lists only python@3.14
       (azure-cli is a pinned cask and must not move). Then `brew upgrade python@3.14`. Verify
       `$(brew --prefix)/opt/python@3.14/libexec/bin/python -c 'import ssl; print(ssl.OPENSSL_VERSION)'`
       prints OpenSSL 4, `otool -L` of its `_ssl` module names openssl@4, `az version` works, and
       `command -v python3` and its version match 1.3; report any difference in the thread.
 - [x] 3.2 wget as in 2.1, without the disk floor (bottle).
-- [ ] 3.3 openssl@3 as in 2.2, with `/opt/homebrew` paths, and only if 1.4 found nothing or every hit
+- [x] 3.3 openssl@3 as in 2.2, with `/opt/homebrew` paths, and only if 1.4 found nothing or every hit
       has moved. Verify `az version` still works.
-- [ ] 3.4 1password-cli as in 2.3. Owner: run `op vault list`; if it reports no accounts, turn on
+- [x] 3.4 1password-cli as in 2.3. Owner: run `op vault list`; if it reports no accounts, turn on
       "Data shared by 1Password" for Ghostty under System Settings → Privacy & Security → Files &
       Folders, restart the terminal and retry (decision 6).
 - [x] 3.5 Verify `brew list --versions wget` and `brew list --cask --versions 1password-cli` match
@@ -96,7 +97,7 @@ Use the experiments:writing-comments skill for every comment touched.
 ## 5. After the PR merges
 
 - [ ] 5.1 Intel: `DOTFILES_BREW_SYNC=no chezmoi update`; work Mac: the source pull plus
-      `chezmoi apply --no-tty` of the install script only. Verify `brew list --pinned --versions` shows
+      `chezmoi apply --no-tty` of the install script and `~/.local/bin/brew-sync-frozen` only. Verify `brew list --pinned --versions` shows
       wget 1.25.0_2 and 1password-cli 2.43.0 on both hosts and no drift warning names either.
 
 ## Workflow follow-up
