@@ -38,7 +38,8 @@ inbox thread "Brew 2026-12 · Secrets and network" and wait.
 ## 2. Intel Mac
 
 - [x] 2.1 wget: `brew unpin wget && brew upgrade --dry-run wget` lists wget and at most libpsl;
-      otherwise `brew pin wget`, stop and ask. With 13 GiB free, `brew-upgrade-pinned wget`. Verify
+      otherwise `brew pin wget`, stop and ask. With 13 GiB free, `brew pin wget && brew-upgrade-pinned wget`;
+      if it fails, check `brew list --pinned` still lists wget. Verify
       `brew list --versions wget` prints 1.25.0_2, `wget --version` shows `+ssl/openssl` and `+psl`,
       `otool -L` names openssl@4 and not openssl@3, `wget -q -O /dev/null https://github.com` exits 0,
       and `brew list --pinned` lists wget.
@@ -52,7 +53,8 @@ inbox thread "Brew 2026-12 · Secrets and network" and wait.
       still passes.
 - [x] 2.3 1password-cli: `brew unpin --cask 1password-cli && brew upgrade --cask --dry-run
       1password-cli` lists only it, otherwise `brew pin --cask 1password-cli`, stop and ask; then
-      `brew-upgrade-pinned 1password-cli`. Verify `op --version`
+      `brew pin --cask 1password-cli && brew-upgrade-pinned 1password-cli`; if it fails, check
+      `brew list --pinned` still lists the cask. Verify `op --version`
       prints 2.43.0 and `brew list --pinned` lists the cask. Owner: run `op vault list` and approve it
       in the app.
 - [x] 2.4 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread
