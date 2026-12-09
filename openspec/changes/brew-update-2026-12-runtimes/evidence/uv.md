@@ -100,7 +100,7 @@ Sources: all 25 GitHub release bodies, 0.12.14 → 0.13.13 (`gh release view`), 
 - 0.13.8 ([#23123](https://github.com/astral-sh/uv/pull/23123)): concurrent `uv run --with` processes share one environment build. `chezmoi apply` runs modify scripts one after another, so we gain nothing.
 - 0.13.1 ([#22495](https://github.com/astral-sh/uv/pull/22495)): uninstalling the last tool no longer deletes files beside the tools directory.
 - 0.13.8: plaintext credential files become 0600. We do not use `uv auth`.
-- **Evidence:** ${R}0.13.10, ${R}0.13.8, ${R}0.13.1.
+- **Evidence:** https://github.com/astral-sh/uv/releases/tag/0.13.10, https://github.com/astral-sh/uv/releases/tag/0.13.8, https://github.com/astral-sh/uv/releases/tag/0.13.1.
 - **Lands:** none.
 - **Verify after:** nothing.
 
@@ -111,7 +111,7 @@ Sources: all 25 GitHub release bodies, 0.12.14 → 0.13.13 (`gh release view`), 
 - **Verify after:** nothing.
 
 ### F11. GHSA-vjvj-3m3f-fgmm: ZIP payload obfuscation (adopt: covered by the F1 upgrade)
-- **Evidence:** ${R}0.13.10 and https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm (low). Affects uv 0.1.29 through 0.13.9. Exploitation requires installing an attacker-controlled distribution.
+- **Evidence:** https://github.com/astral-sh/uv/releases/tag/0.13.10 and https://github.com/astral-sh/uv/security/advisories/GHSA-vjvj-3m3f-fgmm (low). Affects uv 0.1.29 through 0.13.9. Exploitation requires installing an attacker-controlled distribution.
 - **Metadata mismatch:** the release note says 0.13.10 fixes it, but the advisory lists the patched range as `>0.13.10`, not `>=0.13.10`. Both targets (0.13.12 and 0.13.13) satisfy either reading.
 - **Lands:** the same freeze-row bump as F1 (`.chezmoitemplates/brew-versions:53`).
 - **Verify after:** same as F1.
