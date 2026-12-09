@@ -91,16 +91,19 @@ Use the experiments:writing-comments skill for every comment touched.
       freezes it, so drop "which you install by hand (the install script does not)") and
       `docs/manual.html`, with the update-readme and update-manual skills. Verify
       `rg -n '2026\.10\.0|install script does not' README.md docs/manual.html` finds nothing.
-- [ ] 4.6 `bun test` and `openspec validate brew-update-2026-12-runtimes --strict` pass. Open the PR;
+- [x] 4.6 `bun test` and `openspec validate brew-update-2026-12-runtimes --strict` pass. Open the PR;
       verify its CI is green, which proves 2026.12.5 reads the format 5 lock and the lock check
       passes. Merge it.
 
 ## 5. After the PR merges
 
-- [ ] 5.1 Intel: `chezmoi update`; work Mac: the pull plus a path-limited `chezmoi apply --no-tty` of
+- [x] 5.1 Intel: `chezmoi update`; work Mac: the pull plus a path-limited `chezmoi apply --no-tty` of
       the install script. Verify `brew list --pinned` lists uv and mise on both hosts, no drift
       warning names either, and a commit in a fresh dotfiles worktree runs the pre-commit hook.
-- [ ] 5.2 agentic-task `README.md:217-220`: say that a command typed at a terminal records trust
+      Applied: the work Mac ran the install script outside chezmoi (Beads memory
+      dotfiles-install-script-unattended-run) and applied only `~/.local/bin/brew-sync-frozen`, so
+      `chezmoi status` lists the script as pending.
+- [x] 5.2 agentic-task `README.md:217-220`: say that a command typed at a terminal records trust
       from mise 2026.11.15, and that scripts and agents still need `mise trust` for read-only
       commands (decision 12). Owner: approve the commit and push there.
 
