@@ -43,6 +43,9 @@ jobs:
               with:
                   prompt: ${{ inputs.prompt }}
               env:
+                  # Not part of the generated file: the SHA above pins only the action's wrapper,
+                  # which otherwise installs the newest 0.1.x CLI.
+                  PULLFROG_EXACT_VERSION: "1"
                   # add at least one provider API key
                   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
                   CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
