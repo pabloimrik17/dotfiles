@@ -10,7 +10,7 @@
 - Five workflows and one composite action:
     - `ci.yml`; `cve-scan.yml` (push to `main`, daily, dispatch); `fallow.yml` (pull requests); `renovate-config-validator.yml` (pull requests touching the Renovate config).
     - `pullfrog.yml`: generated, "do not edit except where indicated", with one marked local addition (its own mise step).
-    - `.github/actions/osv-scan/action.yml`: the CVE gate, called by `ci.yml:88` and `cve-scan.yml:30` as `uses: ./.github/actions/osv-scan`. Its mise step has no `install_args`, so it installs every tool `mise.toml` pins.
+    - `.github/actions/osv-scan/action.yml`: the CVE gate, called by `ci.yml:88` and `cve-scan.yml:30` as `uses: ./.github/actions/osv-scan`. Its mise step has no `install_args`, so it installs every tool `mise.toml` pins; this change gives it `install_args: osv-scanner`.
 - Every checkout already sets `persist-credentials: false`, and no job pushes. Every `uses:` is SHA-pinned with a `# vX.Y.Z` comment.
 - Baseline, measured on 2026-12-09 on this Mac (arm64):
     - **actionlint 1.7.12, without shellcheck:** 0 findings.
@@ -93,11 +93,11 @@ export default {
 
 ### CI steps in the `main` job
 
-The mise step installs the new tools, and two steps follow the Secret scan:
+The mise step installs the new tools, and two steps follow right after the Secret scan:
 
 ```yaml
             # No cache, so every run downloads each pinned tool and checks it against mise.lock.
-            - name: Install mise and pinned tools
+            - name: Install mise and the pinned tools
               uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
               with:
                   version: 2026.11.8
@@ -106,23 +106,24 @@ The mise step installs the new tools, and two steps follow the Secret scan:
 
             # … 🔍 Secret scan …
 
-            - name: 🔍 Workflow lint
+            - name: 🔍 Lint workflows
+              if: ${{ !cancelled() }}
               run: actionlint -pyflakes= -format '{{range .}}::error file={{.Filepath}},line={{.Line}},col={{.Column}},title=actionlint [{{.Kind}}]::{{.Message}}\n{{end}}'
 
-            - name: 🔍 Workflow audit
+            - name: 🔍 Audit workflows
               if: ${{ !cancelled() }}
               env:
                   GH_TOKEN: ${{ github.token }}
               run: zizmor --format github .
 ```
 
-The "Require mise.lock" message and the mise step's comment stop naming gitleaks alone.
+The mise step is renamed "Install mise and the pinned tools", and its comment and the "Require mise.lock" message say "the pinned tools" instead of gitleaks.
 
 - **Required check:** the steps sit in `main`, the check the "Protected branches" ruleset requires, as the Secret scan and the CVE gate do. A new job would need its own result in `main` or a ruleset change.
-- **Placement:** after the Secret scan, so a workflow finding does not skip it, and before the CVE scan scope, whose depth-1 fetch only touches history. Both run before Bun installs `node_modules`.
+- **Placement:** right after the Secret scan, so a workflow finding never skips it, and before the CVE scan scope, whose depth-1 fetch only touches history. Both run before Bun installs `node_modules`; `zizmor .` skips gitignored paths anyway.
 - **Shellcheck:** the lint step finds shellcheck on the PATH that mise-action set up. On Linux, actionlint's shellcheck pipe only blocks above 64 KB per script, far beyond these workflows.
 - **Annotations:** the `-format` template prints each actionlint finding as an `::error` line, which GitHub shows as an annotation; zizmor's `--format github` does the same and keeps zizmor's exit code.
-- **Audit after a failed lint:** `!cancelled()` makes the audit run even when the lint step failed, so one push reports both.
+- **Both steps carry `if: ${{ !cancelled() }}`:** a failed Secret scan still lets both workflow checks report, and the audit runs even when the lint step failed, so one push reports everything. Later steps keep their own behaviour.
 - **Online audits:** `GH_TOKEN` turns on `impostor-commit`, `known-vulnerable-actions`, `ref-confusion` and `ref-version-mismatch`.
 - **No path filter:** an online audit can fail without any workflow change, when an advisory lands on a pinned action. The steps take seconds.
 - **No SARIF and no new permission:** the gate blocks, so `main` stays at zero findings, and annotations show them on the pull request. `security-events: write` stays on `main` for the CVE gate only.
@@ -172,7 +173,7 @@ jobs:
                   install_args: zizmor
 
             # --no-exit-codes: findings exit 0; a tool failure still fails the run.
-            - name: 🔍 Workflow audit
+            - name: 🔍 Audit workflows
               env:
                   GH_TOKEN: ${{ github.token }}
               run: zizmor --format sarif --no-exit-codes . > "$RUNNER_TEMP/zizmor.sarif"
@@ -193,6 +194,10 @@ jobs:
 - **Proof:** a workflow that only runs on a schedule or dispatch cannot run from the pull request that adds it. The tasks run its zizmor command by hand before the merge and dispatch it once after.
 - Alternative: no report, as the pilot decided. Rejected by the owner for this public repository: the Security tab gives a dated, browsable view of `main` that annotations on old runs do not.
 - Alternative: upload SARIF from the gate. Rejected: it would tie the pull request check to code scanning and repeat the alerts on every run.
+
+### The CVE gate action installs only osv-scanner
+
+The action's mise step has no `install_args`, so after this change it would also download zizmor, actionlint and shellcheck on every CVE scan. It gains `install_args: osv-scanner`, the one tool it runs. Its SHA, `version`, `cache: false` and the "Require mise.lock" guard stay. No spec says the action installs every tool, so no spec changes.
 
 ### Fixing the baseline
 
@@ -266,7 +271,6 @@ Not carried over: "Permissions are granted per job". `fallow.yml` grants `checks
 - [actionlint checks an action's inputs only for references in its built-in data, which names tags, so it checks none of the SHA-pinned actions here] → Accepted: SHA pins stay. A misspelled input only draws a runner warning. The Workflow audit still catches a misspelled `persist-credentials`.
 - [The composite action is audited only in CI and the daily report: the hook matches workflows only, and actionlint never reads composite actions] → Acceptable: CI is the authority, and the composite action rarely changes.
 - [A new advisory on a pinned action fails the `main` check of an unrelated pull request] → Intended: bump the action, in that pull request or a separate one.
-- [The CVE gate action's mise step has no `install_args`, so `cve-scan.yml` now also downloads zizmor, actionlint and shellcheck] → Accepted: a few small checksummed downloads. In `main` they are already installed when the action runs.
 - [Regenerating `pullfrog.yml` drops `persist-credentials: false`] → The Workflow audit fails and prompts re-adding it.
 - [GitHub disables a scheduled workflow after 60 days without repository activity] → The daily report stops showing new alerts; the gate in `main` is unaffected. A dispatch re-enables it.
 

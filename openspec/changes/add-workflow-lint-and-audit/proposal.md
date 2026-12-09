@@ -45,6 +45,7 @@ Both can be fixed in the same pull request, so both checks can block from the fi
     - `mise.toml`, `mise.lock`, `lint-staged.config.ts`.
     - `.github/workflows/ci.yml`: the `main` job's mise step installs the new tools, two new steps, and `$/` for the CVE gate step.
     - `.github/workflows/cve-scan.yml`: `$/` for the CVE gate step.
+    - `.github/actions/osv-scan/action.yml`: its mise step installs only osv-scanner.
     - `README.md`.
 - No new action: the new steps and workflow reuse the `actions/checkout`, `jdx/mise-action` and `github/codeql-action/upload-sarif` SHAs the repository already pins.
 - The `main` job's permissions do not change. `security-events: write` is added only to the report job, which uploads SARIF.

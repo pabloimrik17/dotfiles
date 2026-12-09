@@ -23,6 +23,8 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
     - `GH_TOKEN=$(gh auth token) mise x -- zizmor .` reports no findings and no `# zizmor: ignore` comment exists.
     - `bun run lint:oxfmt` passes.
 
+- [ ] 2.4 Give the mise step of `.github/actions/osv-scan/action.yml` `install_args: osv-scanner`, keeping its SHA, `version`, `cache: false` and comment. Verify `mise x -- actionlint -shellcheck= -pyflakes=` and `mise x -- zizmor --offline .` still pass, and on the pull request the "🔍 CVE gate" step's log shows mise installing osv-scanner only.
+
 ## 3. Hooks
 
 - [ ] 3.1 Restructure `lint-staged.config.ts` as in design.md: the `"*"` key becomes an array whose first step is the current oxfmt command and whose second step is a function returning the `mise x -- zizmor --offline` and `mise x -- actionlint -shellcheck= -pyflakes=` commands for staged files matching `WORKFLOW_FILES`, with the comment on rhysd/actionlint#650. Add the `toRelativePath`, `quoted` and `forStaged` helpers. Keep the `"renovate.json"` and `"*.{ts,js,json,jsonc}"` keys and `satisfies Configuration` unchanged. Verify on a throwaway branch:
@@ -38,8 +40,8 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
 ## 4. CI
 
 - [ ] 4.1 Change the `main` job of `ci.yml` as in design.md:
-    - `install_args` becomes `gitleaks zizmor aqua:rhysd/actionlint shellcheck`, with the step renamed and its comment and the "Require mise.lock" message no longer naming gitleaks alone. The SHA, `version: 2026.11.8` and `cache: false` stay.
-    - After "🔍 Secret scan": "🔍 Workflow lint" (`actionlint -pyflakes=` with the `-format` annotation template), then "🔍 Workflow audit" (`zizmor --format github .`, `if: ${{ !cancelled() }}`, `GH_TOKEN: ${{ github.token }}`).
+    - `install_args` becomes `gitleaks zizmor aqua:rhysd/actionlint shellcheck`, and the step is renamed "Install mise and the pinned tools". Its comment and the "Require mise.lock" message say "the pinned tools". The SHA, `version: 2026.11.8` and `cache: false` stay.
+    - Right after "🔍 Secret scan": "🔍 Lint workflows" (`actionlint -pyflakes=` with the `-format` annotation template), then "🔍 Audit workflows" (`zizmor --format github .`, `GH_TOKEN: ${{ github.token }}`). Both carry `if: ${{ !cancelled() }}`.
     - The job's permissions do not change.
 
     Verify `mise x -- actionlint -shellcheck= -pyflakes=`, `mise x -- zizmor --offline .` and `bun run lint:oxfmt` pass.
@@ -63,7 +65,7 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
 
 - [ ] 6.1 Run `openspec validate --changes --no-interactive` and `openspec validate add-workflow-lint-and-audit --strict`, and verify both pass.
 - [ ] 6.2 On the pull request, verify:
-    - The `main` check runs "🔍 Workflow lint" and "🔍 Workflow audit" green, and its "🔍 CVE gate" step runs through `$/` and stays green.
+    - The `main` check runs "🔍 Lint workflows" and "🔍 Audit workflows" green, and its "🔍 CVE gate" step runs through `$/` and stays green.
     - A temporary commit with a Workflow audit finding shows it as an annotation and fails `main`; revert it before the review.
     - No workflow run uploads SARIF from the pull request apart from the CVE gate's existing upload.
 - [ ] 6.3 Right after the merge, dispatch `workflow-audit.yml` on `main` (`gh workflow run workflow-audit.yml --ref main`). Verify the run passes and the Security tab lists a `zizmor` analysis with no open alert.

@@ -72,7 +72,7 @@ The pre-commit hook SHALL run the Workflow audit, through lint-staged, on each s
 
 ### Requirement: CI audits the repository online
 
-The `main` job of `ci.yml` SHALL run the Workflow audit over the repository on every pull request and every push to `main`, with the job's GitHub token so the online audits run as well, and SHALL fail on a finding. It SHALL run even when the Workflow lint step failed. It SHALL report each finding as an annotation of the run, SHALL NOT upload SARIF, and SHALL NOT add a permission to the job.
+The `main` job of `ci.yml` SHALL run the Workflow audit over the repository on every pull request and every push to `main`, with the job's GitHub token so the online audits run as well, and SHALL fail on a finding. It SHALL run even when the Secret scan or the Workflow lint failed. It SHALL report each finding as an annotation of the run, SHALL NOT upload SARIF, and SHALL NOT add a permission to the job.
 
 #### Scenario: Version comment that does not match the pin
 
@@ -89,7 +89,7 @@ The `main` job of `ci.yml` SHALL run the Workflow audit over the repository on e
 - **WHEN** a pull request changes no workflow file
 - **THEN** the `main` job still audits every workflow, so a newly reported advisory on a pinned action fails it
 
-### Requirement: A daily report shows the findings in the Security tab
+### Requirement: A daily run reports findings to the Security tab
 
 A daily run of the Workflow audit reports its findings to the Security tab and fails nothing. The workflow `workflow-audit.yml` SHALL run it online over the repository once a day in the Europe/Madrid time zone and on manual dispatch, upload the findings as SARIF under the category `zizmor`, and fail only when zizmor or the upload fails. The workflow SHALL hold one job, with `contents: read` and `security-events: write` and no other permission.
 
