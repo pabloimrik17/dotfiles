@@ -68,7 +68,8 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
     - The `main` check runs "🔍 Lint workflows" and "🔍 Audit workflows" green, and its "🔍 CVE gate" step runs through `$/` and stays green.
     - A temporary commit with a Workflow audit finding shows it as an annotation and fails `main`; revert it before the review.
     - No workflow run uploads SARIF from the pull request apart from the CVE gate's existing upload.
-- [ ] 6.3 Right after the merge, dispatch `workflow-audit.yml` on `main` (`gh workflow run workflow-audit.yml --ref main`). Verify the run passes and the Security tab lists a `zizmor` analysis with no open alert.
+- [x] 6.3 Right after the merge, dispatch `workflow-audit.yml` on `main` (`gh workflow run workflow-audit.yml --ref main`). Verify the run passes and the Security tab lists a `zizmor` analysis with no open alert.
+    - Done on 2026-12-09: run 48280787808 (dispatch on `main`, d8e5994) passed, uploaded SARIF under category `zizmor` with 0 results, and the Security tab has 0 open `zizmor` alerts. CI and the CVE scan on `main` passed on d8e5994 through `$/`.
 
 ## Workflow follow-up
 
