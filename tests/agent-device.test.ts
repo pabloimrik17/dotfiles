@@ -685,3 +685,32 @@ describe("agent-device stays out of update-extra, the notifier env and MCP confi
         expect(registersAgentDeviceMcp(text)).toBe(false);
     });
 });
+
+describe("documented AVD creation", () => {
+    const docs = ["README.md", "docs/manual.html"];
+
+    async function docText(file: string): Promise<string> {
+        const raw = await readFile(path.join(repositoryRoot, file), "utf8");
+        return raw
+            .replace(/<[^>]+>/g, "")
+            .replaceAll("&lt;", "<")
+            .replaceAll("&gt;", ">")
+            .replaceAll("&amp;", "&")
+            .replaceAll("`", "")
+            .replace(/\s+/g, " ");
+    }
+
+    test.each(docs)(
+        "%s calls avdmanager by full path, names its package and the Intel image",
+        async (file) => {
+            const text = await docText(file);
+            const invocations = [...text.matchAll(/(\S*)avdmanager create avd/g)];
+            expect(invocations.length).toBeGreaterThan(0);
+            for (const [, prefix] of invocations) {
+                expect(prefix).toBe("$ANDROID_HOME/cmdline-tools/latest/bin/");
+            }
+            expect(text).toContain("Android SDK Command-line Tools");
+            expect(text).toContain("x86_64");
+        },
+    );
+});

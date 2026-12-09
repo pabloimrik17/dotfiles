@@ -171,7 +171,7 @@ recipient in `.chezmoi.toml.tmpl` in sync. Losing the identity makes encrypted a
     Plannotator keeps its existing manual update classification and single `update-extra` step.
 
 On macOS, finish mobile device automation by hand: open Android Studio once and complete its
-first-run wizard, create an AVD in Device Manager (or `avdmanager create avd -n <name> -k "system-images;android-<api>;google_apis;arm64-v8a"`, after installing that image in SDK Manager), and if the installer
+first-run wizard, create an AVD in Device Manager (or `$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n <name> -k "system-images;android-<api>;google_apis;arm64-v8a"`, after installing that image and "Android SDK Command-line Tools (latest)" in SDK Manager; Intel Macs use `x86_64` instead of `arm64-v8a`), and if the installer
 warned about Xcode, first install Xcode from the App Store, then run
 `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (the path of the installed Xcode bundle) and
 `sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`. Note: agent-device needs Node 22.12+. The installer does not upgrade an existing Node, so check `node -v` and run `nvm install --lts` if older.
