@@ -1,5 +1,5 @@
 # Bun stays on .bun-version.
-min_version = "2026.10.0"
+min_version = "2026.11.15"
 
 [tools]
 gitleaks = "8.30.1"

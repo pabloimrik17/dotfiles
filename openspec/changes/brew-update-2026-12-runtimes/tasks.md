@@ -53,26 +53,26 @@ and `~/.junie/mcp/mcp.json`. Steps marked "Owner:" need the owner; ask in the in
       dependents"; stop if it lists anything else. Then `brew-upgrade-pinned uv` (bottle). Verify as
       in 2.1 and 2.2 with prek in place of claude-monitor (`prek --version`), including
       `uv python upgrade`.
-- [ ] 3.2 mise: `brew install mise` (bottle), then `rm ~/.local/bin/mise` (decision 2). Verify
+- [x] 3.2 mise: `brew install mise` (bottle), then `rm ~/.local/bin/mise` (decision 2). Verify
       `which -a mise` lists only `/opt/homebrew/bin/mise`, `mise --version` prints 2026.12.5, and
       `mise x -- gitleaks version` runs in a dotfiles worktree.
-- [ ] 3.3 Lock check for the work repos: run 2.4 in scratch clones of agent-plugins and smile from
+- [x] 3.3 Lock check for the work repos: run 2.4 in scratch clones of agent-plugins and smile from
       their default branches. Verify `git status --porcelain` is empty in both (smile has no
       `mise.lock`, so none may appear). If one is not, report in the thread and wait before any PR
       there.
-- [ ] 3.4 `mise trust` in the dotfiles main checkout, verified as in 2.5.
-- [ ] 3.5 Verify `brew list --versions uv mise` matches the Intel Mac.
+- [x] 3.4 `mise trust` in the dotfiles main checkout, verified as in 2.5.
+- [x] 3.5 Verify `brew list --versions uv mise` matches the Intel Mac.
 
 ## 4. The PR, from this branch
 
 Use the experiments:writing-comments skill for every comment touched.
 
-- [ ] 4.1 `run_onchange_install-packages.sh.tmpl`: add `mise` to `BREW_PACKAGES` and to the three
+- [x] 4.1 `run_onchange_install-packages.sh.tmpl`: add `mise` to `BREW_PACKAGES` and to the three
       "CLI tools:" summary lines. `.chezmoitemplates/brew-versions`: a `mise` row and the `uv` row,
       set to the versions installed on the Intel Mac. Update the package list in
       `tests/install-script.test.ts` and cover the `brew-version-pins` delta (one `mise` row in
       alphabetical position, pinned when found installed). Verify `bun test` passes.
-- [ ] 4.2 CI: set `version:` to the `mise` row in `.github/workflows/ci.yml`,
+- [x] 4.2 CI: set `version:` to the `mise` row in `.github/workflows/ci.yml`,
       `.github/workflows/pullfrog.yml`, `.github/workflows/workflow-audit.yml` (added by #312) and
       `.github/actions/osv-scan/action.yml`, move
       `jdx/mise-action` to `138657d3802327733c2c415677eb495ff96a46ca # v5.6.0`, and add a
@@ -80,14 +80,14 @@ Use the experiments:writing-comments skill for every comment touched.
       `mise lock --check` that it passes on this branch, and that in a scratch copy it fails after
       deleting one `macos-arm64` entry from `mise.lock` and after bumping the gitleaks pin in
       `mise.toml` alone, without network access.
-- [ ] 4.3 `mise lock --upgrade`; set `min_version = "2026.11.15"` in `mise.toml`. Verify
+- [x] 4.3 `mise lock --upgrade`; set `min_version = "2026.11.15"` in `mise.toml`. Verify
       `head -3 mise.lock` shows `lockfile_version = 5`, each tool keeps its three platform entries,
       and every checksum is unchanged (`git diff mise.lock`).
-- [ ] 4.4 A new test for the `cve-gate` deltas: every `jdx/mise-action` step under `.github/` uses
+- [x] 4.4 A new test for the `cve-gate` deltas: every `jdx/mise-action` step under `.github/` uses
       the `mise` row's version without its `_N` revision suffix; the `main` job runs `mise lock --check` after the mise install;
       `min_version` is 2026.11.15 or newer when `mise.lock` is format 5. Verify it fails against
       main's files and passes on this branch.
-- [ ] 4.5 `README.md` (line 293: mise 2026.11.15 or newer, and the install script now installs and
+- [x] 4.5 `README.md` (line 293: mise 2026.11.15 or newer, and the install script now installs and
       freezes it, so drop "which you install by hand (the install script does not)") and
       `docs/manual.html`, with the update-readme and update-manual skills. Verify
       `rg -n '2026\.10\.0|install script does not' README.md docs/manual.html` finds nothing.

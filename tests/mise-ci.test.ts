@@ -29,7 +29,6 @@ function repoFiles(dir: string): string[] {
     });
 }
 
-// Every step under .github/ that installs mise, with the file it lives in.
 function miseActionSteps(): { file: string; step: Step }[] {
     const found: { file: string; step: Step }[] = [];
     for (const file of repoFiles(".github").filter((name) => /\.ya?ml$/.test(name))) {
@@ -62,7 +61,7 @@ test("the mise row is the same on personal and work", () => {
 test("every mise-action step installs the mise row's version without its revision suffix", () => {
     const frozen = miseRow("personal").replace(/_\d+$/, "");
     const steps = miseActionSteps();
-    // ci.yml, pullfrog.yml, workflow-audit.yml and the osv-scan action: fewer means the scan missed one.
+    // Fewer than four means the scan missed a workflow or action.
     expect(steps.length).toBeGreaterThanOrEqual(4);
     for (const { file, step } of steps) {
         expect(String(step.with?.version), file).toBe(frozen);

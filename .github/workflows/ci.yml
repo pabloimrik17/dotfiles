@@ -62,8 +62,7 @@ jobs:
                   cache: false
                   install_args: gitleaks zizmor aqua:rhysd/actionlint shellcheck
 
-            # Offline. Fails when a mise.toml pin lacks a mise.lock entry on any lock platform;
-            # the locked install above only notices a missing linux-x64 one.
+            # Offline. The locked install above only notices a missing linux-x64 entry; this fails on any platform.
             - name: Check mise.lock against mise.toml
               run: mise lock --check
 
