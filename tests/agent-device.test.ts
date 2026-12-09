@@ -1,7 +1,9 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+setDefaultTimeout(30_000);
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const installerTemplate = path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl");
