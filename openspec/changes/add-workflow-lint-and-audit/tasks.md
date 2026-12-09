@@ -23,11 +23,11 @@ One pull request (agentic-task-6c2p.108), the one that carries this proposal. Th
     - `GH_TOKEN=$(gh auth token) mise x -- zizmor .` reports no findings and no `# zizmor: ignore` comment exists.
     - `bun run lint:oxfmt` passes.
 
-- [ ] 2.4 Give the mise step of `.github/actions/osv-scan/action.yml` `install_args: osv-scanner`, keeping its SHA, `version`, `cache: false` and comment. Verify `mise x -- actionlint -shellcheck= -pyflakes=` and `mise x -- zizmor --offline .` still pass, and on the pull request the "🔍 CVE gate" step's log shows mise installing osv-scanner only.
+- [x] 2.4 Give the mise step of `.github/actions/osv-scan/action.yml` `install_args: osv-scanner`, keeping its SHA, `version`, `cache: false` and comment. Verify `mise x -- actionlint -shellcheck= -pyflakes=` and `mise x -- zizmor --offline .` still pass, and on the pull request the "🔍 CVE gate" step's log shows mise installing osv-scanner only.
 
 ## 3. Hooks
 
-- [ ] 3.1 Restructure `lint-staged.config.ts` as in design.md: the `"*"` key becomes an array whose first step is the current oxfmt command and whose second step is a function returning the `mise x -- zizmor --offline` and `mise x -- actionlint -shellcheck= -pyflakes=` commands for staged files matching `WORKFLOW_FILES`, with the comment on rhysd/actionlint#650. Add the `toRelativePath`, `quoted` and `forStaged` helpers. Keep the `"renovate.json"` and `"*.{ts,js,json,jsonc}"` keys and `satisfies Configuration` unchanged. Verify on a throwaway branch:
+- [x] 3.1 Restructure `lint-staged.config.ts` as in design.md: the `"*"` key becomes an array whose first step is the current oxfmt command and whose second step is a function returning the `mise x -- zizmor --offline` and `mise x -- actionlint -shellcheck= -pyflakes=` commands for staged files matching `WORKFLOW_FILES`, with the comment on rhysd/actionlint#650. Add the `toRelativePath`, `quoted` and `forStaged` helpers. Keep the `"renovate.json"` and `"*.{ts,js,json,jsonc}"` keys and `satisfies Configuration` unchanged. Verify on a throwaway branch:
     - Staging a workflow edit with an invalid `runs-on` expression blocks the commit with the actionlint finding.
     - Staging `uses: actions/checkout@v4` blocks it with an `unpinned-uses` finding.
     - Staging only an unquoted variable in a `run:` script lets the commit through.
