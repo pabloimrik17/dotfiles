@@ -6,7 +6,7 @@ comment above BREW_VERSIONS in run_onchange_install-packages.sh.tmpl. */}}
     "act|0.2.99"
 {{- end }}
     "age|1.4.0"
-    "AlexsJones/llmfit/llmfit|1.1.16"
+    "AlexsJones/llmfit/llmfit|1.1.22"
     "aoe|1.26.0"
     "atuin|18.26.0"
 {{- if eq (get . "machineType" | default "") "work" }}
@@ -39,7 +39,7 @@ comment above BREW_VERSIONS in run_onchange_install-packages.sh.tmpl. */}}
     "mas|7.0.0"
     "mdfried|0.22.5"
     "mise|2026.12.5"
-    "mole|1.53.0"
+    "mole|1.76.0"
 {{- if eq (get . "machineType" | default "") "work" }}
     "mongosh|2.14.3"
 {{- end }}

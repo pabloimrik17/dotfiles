@@ -13,60 +13,60 @@ owner; ask in the inbox thread "Brew 2026-12 · Utilities" and wait.
 
 ## 1. Before anything changes
 
-- [ ] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers mole 1.76.0, llmfit
+- [x] 1.1 On both hosts run `brew update && brew outdated`; confirm brew offers mole 1.76.0, llmfit
       1.1.22 and ticker 5.3.0. If any moved, review the new releases as in design.md, including what
       else could interest us, send anything breaking or worth adopting to the thread and wait.
-- [ ] 1.2 Confirm the work Mac is reachable through Rex (rule R4).
-- [ ] 1.3 Baseline on each host, saved in the scratchpad: `brew list --versions mole llmfit ticker go`,
+- [x] 1.2 Confirm the work Mac is reachable through Rex (rule R4).
+- [x] 1.3 Baseline on each host, saved in the scratchpad: `brew list --versions mole llmfit ticker go`,
       `brew list --pinned`, `which -a mole mo llmfit ticker`, `test -e ~/.config/mole` (absent on
       both) and `df -g /System/Volumes/Data`.
 
 ## 2. Intel Mac
 
-- [ ] 2.1 `brew unpin mole && brew upgrade --dry-run mole`. It lists only mole, or go and mole
+- [x] 2.1 `brew unpin mole && brew upgrade --dry-run mole`. It lists only mole, or go and mole
       (decision 9); otherwise `brew pin mole`, stop and ask.
-- [ ] 2.2 Only if 2.1 listed go: `brew upgrade --dry-run go` lists only go. With 13 GiB free,
+- [x] 2.2 Only if 2.1 listed go: `brew upgrade --dry-run go` lists only go. With 13 GiB free,
       `brew upgrade go`; verify `go version` prints go1.27.5.
-- [ ] 2.3 With 13 GiB free, `brew-upgrade-pinned mole`. Verify `mole --version` and `mo --version`
+- [x] 2.3 With 13 GiB free, `brew-upgrade-pinned mole`. Verify `mole --version` and `mo --version`
       print 1.76.0, `mole --help` lists clean, purge, analyze, status and history,
       `brew list --pinned` lists mole, and `$(brew --prefix)/share/zsh/site-functions/_mole` exists.
-- [ ] 2.4 `brew unpin AlexsJones/llmfit/llmfit && brew upgrade --dry-run AlexsJones/llmfit/llmfit`
+- [x] 2.4 `brew unpin AlexsJones/llmfit/llmfit && brew upgrade --dry-run AlexsJones/llmfit/llmfit`
       lists only llmfit; otherwise pin it again, stop and ask. Then
       `brew-upgrade-pinned AlexsJones/llmfit/llmfit`. Verify `llmfit --version` prints 1.1.22,
       `llmfit --help` lists fit, recommend, info and doctor, and `brew list --pinned` lists llmfit.
-- [ ] 2.5 ticker: verify `brew outdated achannarasappa/tap/ticker` prints nothing and `ticker --version`
+- [x] 2.5 ticker: verify `brew outdated achannarasappa/tap/ticker` prints nothing and `ticker --version`
       prints 5.3.0 (decision 2).
-- [ ] 2.6 Verify `~/.config/mole` is still absent.
-- [ ] 2.7 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread
+- [x] 2.6 Verify `~/.config/mole` is still absent.
+- [x] 2.7 If any step of group 2 fails, stop: do not touch the work Mac, and report in the thread
       (rule R4).
 
 ## 3. Work Mac (bottles and tarballs)
 
-- [ ] 3.1 `brew unpin mole && brew upgrade --dry-run mole` lists only mole; otherwise pin it again,
+- [x] 3.1 `brew unpin mole && brew upgrade --dry-run mole` lists only mole; otherwise pin it again,
       stop and ask. Then `brew-upgrade-pinned mole`. Verify as in 2.3.
-- [ ] 3.2 llmfit as in 2.4 (from 1.1.20).
-- [ ] 3.3 ticker as in 2.5, and `~/.config/mole` as in 2.6.
-- [ ] 3.4 Verify `brew list --versions mole llmfit ticker` matches the Intel Mac.
+- [x] 3.2 llmfit as in 2.4 (from 1.1.20).
+- [x] 3.3 ticker as in 2.5, and `~/.config/mole` as in 2.6.
+- [x] 3.4 Verify `brew list --versions mole llmfit ticker` matches the Intel Mac.
 
 ## 4. The PR, from this branch
 
-- [ ] 4.1 `.chezmoitemplates/brew-versions`: the `mole` and `AlexsJones/llmfit/llmfit` rows take the
+- [x] 4.1 `.chezmoitemplates/brew-versions`: the `mole` and `AlexsJones/llmfit/llmfit` rows take the
       versions installed on the Intel Mac. Verify `bun test` passes.
-- [ ] 4.2 `docs/manual.html`, mole Trash warning and the `mole clean --whitelist` row, with the
+- [x] 4.2 `docs/manual.html`, mole Trash warning and the `mole clean --whitelist` row, with the
       update-manual skill: drop the `MOLE_SKIP_TRASH_CLEANUP` sentence; the opt-out is ticking the
       Trash row in `mole clean --whitelist`, never a hand-written `~/.config/mole/whitelist`, which
       replaces mole's default protections (decisions 3 and 4).
-- [ ] 4.3 Manual, mole: a real `mole clean` prunes Docker build cache older than 7 days and dangling
+- [x] 4.3 Manual, mole: a real `mole clean` prunes Docker build cache older than 7 days and dangling
       images while Docker runs; the opt-out is its whitelist row (decision 5). Ignore the update
       notice and never run `mo update`; versions move through `BREW_VERSIONS` (decision 6).
-- [ ] 4.4 Manual, mole: the first `mole purge`, dry run included, saves the discovered roots to
+- [x] 4.4 Manual, mole: the first `mole purge`, dry run included, saves the discovered roots to
       `~/.config/mole/purge_paths`; `mole purge --paths` edits them. In analyze, Delete/⌫ opens the
       confirmation and Enter confirms; `--help` lists `--json` (decision 7). A `mole history` row
       (decision 8).
-- [ ] 4.5 Manual, ticker: the TUI footer shows "↑ v5.3.0 available" in place of the refresh timer
+- [x] 4.5 Manual, ticker: the TUI footer shows "↑ v5.3.0 available" in place of the refresh timer
       until achannarasappa/ticker#382 ships; ignore it (decision 6). Manual, llmfit: the TUI also
       starts a local dashboard on 127.0.0.1:8787; `--no-dashboard` skips it (decision 10).
-- [ ] 4.6 Verify `rg -n 'MOLE_SKIP_TRASH_CLEANUP|<code>-json</code>' docs/manual.html` finds nothing
+- [x] 4.6 Verify `rg -n 'MOLE_SKIP_TRASH_CLEANUP|<code>-json</code>' docs/manual.html` finds nothing
       and each of `mole history`, `purge_paths`, `mo update`, `no-dashboard`, `builder prune` and
       `v5.3.0 available` is found in `docs/manual.html`. Check `README.md` with the update-readme
       skill.
