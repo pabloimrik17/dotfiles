@@ -39,7 +39,7 @@ jobs:
                   cache: false
                   install_args: gitleaks
             - name: Run agent
-              uses: pullfrog/pullfrog@4512b5574fe4cb556c3cb7da3a5c38aa7a26d94f # v0.1.109
+              uses: pullfrog/pullfrog@4c869d474c6dbee54234b6d311124eedcec9729b # v0.1.167
               with:
                   prompt: ${{ inputs.prompt }}
               env:
