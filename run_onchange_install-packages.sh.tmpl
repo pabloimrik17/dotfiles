@@ -1652,7 +1652,7 @@ nvm_node_installed || NVM_PENDING=$((NVM_PENDING + 1))
 
 if [ "$NVM_PENDING" -eq 0 ]; then
     info "NVM/Node: 3/3 installed"
-    nvm use default >/dev/null || true
+    nvm use default >/dev/null || error "Failed to activate the default Node"
 elif confirm "Install NVM and Node $NODE_VERSION as default ($NVM_PENDING/3 pending)?"; then
     NVM_OK=false
 
@@ -1694,7 +1694,7 @@ elif confirm "Install NVM and Node $NODE_VERSION as default ($NVM_PENDING/3 pend
         fi
 
         # Later npm -g groups must land in the new default
-        nvm use default >/dev/null || true
+        nvm use default >/dev/null || error "Failed to activate the default Node"
     fi
 else
     info "Skipping NVM/Node."
