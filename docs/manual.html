@@ -1850,10 +1850,11 @@
                     <p class="note">
                         The NVM install group pins Node
                         <code>26.13.1</code> (<code>NODE_VERSION</code>, bumped by hand) and sets it
-                        as nvm's <code>default</code> alias; it asks when NVM, that version or the
-                        alias is missing, and uninstalls nothing. One resolution, shared by two
-                        files, puts the default Node's <code>bin/</code> first on <code>PATH</code>,
-                        once, without sourcing <code>nvm.sh</code>:
+                        as nvm's <code>default</code> alias; it asks when NVM or that version is
+                        missing, or the alias is missing or names another version, and uninstalls
+                        nothing. One resolution, shared by two files, puts the default Node's
+                        <code>bin/</code> first on <code>PATH</code>, once, without sourcing
+                        <code>nvm.sh</code>:
                     </p>
                     <table>
                         <thead>
