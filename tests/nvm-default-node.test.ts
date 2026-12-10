@@ -293,6 +293,8 @@ describe("block hygiene", () => {
     test("forks nothing: no command substitution except file reads, no pipes", () => {
         expect(partial).not.toMatch(/\$\((?!<)/);
         expect(partial).not.toMatch(/`/);
+        expect(partial).not.toMatch(/(?<![-\w])[<>]\(/);
+        expect(partial).not.toMatch(/(^|[;&|{])[ \t]*\((?![()])/m);
         expect(partial).not.toMatch(/[^|]\|[ \n]|\bls\b|\bsort\b|\btail\b/);
     });
 });
