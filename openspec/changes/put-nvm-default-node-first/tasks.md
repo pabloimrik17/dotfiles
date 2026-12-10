@@ -31,10 +31,11 @@
 - [x] 6.1 On each Mac, `chezmoi apply --source` this worktree (or `chezmoi update` after merge) and answer yes to the NVM/Node prompt; `~/.nvm/alias/default` reads `26.13.1` and that version is installed.
 - [x] 6.2 `~/.zprofile` keeps its installer line unchanged, followed by the block.
 - [x] 6.3 Run the task's reproduction with `TERM=dumb` in step 1; step 2 prints nvm's default entry before `/opt/homebrew/bin` (Apple Silicon) or `/usr/local/bin` (Intel).
-- [ ] 6.4 From a directory with no `.nvmrc`, `rex run -- claude`; in that session `command -v node` and a hook's `node --version` give nvm's default.
+- [x] 6.4 From a directory with no `.nvmrc`, `rex run -- claude`; in that session `command -v node` and a hook's `node --version` give nvm's default.
 - [x] 6.5 An interactive and a non-interactive login shell print the same first nvm entry, once.
 
 ## Workflow follow-up
 
 - Archive the change after merge and the machine checks.
 - Snapshot precedence is tracked in agentic-task-94cd.
+- The lazy omz nvm `node` function in Claude Code's Bash tool (found in 6.4) is tracked in agentic-task-2pqn.
