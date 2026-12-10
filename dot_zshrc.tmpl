@@ -81,6 +81,7 @@ zstyle ':omz:plugins:nvm' silent-autoload yes
 
 source $ZSH/oh-my-zsh.sh
 
+# PATH pre-seed: nvm default Node first, for subprocesses (Gradle, Xcode) that do not load nvm
 {{ template "nvm-default-node" . }}
 
 # User configuration
