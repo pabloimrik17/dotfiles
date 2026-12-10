@@ -18,8 +18,8 @@
 
 ## 4. Install script pin
 
-- [ ] 4.1 In `run_onchange_install-packages.sh.tmpl` Group 6: `NODE_VERSION="26.13.1"`, the three-item pre-scan, the prompt naming the version, `nvm install` only when missing, `nvm alias default` only when it differs and the version is installed, then `nvm use default` (design decision 5).
-- [ ] 4.2 Update `tests/install-script.test.ts`: `3/3 installed` without prompt; fresh setup; another version installed; only the alias differs; install fails with the alias unchanged and shims still retired; existing `2/2` and `nvm install --lts` assertions replaced. Verify with `bun test tests/install-script.test.ts`.
+- [x] 4.1 In `run_onchange_install-packages.sh.tmpl` Group 6: `NODE_VERSION="26.13.1"`, the three-item pre-scan, the prompt naming the version, `nvm install` only when missing, `nvm alias default` only when it differs and the version is installed, then `nvm use default` (design decision 5).
+- [x] 4.2 Update `tests/install-script.test.ts`: `3/3 installed` without prompt; fresh setup; another version installed; only the alias differs; install fails with the alias unchanged and shims still retired; existing `2/2` and `nvm install --lts` assertions replaced. Verify with `bun test tests/install-script.test.ts`.
 
 ## 5. Docs
 

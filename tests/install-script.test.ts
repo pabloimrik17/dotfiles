@@ -365,7 +365,7 @@ test("the Claude Code plugin arrays and the non-macOS fallback carry obsidian-sk
     expect(render("linux").split("\n")).toContain(fallback);
 });
 
-const groupSix = "# Group 6: NVM + Node LTS";
+const groupSix = "# Group 6: NVM + pinned Node";
 const pnpmGroup = "# Group 6.25: pnpm";
 const shimRetirement = "# Group 6.3: corepack shim retirement";
 const fallowGroup = "# Group 6.5: fallow";
@@ -429,7 +429,13 @@ async function stubNvm(sandbox: Sandbox) {
     await mkdir(sandbox.nvmDir, { recursive: true });
     await writeFile(
         path.join(sandbox.nvmDir, "nvm.sh"),
-        `nvm() { printf 'nvm %s\\n' "$*" >> "$CALL_LOG"; [ "$1" != install ] || [ "$NVM_INSTALL_FAILS" != 1 ]; }\n`,
+        `nvm() {
+  printf 'nvm %s\\n' "$*" >> "$CALL_LOG"
+  case "$1" in
+    install) [ "$NVM_INSTALL_FAILS" != 1 ] && mkdir -p "$NVM_DIR/versions/node/v$2" ;;
+    alias) mkdir -p "$NVM_DIR/alias" && printf '%s\\n' "$3" > "$NVM_DIR/alias/$2" ;;
+  esac
+}\n`,
     );
 }
 
@@ -527,58 +533,124 @@ printf 'ERROR_COUNT=%s\\n' "$ERRORS"
     };
 }
 
-test("the NVM group counts NVM and Node without corepack", async () => {
-    expect(darwinSection(groupSix, pnpmGroup).toLowerCase()).not.toContain("corepack");
+const nodePin = "26.13.1";
+const nvmGroup = () => darwinSection(groupSix, pnpmGroup);
+
+async function nodeAlias(sandbox: Sandbox, value: string) {
+    await mkdir(path.join(sandbox.nvmDir, "alias"), { recursive: true });
+    await writeFile(path.join(sandbox.nvmDir, "alias/default"), `${value}\n`);
+}
+
+const readAlias = (sandbox: Sandbox) =>
+    readFile(path.join(sandbox.nvmDir, "alias/default"), "utf8").catch(() => null);
+
+test("the NVM group counts NVM, the pinned version and the alias without corepack", async () => {
+    expect(nvmGroup().toLowerCase()).not.toContain("corepack");
+    expect(nvmGroup()).toContain(`NODE_VERSION="${nodePin}"`);
     const sandbox = await toolchainSandbox();
     await stubNvm(sandbox);
-    await executable(path.join(sandbox.bin, "node"), "echo v26.13.1");
-    const result = await runSection(sandbox, darwinSection(groupSix, pnpmGroup));
-    expect(result.output).toContain("INFO: NVM/Node: 2/2 installed");
+    await nodeVersion(sandbox, `v${nodePin}`, {});
+    await nodeAlias(sandbox, `v${nodePin}`);
+    const result = await runSection(sandbox, nvmGroup());
+    expect(result.output).toContain("INFO: NVM/Node: 3/3 installed");
     expect(result.output).not.toContain("CONFIRM:");
-    expect(result.calls).not.toContain("nvm install");
+    expect(result.calls).toBe("");
     expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("a fresh setup installs the pinned version and sets it as default", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    const result = await runSection(sandbox, nvmGroup(), { CONFIRM_REPLY: "y" });
+    expect(result.output).toContain(
+        `CONFIRM: Install NVM and Node ${nodePin} as default (2/3 pending)?`,
+    );
+    expect(result.calls).toBe(
+        `nvm install ${nodePin}\nnvm alias default ${nodePin}\nnvm use default\n`,
+    );
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("another version installed: the pin is installed and set, the old one stays", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    const bin = await nodeVersion(sandbox, "v24.18.0", nodeV24Links);
+    await nodeAlias(sandbox, "24.18.0");
+    const result = await runSection(sandbox, nvmGroup(), { CONFIRM_REPLY: "y" });
+    expect(result.output).toContain("(2/3 pending)");
+    expect(result.calls).toContain(`nvm install ${nodePin}`);
+    expect(await readAlias(sandbox)).toBe(`${nodePin}\n`);
+    expect(await present(path.join(bin, "node"))).toBe(true);
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("only the alias differs: the alias is set and nothing is installed", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    await nodeVersion(sandbox, `v${nodePin}`, {});
+    await nodeAlias(sandbox, "lts/*");
+    const result = await runSection(sandbox, nvmGroup(), { CONFIRM_REPLY: "y" });
+    expect(result.output).toContain("(1/3 pending)");
+    expect(result.calls).not.toContain("nvm install");
+    expect(result.calls).toContain(`nvm alias default ${nodePin}`);
+    expect(result.calls).toContain("nvm use default");
+    expect(result.output).toContain("ERROR_COUNT=0");
+});
+
+test("a declined NVM/Node prompt changes nothing", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    const result = await runSection(sandbox, nvmGroup());
+    expect(result.output).toContain("INFO: Skipping NVM/Node.");
+    expect(result.calls).toBe("");
 });
 
 test("a failed NVM install logs an error and skips Node", async () => {
     const sandbox = await toolchainSandbox();
     await executable(path.join(sandbox.bin, "bash"), "exit 1");
-    const result = await runSection(sandbox, darwinSection(groupSix, pnpmGroup), {
-        CONFIRM_REPLY: "y",
-    });
-    expect(result.output).toContain("CONFIRM: Install NVM and Node LTS (2/2 pending)?");
+    const result = await runSection(sandbox, nvmGroup(), { CONFIRM_REPLY: "y" });
+    expect(result.output).toContain(
+        `CONFIRM: Install NVM and Node ${nodePin} as default (3/3 pending)?`,
+    );
     expect(result.output).toContain("ERROR: Failed to install NVM — skipping Node");
-    expect(result.output).not.toContain("Installing Node LTS");
+    expect(result.output).not.toContain("Installing Node");
     expect(result.output).toContain("ERROR_COUNT=1");
 });
 
-test("a failed Node install logs an error and shims are still retired", async () => {
+test("a failed Node install leaves the alias and shims are still retired", async () => {
     const sandbox = await toolchainSandbox();
     await stubNvm(sandbox);
     await executable(standalonePnpm(sandbox), "echo 12.23.0");
     const bin = await nodeVersion(sandbox, "v24.18.0", nodeV24Links);
+    await nodeAlias(sandbox, "24.18.0");
     const result = await runSection(sandbox, darwinSection(groupSix, fallowGroup), {
         CONFIRM_REPLY: "y",
         NVM_INSTALL_FAILS: "1",
     });
-    expect(result.calls).toContain("nvm install --lts");
-    expect(result.output).toContain("ERROR: Failed to install Node LTS");
+    expect(result.calls).toContain(`nvm install ${nodePin}`);
+    expect(result.calls).not.toContain("nvm alias");
+    expect(await readAlias(sandbox)).toBe("24.18.0\n");
+    expect(result.output).toContain(`ERROR: Failed to install Node ${nodePin}`);
     expect(result.output).toContain(`INFO: Retired corepack shim ${path.join(bin, "pnpm")}`);
     expect(await present(path.join(bin, "pnpm"))).toBe(false);
     expect(result.output).toContain("ERROR_COUNT=1");
 });
 
 test.each([
-    ["reports 2/2", true],
+    ["reports 3/3", true],
     ["is declined", false],
 ])("shims are retired when the NVM group %s", async (_, nodeInstalled) => {
     const sandbox = await toolchainSandbox();
     await stubNvm(sandbox);
-    if (nodeInstalled) await executable(path.join(sandbox.bin, "node"), "echo v26.13.1");
+    if (nodeInstalled) {
+        await nodeVersion(sandbox, `v${nodePin}`, {});
+        await nodeAlias(sandbox, nodePin);
+    }
     await executable(standalonePnpm(sandbox), "echo 12.23.0");
     const bin = await nodeVersion(sandbox, "v24.18.0", nodeV24Links);
     const result = await runSection(sandbox, darwinSection(groupSix, fallowGroup));
     expect(result.output).toContain(
-        nodeInstalled ? "INFO: NVM/Node: 2/2 installed" : "INFO: Skipping NVM/Node.",
+        nodeInstalled ? "INFO: NVM/Node: 3/3 installed" : "INFO: Skipping NVM/Node.",
     );
     for (const name of Object.keys(corepackShims)) {
         expect(await present(path.join(bin, name)), name).toBe(false);
