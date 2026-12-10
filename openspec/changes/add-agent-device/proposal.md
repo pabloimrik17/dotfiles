@@ -35,6 +35,6 @@ Tracked as beads:agentic-task-nona.
 ## Impact
 
 - **Files**: `run_onchange_install-packages.sh.tmpl`, `dot_zshrc.tmpl`, `renovate.json`, `docs/manual.html`, `README.md`, `tests/install-script.test.ts`, a new `tests/agent-device.test.ts`.
-- **Dependencies**: `agent-device` from npm (needs Node 22.12+, already met by the nvm LTS group), the `android-studio` cask (large download, behind the core cask confirm).
+- **Dependencies**: `agent-device` from npm (needs Node 22.12+, documented in README/manual; the nvm group installs LTS only on a machine with no Node, it does not upgrade an existing one), the `android-studio` cask (large download, behind the core cask confirm).
 - **Machines**: `run_onchange_` re-runs the install script once after merge; every Renovate bump of the pin re-runs it again.
 - **Out of scope**: Maestro (agentic-task-sl6l), AVD creation and system images, `sdkmanager`/`android-commandlinetools`, `agent-device mcp`, a global agent rule, running `doctor`/`xcode-select -s`/`xcodebuild -runFirstLaunch`.

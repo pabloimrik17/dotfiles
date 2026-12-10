@@ -22,7 +22,7 @@ Relevant current state:
 
 **Non-Goals:**
 
-- Checking the Node version against `>=22.12` in the script. The nvm group installs the current LTS, and npm warns on an engine mismatch.
+- Checking the Node version against `>=22.12` in the script. The requirement is documented (README/manual); the nvm group installs LTS only on a machine with no Node and does not upgrade an existing one. npm warns on an engine mismatch.
 - A Linux Android environment in `dot_zshrc.tmpl`.
 
 ## Decisions
@@ -60,7 +60,7 @@ Why a separate group: the warning matters for any iOS work, not only agent-devic
 
 ### 5. Android environment in the macOS zshrc
 
-A `{{- if eq .chezmoi.os "darwin" }}` block right after the pnpm block:
+A `{{ if eq .chezmoi.os "darwin" -}}` block (trims the newline after the opening tag) right after the pnpm block:
 
 ```zsh
 export ANDROID_HOME="$HOME/Library/Android/sdk"
@@ -81,7 +81,7 @@ Appended, not prepended: SDK tools must not shadow Homebrew or nvm binaries. `$H
 - `tests/agent-device.test.ts` (new): renders the install script with `chezmoi execute-template` (same helper shape as `tests/install-script.test.ts`), slices Groups 6.7 and 6.8 by their names, and runs them with stub `node`, `npm`, `agent-device` and `xcode-select` on PATH and a stub `confirm`. Covers: missing → install, match → skip, drift → reinstall, drift declined, node missing, npm failure counted, CLT path warns, Xcode and Xcode-beta silent, `xcode-select` failing warns, no `sudo` invoked. Static checks: `personal` and `work` renders identical, the skill row and its absence of the other three skills, the Linux lines, no `agent-device` in `update-extra`, no `AGENT_DEVICE_NO_UPDATE_NOTIFIER` and no `agent-device mcp` in the repository's managed files. The Renovate regex from `renovate.json` is applied in JS to the script and must yield exactly the pin, and the existing install-script regex must not match it.
 - The zshrc block: render `dot_zshrc.tmpl` for `darwin` and `linux`, extract the block and source it in `zsh -f` with a temp `HOME`; the JBR check is exercised by pointing the test at a path that does not exist (the real path is asserted literally).
 - `tests/install-script.test.ts`: core cask counts become 23 (`personal`) and 24 (`work`) on both architectures.
-- `renovate-config-validator` runs through the `bunx --package renovate@<ver>` pin (lint-staged and CI), bumped to `44.239.1` (see Implementation deviations).
+- `renovate-config-validator` runs through the `bunx --package renovate@<ver>` pin (lint-staged and CI), already at `44.239.1` on `main` (see Implementation deviations).
 
 ## Assumptions
 
@@ -102,7 +102,7 @@ Made without a human (AFK); each is reversible in review.
 Decided during implementation (AFK); each is reversible in review.
 
 1. The version comparison uses `${AGENT_DEVICE_SPEC##*@}`, not `${AGENT_DEVICE_SPEC#agent-device@}`. The latter's text `agent-device@}"` matches the Renovate regex a second time (`currentValue` `}`), and task 2.1 requires exactly one match.
-2. The Renovate validator pin in `lint-staged.config.ts` and `.github/workflows/renovate-config-validator.yml` moves from `43.227.0` to `44.239.1`. `main` already failed it: Renovate's own config migration (#259) wrote `dependencyDashboard` as an object, which 43.227.0 rejects, and the pre-commit hook blocked any `renovate.json` commit. 44.239.1 is the newest release past the 14-day minimum age and accepts it.
+2. The Renovate validator pin in `lint-staged.config.ts` and `.github/workflows/renovate-config-validator.yml` was already bumped from `43.227.0` to `44.239.1` on `main` before the merge base; this change carries no validator bump. `main` had failed it: Renovate's own config migration (#259) wrote `dependencyDashboard` as an object, which 43.227.0 rejects, and the pre-commit hook blocked any `renovate.json` commit. 44.239.1 is the newest release past the 14-day minimum age and accepts it.
 3. The README manual steps are an unnumbered paragraph after the Setup list, not a fifth step: `tests/claude-swap.test.ts` requires the Setup overview to keep four numbered steps.
 4. Task 1.1 kept the pin at `0.21.44`: on 2026-11-29 it is still npm's `latest`; newer versions are nightlies only.
 5. Task 5.2: `classify-tool-updates` classified agent-device as repo-pinned and proposed no `update-extra` edit.
