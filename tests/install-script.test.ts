@@ -433,7 +433,7 @@ async function stubNvm(sandbox: Sandbox) {
   printf 'nvm %s\\n' "$*" >> "$CALL_LOG"
   case "$1" in
     install) [ "$NVM_INSTALL_FAILS" != 1 ] && mkdir -p "$NVM_DIR/versions/node/v$2" ;;
-    alias) mkdir -p "$NVM_DIR/alias" && printf '%s\\n' "$3" > "$NVM_DIR/alias/$2" ;;
+    alias) [ "$NVM_ALIAS_FAILS" != 1 ] && mkdir -p "$NVM_DIR/alias" && printf '%s\\n' "$3" > "$NVM_DIR/alias/$2" ;;
   esac
 }\n`,
     );
@@ -634,6 +634,19 @@ test("a failed Node install leaves the alias and shims are still retired", async
     expect(result.output).toContain(`INFO: Retired corepack shim ${path.join(bin, "pnpm")}`);
     expect(await present(path.join(bin, "pnpm"))).toBe(false);
     expect(result.output).toContain("ERROR_COUNT=1");
+});
+
+test("a failed nvm alias default logs an error and keeps the old alias", async () => {
+    const sandbox = await toolchainSandbox();
+    await stubNvm(sandbox);
+    await nodeAlias(sandbox, "24.18.0");
+    const result = await runSection(sandbox, nvmGroup(), {
+        CONFIRM_REPLY: "y",
+        NVM_ALIAS_FAILS: "1",
+    });
+    expect(result.calls).toContain(`nvm alias default ${nodePin}`);
+    expect(result.output).toContain(`ERROR: Failed to set Node ${nodePin} as default`);
+    expect(await readAlias(sandbox)).toBe("24.18.0\n");
 });
 
 test.each([
