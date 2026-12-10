@@ -14,6 +14,7 @@ const partial = renderTemplate(partialPath, {});
 
 type Fixture = {
     versions?: string[];
+    nodeless?: Record<string, "no-bin" | "empty-bin">;
     aliases?: Record<string, string>;
     createVersionsDir?: boolean;
 };
@@ -29,6 +30,13 @@ function makeSandbox(fixture: Fixture = {}): Sandbox {
     if (fixture.createVersionsDir !== false) mkdirSync(nodeDir, { recursive: true });
     for (const version of fixture.versions ?? []) {
         mkdirSync(path.join(nodeDir, version, "bin"), { recursive: true });
+        writeFileSync(path.join(nodeDir, version, "bin", "node"), "#!/bin/sh\n");
+        chmodSync(path.join(nodeDir, version, "bin", "node"), 0o755);
+    }
+    for (const [version, shape] of Object.entries(fixture.nodeless ?? {})) {
+        mkdirSync(path.join(nodeDir, version, shape === "empty-bin" ? "bin" : ""), {
+            recursive: true,
+        });
     }
     for (const [name, value] of Object.entries(fixture.aliases ?? {})) {
         const file = path.join(nvmDir, "alias", name);
@@ -185,6 +193,56 @@ describe("alias resolution", () => {
         const sandbox = makeSandbox({ versions: installed, aliases: { default: "24" } });
         expect(firstEntry(sandbox, { NVM_DIR: undefined })).toBe("v24.18.0/bin");
     });
+});
+
+describe("a version directory without bin/node is not installed", () => {
+    const installed = ["v24.18.0", "v24.21.0", "v26.20.0"];
+
+    for (const shape of ["no-bin", "empty-bin"] as const) {
+        function resolved(fixture: Fixture): string[] {
+            const sandbox = makeSandbox(fixture);
+            const { path: entries, stderr } = resolvePath(sandbox);
+            expect(stderr).toBe("");
+            const nodeDir = path.join(sandbox.nvmDir, "versions", "node") + "/";
+            return entries.map((entry) => entry.replace(nodeDir, ""));
+        }
+
+        test(`${shape}: the default alias naming it falls back to its major`, () => {
+            const entries = resolved({
+                versions: installed,
+                nodeless: { "v26.13.1": shape },
+                aliases: { default: "v26.13.1" },
+            });
+            expect(entries[0]).toBe("v26.20.0/bin");
+            expect(entries).not.toContain("v26.13.1/bin");
+        });
+
+        test(`${shape}: the major fallback skips it`, () => {
+            const entries = resolved({
+                versions: installed,
+                nodeless: { "v26.99.0": shape },
+                aliases: { default: "26" },
+            });
+            expect(entries[0]).toBe("v26.20.0/bin");
+            expect(entries).not.toContain("v26.99.0/bin");
+        });
+
+        test(`${shape}: the highest-version fallback skips it`, () => {
+            const entries = resolved({
+                versions: installed,
+                nodeless: { "v27.0.0": shape },
+                aliases: { default: "node" },
+            });
+            expect(entries[0]).toBe("v26.20.0/bin");
+            expect(entries).not.toContain("v27.0.0/bin");
+        });
+
+        test(`${shape}: with no other version PATH is unchanged`, () => {
+            expect(
+                resolved({ nodeless: { "v26.13.1": shape }, aliases: { default: "v26.13.1" } }),
+            ).toEqual(["/fake/bin"]);
+        });
+    }
 });
 
 describe("no Node installed", () => {

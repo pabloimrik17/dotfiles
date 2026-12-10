@@ -12,7 +12,7 @@ shell, so: no forks, no output, no leftovers. */ -}}
     v=${v//[[:space:]]/}
     if [[ $v == (v|)<->(.<->)# ]]; then
       last=${v#v}
-      [[ -d $nvm/versions/node/v$last ]] && pick=$nvm/versions/node/v$last
+      [[ -x $nvm/versions/node/v$last/bin/node ]] && pick=$nvm/versions/node/v$last
       break
     fi
     # alias names such as lts/* are file names, so they are only ever quoted
@@ -20,8 +20,8 @@ shell, so: no forks, no output, no leftovers. */ -}}
     v=$(<"$nvm/alias/$v")
   done
   if [[ -z $pick ]]; then
-    [[ -n $last ]] && found=($nvm/versions/node/v${last%%.*}.*(N/nOn))
-    (( $#found )) || found=($nvm/versions/node/v*(N/nOn))
+    [[ -n $last ]] && found=($nvm/versions/node/v${last%%.*}.*/bin/node(N-*nOn:h:h))
+    (( $#found )) || found=($nvm/versions/node/v*/bin/node(N-*nOn:h:h))
     pick=${found[1]}
   fi
   [[ -n $pick ]] || return 0
