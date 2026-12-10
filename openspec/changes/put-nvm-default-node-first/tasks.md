@@ -12,9 +12,9 @@
 
 ## 3. Managed `~/.zprofile`
 
-- [ ] 3.1 Add `modify_dot_zprofile.tmpl` (POSIX sh, design decision 3 and 4): drop every marked block, keep other lines byte-for-byte, add a missing final newline, append the block, fail on an unterminated block. List it in `.oxfmtignore` beside the other `modify_` scripts.
-- [ ] 3.2 Test the merge in `tests/nvm-default-node.test.ts`: missing and empty input, Docker Desktop and Toolbox lines, block absent, once, twice, followed by an appended line, no trailing newline, unterminated block (non-zero exit, empty stdout). Verify with `bun test`.
-- [ ] 3.3 Test the integration: run the reproduction in a sandbox `HOME` whose `.zprofile` is the merge output and whose inherited `PATH` puts a fake Homebrew bin before nvm's; assert nvm's default `bin/` is first, once. Verify with `bun test`.
+- [x] 3.1 Add `modify_dot_zprofile.tmpl` (POSIX sh, design decision 3 and 4): drop every marked block, keep other lines byte-for-byte, add a missing final newline, append the block, fail on an unterminated block. List it in `.oxfmtignore` beside the other `modify_` scripts.
+- [x] 3.2 Test the merge in `tests/nvm-default-node.test.ts`: missing and empty input, Docker Desktop and Toolbox lines, block absent, once, twice, followed by an appended line, no trailing newline, unterminated block (non-zero exit, empty stdout). Verify with `bun test`.
+- [x] 3.3 Test the integration: run the reproduction in a sandbox `HOME` whose `.zprofile` is the merge output and whose inherited `PATH` puts a fake Homebrew bin before nvm's; assert nvm's default `bin/` is first, once. Verify with `bun test`.
 
 ## 4. Install script pin
 

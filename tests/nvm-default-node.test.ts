@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { renderTemplate } from "./support/render-template";
@@ -299,6 +299,174 @@ describe(".zshrc", () => {
             );
         });
     }
+});
+
+const zprofileTemplate = path.join(repositoryRoot, "modify_dot_zprofile.tmpl");
+const BEGIN = "# >>> dotfiles: nvm default node >>>";
+const END = "# <<< dotfiles: nvm default node <<<";
+const managedBlock = `${BEGIN}\n${partial}${END}\n`;
+
+type MergeResult = { stdout: string; stderr: string; exitCode: number };
+
+let mergeScript: string | undefined;
+
+function merge(input: string): MergeResult {
+    mergeScript ??= renderTemplate(zprofileTemplate, {});
+    const sandbox = makeSandbox();
+    const scriptFile = path.join(sandbox.home, "modify_dot_zprofile.sh");
+    writeFileSync(scriptFile, mergeScript);
+    const result = Bun.spawnSync(["sh", scriptFile], {
+        cwd: sandbox.home,
+        env: { PATH: process.env.PATH ?? "", TMPDIR: sandbox.home },
+        stdin: Buffer.from(input),
+        stdout: "pipe",
+        stderr: "pipe",
+    });
+    return {
+        stdout: result.stdout.toString(),
+        stderr: result.stderr.toString(),
+        exitCode: result.exitCode,
+    };
+}
+
+describe("modify_dot_zprofile merge", () => {
+    const dockerLine =
+        "source /home/example/.docker/init-zsh.sh || true # Added by Docker Desktop\n";
+    const toolboxLine =
+        'export PATH="$PATH:/home/example/Library/Application Support/JetBrains/Toolbox/scripts"\n';
+
+    test("empty input yields only the block", () => {
+        expect(merge("")).toEqual({ stdout: managedBlock, stderr: "", exitCode: 0 });
+    });
+
+    test("block follows a Docker Desktop line", () => {
+        expect(merge(dockerLine).stdout).toBe(dockerLine + managedBlock);
+    });
+
+    test("block follows a JetBrains Toolbox line", () => {
+        expect(merge(toolboxLine).stdout).toBe(toolboxLine + managedBlock);
+    });
+
+    test("other lines survive byte for byte", () => {
+        const input = "# note\n\n  indented\ttab  \nlast\r\n";
+        expect(merge(input).stdout).toBe(input + managedBlock);
+    });
+
+    test("block already present, once, is rewritten in place at the end", () => {
+        expect(merge(dockerLine + managedBlock).stdout).toBe(dockerLine + managedBlock);
+    });
+
+    test("block present twice collapses to one, last", () => {
+        const input = managedBlock + dockerLine + managedBlock + toolboxLine;
+        expect(merge(input).stdout).toBe(dockerLine + toolboxLine + managedBlock);
+    });
+
+    test("a line appended after the block keeps its place and the block moves to the end", () => {
+        expect(merge(dockerLine + managedBlock + toolboxLine).stdout).toBe(
+            dockerLine + toolboxLine + managedBlock,
+        );
+    });
+
+    test("a stale block body is replaced", () => {
+        const stale = `${BEGIN}\nold body\n${END}\n`;
+        expect(merge(dockerLine + stale).stdout).toBe(dockerLine + managedBlock);
+    });
+
+    test("a missing final newline is added and nothing else changes", () => {
+        expect(merge("export A=1").stdout).toBe("export A=1\n" + managedBlock);
+    });
+
+    test("merging its own output changes nothing", () => {
+        const once = merge(dockerLine + toolboxLine).stdout;
+        expect(merge(once).stdout).toBe(once);
+    });
+
+    test("an unterminated block fails with empty stdout and names ~/.zprofile", () => {
+        const result = merge(`${dockerLine}${BEGIN}\nhalf a block\n`);
+        expect(result.exitCode).not.toBe(0);
+        expect(result.stdout).toBe("");
+        expect(result.stderr).toContain("~/.zprofile");
+    });
+
+    test("an end marker without a begin marker is an ordinary line", () => {
+        expect(merge(END + "\n").stdout).toBe(END + "\n" + managedBlock);
+    });
+});
+
+// /etc/zprofile's real path_helper reorders PATH here: system paths first, the
+// inherited entries after them. The control run proves it did, so the assertions
+// about ~/.zprofile are not vacuous.
+describe.skipIf(!existsSync("/etc/zprofile"))("login shells with the real path_helper", () => {
+    const version = "v26.13.1";
+
+    function loginSandbox(zprofile: string) {
+        const sandbox = makeSandbox({ versions: [version], aliases: { default: "26.13.1" } });
+        const nvmBin = path.join(sandbox.nvmDir, "versions", "node", version, "bin");
+        const brewBin = path.join(sandbox.home, "homebrew", "bin");
+        for (const [dir, label] of [
+            [nvmBin, "nvm"],
+            [brewBin, "homebrew"],
+        ] as const) {
+            mkdirSync(dir, { recursive: true });
+            writeFileSync(path.join(dir, "node"), `#!/bin/sh\necho ${label}\n`);
+            chmodSync(path.join(dir, "node"), 0o755);
+        }
+        writeFileSync(path.join(sandbox.home, ".zprofile"), zprofile);
+        const inherited = [brewBin, "/opt/homebrew/bin", nvmBin, "/usr/bin", "/bin"].join(":");
+        return { sandbox, nvmBin, inherited };
+    }
+
+    function login(sandbox: Sandbox, inherited: string, flags: string[]) {
+        const result = Bun.spawnSync(
+            [
+                "env",
+                "-i",
+                `HOME=${sandbox.home}`,
+                `PATH=${inherited}`,
+                zsh,
+                ...flags,
+                "-c",
+                'print -r -- "$PATH"; command node',
+            ],
+            { cwd: sandbox.home, stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+        );
+        const [pathLine, node] = result.stdout.toString().split("\n");
+        return { entries: pathLine.split(":"), node, stderr: result.stderr.toString() };
+    }
+
+    test("control: without the block path_helper pushes nvm's entry behind the system paths", () => {
+        const { sandbox, nvmBin, inherited } = loginSandbox("");
+        const { entries, node } = login(sandbox, inherited, ["-l"]);
+        expect(entries.indexOf(nvmBin)).toBeGreaterThan(entries.indexOf("/usr/bin"));
+        expect(node).toBe("homebrew");
+    });
+
+    test("with the merged ~/.zprofile nvm's default bin is first, once, ahead of Homebrew", () => {
+        const { sandbox, nvmBin, inherited } = loginSandbox(merge("").stdout);
+        const { entries, node, stderr } = login(sandbox, inherited, ["-l"]);
+        expect(stderr).toBe("");
+        expect(entries[0]).toBe(nvmBin);
+        expect(entries.filter((entry) => entry === nvmBin)).toHaveLength(1);
+        expect(entries.indexOf(nvmBin)).toBeLessThan(entries.indexOf("/opt/homebrew/bin"));
+        expect(entries.indexOf(nvmBin)).toBeLessThan(entries.indexOf("/usr/local/bin"));
+        expect(node).toBe("nvm");
+    });
+
+    test("an installer line after the managed block is moved ahead of by the next merge", () => {
+        const installer = 'export PATH="/opt/homebrew/bin:$PATH"\n';
+        const first = merge(installer).stdout;
+        const { sandbox, nvmBin, inherited } = loginSandbox(merge(first + installer).stdout);
+        expect(login(sandbox, inherited, ["-l"]).entries[0]).toBe(nvmBin);
+    });
+
+    test("interactive and non-interactive login shells put the same entry first, once", () => {
+        const { sandbox, nvmBin, inherited } = loginSandbox(merge("").stdout);
+        const plain = login(sandbox, inherited, ["-l"]);
+        const interactive = login(sandbox, inherited, ["-l", "-i"]);
+        expect(interactive.entries[0]).toBe(plain.entries[0]);
+        expect(interactive.entries[0]).toBe(nvmBin);
+        expect(interactive.entries.filter((entry) => entry === nvmBin)).toHaveLength(1);
+    });
 });
 
 process.on("exit", () => {

@@ -1,0 +1,33 @@
+#!/bin/sh
+# chezmoi modify_ script for ~/.zprofile: owns one marked block and keeps every other
+# line byte for byte, so installers (Docker Desktop, JetBrains Toolbox) can keep
+# appending to the file. The block goes last so a line appended after it cannot
+# put another path ahead of nvm's Node. Merge is buffered: nothing reaches stdout
+# (which chezmoi takes verbatim) until it has succeeded.
+set -eu
+
+begin='# >>> dotfiles: nvm default node >>>'
+end='# <<< dotfiles: nvm default node <<<'
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+cat >"$work/live"
+
+# awk, not sed: it adds a missing final newline, and C locale keeps bytes intact.
+if ! LC_ALL=C awk -v begin="$begin" -v end="$end" '
+  inblock { if ($0 == end) inblock = 0; next }
+  $0 == begin { inblock = 1; next }
+  { print }
+  END { exit inblock ? 2 : 0 }
+' "$work/live" >"$work/kept"; then
+  echo "~/.zprofile: unterminated '$begin' block; file left unchanged" >&2
+  exit 1
+fi
+
+cat >"$work/block" <<'NVM_BLOCK_EOF'
+# >>> dotfiles: nvm default node >>>
+{{ template "nvm-default-node" . }}# <<< dotfiles: nvm default node <<<
+NVM_BLOCK_EOF
+
+cat "$work/kept" "$work/block"
