@@ -2,13 +2,13 @@
 
 ## 1. Shared resolution block
 
-- [ ] 1.1 Add `.chezmoitemplates/nvm-default-node`: the zsh block of design decision 1 and 2 (default `NVM_DIR`, alias chain to 10 hops, major and highest fallbacks, `path=(dir ${path:#dir})`, all inside `() { ... }`). Read `experiments:writing-comments` first.
-- [ ] 1.2 Add `tests/nvm-default-node.test.ts`: render the partial with `renderTemplate`, run it in `zsh -f` against a fake `NVM_DIR`, and cover every scenario of "nvm's default Node is resolved from its default alias" plus "Entry appears once". Assert empty stdout and stderr and no leftover variables. Verify with `bun test tests/nvm-default-node.test.ts`.
+- [x] 1.1 Add `.chezmoitemplates/nvm-default-node`: the zsh block of design decision 1 and 2 (default `NVM_DIR`, alias chain to 10 hops, major and highest fallbacks, `path=(dir ${path:#dir})`, all inside `() { ... }`). Read `experiments:writing-comments` first.
+- [x] 1.2 Add `tests/nvm-default-node.test.ts`: render the partial with `renderTemplate`, run it in `zsh -f` against a fake `NVM_DIR`, and cover every scenario of "nvm's default Node is resolved from its default alias" plus "Entry appears once". Assert empty stdout and stderr and no leftover variables. Verify with `bun test tests/nvm-default-node.test.ts`.
 
 ## 2. `.zshrc` pre-seed
 
-- [ ] 2.1 Replace the "Pre-seed PATH" block in `dot_zshrc.tmpl` with `{{ template "nvm-default-node" . }}`, at the same place (after `source $ZSH/oh-my-zsh.sh`).
-- [ ] 2.2 Extend the test: render `dot_zshrc.tmpl` for darwin arm64 and amd64 and assert it holds the partial's text once and no `sort -V` pre-seed. Verify with `bun test`.
+- [x] 2.1 Replace the "Pre-seed PATH" block in `dot_zshrc.tmpl` with `{{ template "nvm-default-node" . }}`, at the same place (after `source $ZSH/oh-my-zsh.sh`).
+- [x] 2.2 Extend the test: render `dot_zshrc.tmpl` for darwin arm64 and amd64 and assert it holds the partial's text once and no `sort -V` pre-seed. Verify with `bun test`.
 
 ## 3. Managed `~/.zprofile`
 

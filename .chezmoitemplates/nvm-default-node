@@ -1,0 +1,29 @@
+{{- /* nvm's default Node first on PATH, for ~/.zprofile and ~/.zshrc. Runs in every login
+shell, so: no forks, no output, no leftovers. */ -}}
+() {
+  emulate -L zsh
+  setopt extendedglob
+  local nvm=${NVM_DIR:-$HOME/.nvm} v= last= pick= hop
+  local -a found
+  [[ -d $nvm/versions/node ]] || return 0
+  [[ -f $nvm/alias/default && -r $nvm/alias/default ]] && v=$(<"$nvm/alias/default")
+  for ((hop = 0; hop < 10; hop++)); do
+    v=${v%%$'\n'*}
+    v=${v//[[:space:]]/}
+    if [[ $v == (v|)<->(.<->)# ]]; then
+      last=${v#v}
+      [[ -d $nvm/versions/node/v$last ]] && pick=$nvm/versions/node/v$last
+      break
+    fi
+    # alias names such as lts/* are file names, so they are only ever quoted
+    [[ -n $v && -f $nvm/alias/$v && -r $nvm/alias/$v ]] || break
+    v=$(<"$nvm/alias/$v")
+  done
+  if [[ -z $pick ]]; then
+    [[ -n $last ]] && found=($nvm/versions/node/v${last%%.*}.*(N/nOn))
+    (( $#found )) || found=($nvm/versions/node/v*(N/nOn))
+    pick=${found[1]}
+  fi
+  [[ -n $pick ]] || return 0
+  path=("$pick/bin" ${path:#"$pick/bin"})
+}
