@@ -413,7 +413,7 @@ describe.skipIf(!existsSync("/etc/zprofile"))("login shells with the real path_h
         }
         writeFileSync(path.join(sandbox.home, ".zprofile"), zprofile);
         const inherited = [brewBin, "/opt/homebrew/bin", nvmBin, "/usr/bin", "/bin"].join(":");
-        return { sandbox, nvmBin, inherited };
+        return { sandbox, nvmBin, brewBin, inherited };
     }
 
     function login(sandbox: Sandbox, inherited: string, flags: string[]) {
@@ -435,10 +435,12 @@ describe.skipIf(!existsSync("/etc/zprofile"))("login shells with the real path_h
     }
 
     test("control: without the block path_helper pushes nvm's entry behind the system paths", () => {
-        const { sandbox, nvmBin, inherited } = loginSandbox("");
+        const { sandbox, nvmBin, brewBin, inherited } = loginSandbox("");
         const { entries, node } = login(sandbox, inherited, ["-l"]);
         expect(entries.indexOf(nvmBin)).toBeGreaterThan(entries.indexOf("/usr/bin"));
-        expect(node).toBe("homebrew");
+        expect(entries.indexOf(nvmBin)).toBeGreaterThan(entries.indexOf(brewBin));
+        // A real node in a system dir may shadow both fakes, so only nvm's loss is asserted.
+        expect(node).not.toBe("nvm");
     });
 
     test("with the merged ~/.zprofile nvm's default bin is first, once, ahead of Homebrew", () => {
