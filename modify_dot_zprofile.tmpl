@@ -1,8 +1,8 @@
 #!/bin/sh
 # chezmoi modify_ script for ~/.zprofile: owns one marked block and keeps every other
 # line byte for byte, so installers (Docker Desktop, JetBrains Toolbox) can keep
-# appending to the file. The block goes last so a line appended after it cannot
-# put another path ahead of nvm's Node. Merge is buffered: nothing reaches stdout
+# appending to the file. Each apply moves the block back to the end, so a line
+# appended after it can put another path ahead of nvm's Node only until the next apply. Merge is buffered: nothing reaches stdout
 # (which chezmoi takes verbatim) until it has succeeded.
 set -eu
 
