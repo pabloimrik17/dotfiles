@@ -399,7 +399,7 @@ describe("modify_dot_zprofile merge", () => {
 describe.skipIf(!existsSync("/etc/zprofile"))("login shells with the real path_helper", () => {
     const version = "v26.13.1";
 
-    function loginSandbox(zprofile: string) {
+    function loginSandbox(zprofile: string, zshrc?: string) {
         const sandbox = makeSandbox({ versions: [version], aliases: { default: "26.13.1" } });
         const nvmBin = path.join(sandbox.nvmDir, "versions", "node", version, "bin");
         const brewBin = path.join(sandbox.home, "homebrew", "bin");
@@ -412,6 +412,7 @@ describe.skipIf(!existsSync("/etc/zprofile"))("login shells with the real path_h
             chmodSync(path.join(dir, "node"), 0o755);
         }
         writeFileSync(path.join(sandbox.home, ".zprofile"), zprofile);
+        if (zshrc !== undefined) writeFileSync(path.join(sandbox.home, ".zshrc"), zshrc);
         const inherited = [brewBin, "/opt/homebrew/bin", nvmBin, "/usr/bin", "/bin"].join(":");
         return { sandbox, nvmBin, brewBin, inherited };
     }
@@ -462,7 +463,8 @@ describe.skipIf(!existsSync("/etc/zprofile"))("login shells with the real path_h
     });
 
     test("interactive and non-interactive login shells put the same entry first, once", () => {
-        const { sandbox, nvmBin, inherited } = loginSandbox(merge("").stdout);
+        // .zshrc holds the same rendered partial dot_zshrc.tmpl includes, so -l -i runs both files.
+        const { sandbox, nvmBin, inherited } = loginSandbox(merge("").stdout, partial);
         const plain = login(sandbox, inherited, ["-l"]);
         const interactive = login(sandbox, inherited, ["-l", "-i"]);
         expect(interactive.entries[0]).toBe(plain.entries[0]);
