@@ -24,7 +24,7 @@
 ## 5. Docs
 
 - [x] 5.1 Run `update-manual` and update `docs/manual.html`: the login-shell block, the default-alias pre-seed, and the pinned Node in the bootstrap section. Verify the shim table's "No `.nvmrc`" row still matches.
-- [ ] 5.2 Run `bun test`, `bun run lint:oxfmt` and `openspec validate put-nvm-default-node-first --strict`; all pass.
+- [x] 5.2 Run `bun test`, `bun run lint:oxfmt` and `openspec validate put-nvm-default-node-first --strict`; all pass.
 
 ## 6. Machine checks (HITL)
 
