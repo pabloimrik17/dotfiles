@@ -466,7 +466,7 @@ describe.skipIf(!existsSync("/etc/zprofile"))("login shells with the real path_h
         expect(node).toBe("nvm");
     });
 
-    test("an installer line after the managed block is moved ahead of by the next merge", () => {
+    test("the next merge keeps the managed block ahead of an installer line appended after it", () => {
         const installer = 'export PATH="/opt/homebrew/bin:$PATH"\n';
         const first = merge(installer).stdout;
         const { sandbox, nvmBin, inherited } = loginSandbox(merge(first + installer).stdout);
