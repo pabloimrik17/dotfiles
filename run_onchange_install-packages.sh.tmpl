@@ -1652,6 +1652,7 @@ nvm_node_installed || NVM_PENDING=$((NVM_PENDING + 1))
 
 if [ "$NVM_PENDING" -eq 0 ]; then
     info "NVM/Node: 3/3 installed"
+    nvm use default >/dev/null || true
 elif confirm "Install NVM and Node $NODE_VERSION as default ($NVM_PENDING/3 pending)?"; then
     NVM_OK=false
 

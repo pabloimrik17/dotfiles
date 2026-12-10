@@ -554,7 +554,7 @@ test("the NVM group counts NVM, the pinned version and the alias without corepac
     const result = await runSection(sandbox, nvmGroup());
     expect(result.output).toContain("INFO: NVM/Node: 3/3 installed");
     expect(result.output).not.toContain("CONFIRM:");
-    expect(result.calls).toBe("");
+    expect(result.calls).toBe("nvm use default\n");
     expect(result.output).toContain("ERROR_COUNT=0");
 });
 
