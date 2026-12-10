@@ -249,11 +249,22 @@ describe("block hygiene", () => {
         expect(result).toEqual({ stdout: "", stderr: "", exitCode: 0 });
     });
 
-    test("prints nothing when alias files are unreadable", () => {
-        const sandbox = makeSandbox({ versions: ["v26.13.1"], aliases: { default: "x", x: "y" } });
-        const result = runZsh(sandbox, `source ${JSON.stringify(sandbox.blockFile)}`);
-        expect(result).toEqual({ stdout: "", stderr: "", exitCode: 0 });
-    });
+    for (const unreadable of ["default", "x"]) {
+        test(`prints nothing when the ${unreadable} alias file is unreadable`, () => {
+            const sandbox = makeSandbox({
+                versions: ["v26.13.1"],
+                aliases: { default: "x", x: "v26.13.1" },
+            });
+            const file = path.join(sandbox.nvmDir, "alias", unreadable);
+            chmodSync(file, 0o000);
+            try {
+                const result = runZsh(sandbox, `source ${JSON.stringify(sandbox.blockFile)}`);
+                expect(result).toEqual({ stdout: "", stderr: "", exitCode: 0 });
+            } finally {
+                chmodSync(file, 0o644);
+            }
+        });
+    }
 
     test("leaves no parameters and no changed options behind", () => {
         const sandbox = makeSandbox(fixture);
