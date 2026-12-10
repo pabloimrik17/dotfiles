@@ -1635,7 +1635,7 @@ fi
 # Bumped by hand; the machine default Node is this version, not the newest LTS.
 NODE_VERSION="26.13.1"
 NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-# Source nvm so node is visible for the pre-scan
+# Source nvm for the install branch below (nvm install/alias/use)
 # shellcheck disable=SC1091
 [ -s "$NVM_DIR/nvm.sh" ] && export NVM_DIR && . "$NVM_DIR/nvm.sh"
 nvm_default_alias() {
