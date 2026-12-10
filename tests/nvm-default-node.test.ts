@@ -252,14 +252,16 @@ describe("block hygiene", () => {
     for (const unreadable of ["default", "x"]) {
         test(`prints nothing when the ${unreadable} alias file is unreadable`, () => {
             const sandbox = makeSandbox({
-                versions: ["v26.13.1"],
-                aliases: { default: "x", x: "v26.13.1" },
+                versions: ["v24.18.0", "v26.13.1"],
+                aliases: { default: "x", x: "v24.18.0" },
             });
             const file = path.join(sandbox.nvmDir, "alias", unreadable);
             chmodSync(file, 0o000);
             try {
                 const result = runZsh(sandbox, `source ${JSON.stringify(sandbox.blockFile)}`);
                 expect(result).toEqual({ stdout: "", stderr: "", exitCode: 0 });
+                // the highest version, not the v24.18.0 a readable alias would pick
+                expect(firstEntry(sandbox)).toBe("v26.13.1/bin");
             } finally {
                 chmodSync(file, 0o644);
             }
