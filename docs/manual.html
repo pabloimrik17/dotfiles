@@ -1846,6 +1846,46 @@
                         </tbody>
                     </table>
 
+                    <h3>Node (nvm default)</h3>
+                    <p class="note">
+                        The NVM install group pins Node
+                        <code>26.13.1</code> (<code>NODE_VERSION</code>, bumped by hand) and sets it
+                        as nvm's <code>default</code> alias; it asks when NVM, that version or the
+                        alias is missing, and uninstalls nothing. One resolution, shared by two
+                        files, puts the default Node's <code>bin/</code> first on <code>PATH</code>,
+                        once, without sourcing <code>nvm.sh</code>:
+                    </p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>File</th>
+                                <th>Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>~/.zprofile</code></td>
+                                <td>
+                                    Managed by <code>modify_dot_zprofile.tmpl</code>: one marked
+                                    block, written last; other lines (Docker Desktop, JetBrains
+                                    Toolbox) are kept. Login shells that skip
+                                    <code>.zshrc</code> (agent sessions) no longer get Homebrew's
+                                    <code>node</code> ahead of nvm's.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>.zshrc</code></td>
+                                <td>
+                                    "Pre-seed PATH" follows the <code>default</code> alias (exact
+                                    version, alias chain such as <code>lts/*</code>, else highest
+                                    installed of that major, else highest installed), not just the
+                                    highest installed. Shared via
+                                    <code>.chezmoitemplates/nvm-default-node</code>.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
                     <h3>pnpm</h3>
                     <p class="note">
                         The install script's pnpm group runs the official standalone installer
