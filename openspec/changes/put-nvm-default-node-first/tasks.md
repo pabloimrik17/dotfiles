@@ -37,4 +37,4 @@
 ## Workflow follow-up
 
 - Archive the change after merge and the machine checks.
-- Offer the snapshot-precedence follow-up (design, Risks) to the human.
+- Snapshot precedence is tracked in agentic-task-94cd.
