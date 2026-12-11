@@ -2117,14 +2117,14 @@
                         <li>Run <code>agent-device doctor</code>.</li>
                     </ol>
                     <p>
-                        agent-device needs Node 22.12+, and the installer does not upgrade an
-                        existing Node. If <code>node -v</code> is older, run
-                        <code>nvm install --lts --reinstall-packages-from=current</code>, which
-                        carries the installed agent-device over to the new Node. If agent-device is
-                        still missing after the upgrade, install the version this repo pins (<code
-                            >AGENT_DEVICE_SPEC</code
-                        >
-                        in <code>run_onchange_install-packages.sh.tmpl</code>) with
+                        agent-device needs Node 22.12+. The installer sets the Node pinned as
+                        <code>NODE_VERSION</code> in
+                        <code>run_onchange_install-packages.sh.tmpl</code>
+                        as nvm's default, then installs agent-device into it. If
+                        <code>node -v</code> is older, re-run the installer and accept the Node
+                        prompt. If agent-device is still missing, install the version this repo pins
+                        (<code>AGENT_DEVICE_SPEC</code> in
+                        <code>run_onchange_install-packages.sh.tmpl</code>) with
                         <code>npm install -g agent-device@&lt;version&gt;</code>, then run
                         <code>agent-device doctor</code>.
                     </p>

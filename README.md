@@ -190,7 +190,7 @@ On macOS, finish mobile device automation by hand: open Android Studio once and 
 first-run wizard, create an AVD in Device Manager (or `$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n <name> -k "system-images;android-<api>;google_apis;arm64-v8a"`, after installing that image and "Android SDK Command-line Tools (latest)" in SDK Manager; Intel Macs use `x86_64` instead of `arm64-v8a`), and if the installer
 warned about Xcode, first install Xcode from the App Store, then run
 `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (the path of the installed Xcode bundle) and
-`sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`. Note: agent-device needs Node 22.12+, and the installer does not upgrade an existing Node. If `node -v` is older, run `nvm install --lts --reinstall-packages-from=current`, which carries the installed agent-device over to the new Node. If agent-device is still missing after the upgrade, install the version this repo pins (`AGENT_DEVICE_SPEC` in `run_onchange_install-packages.sh.tmpl`) with `npm install -g agent-device@<version>`, then run `agent-device doctor`.
+`sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`. Note: agent-device needs Node 22.12+. The installer sets the Node pinned as `NODE_VERSION` in `run_onchange_install-packages.sh.tmpl` as nvm's default, then installs agent-device into it. If `node -v` is older, re-run the installer and accept the Node prompt. If agent-device is still missing, install the version this repo pins (`AGENT_DEVICE_SPEC` in `run_onchange_install-packages.sh.tmpl`) with `npm install -g agent-device@<version>`, then run `agent-device doctor`.
 
 ## Daily Workflows
 

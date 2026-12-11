@@ -732,14 +732,10 @@ describe("documented Node upgrade", () => {
             .replaceAll("`", "")
             .replace(/\s+/g, " ");
         const note = text.slice(text.indexOf("agent-device needs Node 22.12+"));
-        expect(note).toContain("nvm install --lts");
-        const keepsCli =
-            /--reinstall-packages-from/.test(note) ||
-            /(re-?install|npm install -g)[^.]{0,40}agent-device/i.test(note) ||
-            /(upgrade|update|check)[^.]{0,40}Node[^.]{0,40}before[^.]{0,40}(installer|chezmoi apply)/i.test(
-                note,
-            );
-        expect(keepsCli).toBe(true);
+        expect(note).toContain("NODE_VERSION");
+        expect(note).toMatch(/nvm's default/);
+        expect(note).toMatch(/installs agent-device into it/);
+        expect(note).toMatch(/re-run the installer/i);
     });
 
     test.each(docs)(
