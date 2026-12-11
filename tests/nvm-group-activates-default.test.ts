@@ -159,9 +159,6 @@ async function nodeAlias(sandbox: Sandbox, value: string) {
     await writeFile(path.join(sandbox.nvmDir, "alias/default"), `${value}\n`);
 }
 
-const readAlias = (sandbox: Sandbox) =>
-    readFile(path.join(sandbox.nvmDir, "alias/default"), "utf8").catch(() => null);
-
 // The nvm installed on this machine (v0.39.7); its nvm_auto and nvm use match v0.40.4.
 async function realNvm(sandbox: Sandbox) {
     await mkdir(sandbox.nvmDir, { recursive: true });
