@@ -7,54 +7,34 @@ import {
     mkdtemp,
     readdir,
     readFile,
-    rm,
     symlink,
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { installerTemplate, renderTemplate } from "./support/render-template";
+import {
+    cleanupTemporaryDirectories,
+    darwinSection,
+    executable,
+    groupSix,
+    nodeAlias,
+    nodePin,
+    nodeVersion,
+    nvmGroup,
+    pnpmGroup,
+    readAlias,
+    render,
+    repositoryRoot,
+    run,
+    type Sandbox,
+    sectionRunner,
+    temporaryDirectories,
+    toolchainSandbox,
+} from "./support/toolchain-sandbox";
 
 setDefaultTimeout(30_000);
 
-const repositoryRoot = path.resolve(import.meta.dir, "..");
-const temporaryDirectories: string[] = [];
-
-afterEach(async () => {
-    await Promise.all(
-        temporaryDirectories
-            .splice(0)
-            .map((directory) => rm(directory, { recursive: true, force: true })),
-    );
-});
-
-function run(command: string[], env?: Record<string, string>) {
-    const result = Bun.spawnSync(command, {
-        cwd: repositoryRoot,
-        env: env ? { ...process.env, ...env } : undefined,
-        stdout: "pipe",
-        stderr: "pipe",
-    });
-    return {
-        exitCode: result.exitCode,
-        stdout: result.stdout.toString(),
-        stderr: result.stderr.toString(),
-    };
-}
-
-const renders = new Map<string, string>();
-
-// A null machine type renders from a config that has none.
-function render(os: string, arch = "arm64", machineType: string | null = "personal"): string {
-    const key = `${os}|${arch}|${machineType}`;
-    const cached = renders.get(key);
-    if (cached !== undefined) return cached;
-    const data: Record<string, unknown> = { chezmoi: { os, arch, destDir: "/home/test" } };
-    if (machineType !== null) data.machineType = machineType;
-    const rendered = renderTemplate(installerTemplate, data);
-    renders.set(key, rendered);
-    return rendered;
-}
+afterEach(cleanupTemporaryDirectories);
 
 test.each([
     ["darwin", "personal"],
@@ -365,62 +345,13 @@ test("the Claude Code plugin arrays and the non-macOS fallback carry obsidian-sk
     expect(render("linux").split("\n")).toContain(fallback);
 });
 
-const groupSix = "# Group 6: NVM + pinned Node";
-const pnpmGroup = "# Group 6.25: pnpm";
 const shimRetirement = "# Group 6.3: corepack shim retirement";
 const fallowGroup = "# Group 6.5: fallow";
-
-function darwinSection(from: string, to: string): string {
-    const rendered = render("darwin");
-    const start = rendered.indexOf(from);
-    const end = rendered.indexOf(to, start);
-    expect(start, from).toBeGreaterThan(-1);
-    expect(end, to).toBeGreaterThan(start);
-    return rendered.slice(start, end);
-}
 
 function retirementSection(): string {
     const pnpmHome = render("darwin").match(/^PNPM_HOME=.*$/m)?.[0];
     expect(pnpmHome).toBeDefined();
     return `${pnpmHome}\n${darwinSection(shimRetirement, fallowGroup)}`;
-}
-
-type Sandbox = {
-    root: string;
-    home: string;
-    bin: string;
-    tools: string;
-    nvmDir: string;
-    log: string;
-};
-
-// Not /usr/bin: a host Node there would answer `command -v node`.
-const systemTools = ["cat", "chmod", "mkdir", "mktemp", "readlink", "rm"];
-
-async function toolchainSandbox(): Promise<Sandbox> {
-    const root = await mkdtemp(path.join(tmpdir(), "install-script-toolchain-"));
-    temporaryDirectories.push(root);
-    const sandbox = {
-        root,
-        home: path.join(root, "home"),
-        bin: path.join(root, "bin"),
-        tools: path.join(root, "tools"),
-        nvmDir: path.join(root, "home", ".nvm"),
-        log: path.join(root, "calls.log"),
-    };
-    await Promise.all([sandbox.home, sandbox.bin, sandbox.tools].map((dir) => mkdir(dir)));
-    for (const tool of systemTools) {
-        const found = Bun.which(tool);
-        expect(found, `${tool} on PATH`).toBeTruthy();
-        await symlink(found!, path.join(sandbox.tools, tool));
-    }
-    return sandbox;
-}
-
-async function executable(file: string, body: string) {
-    await mkdir(path.dirname(file), { recursive: true });
-    await writeFile(file, `#!/bin/sh\n${body}\n`);
-    await chmod(file, 0o755);
 }
 
 const standalonePnpm = (sandbox: Sandbox) => path.join(sandbox.home, "Library/pnpm/bin/pnpm");
@@ -459,15 +390,6 @@ chmod +x "$PNPM_HOME/bin/pnpm"`,
     );
 }
 
-async function nodeVersion(sandbox: Sandbox, version: string, links: Record<string, string>) {
-    const bin = path.join(sandbox.nvmDir, "versions/node", version, "bin");
-    await executable(path.join(bin, "node"), `echo ${version}`);
-    await Promise.all(
-        Object.entries(links).map(([name, target]) => symlink(target, path.join(bin, name))),
-    );
-    return bin;
-}
-
 const corepackShims = {
     pnpm: "../lib/node_modules/corepack/dist/pnpm.js",
     pnpx: "../lib/node_modules/corepack/dist/pnpx.js",
@@ -488,61 +410,12 @@ const present = (file: string) =>
         () => false,
     );
 
-async function runSection(
-    sandbox: Sandbox,
-    section: string,
-    env: Record<string, string | null> = {},
-) {
-    const script = path.join(sandbox.root, "section.sh");
-    await writeFile(
-        script,
-        `ERRORS=0
-info() { printf 'INFO: %s\\n' "$*"; }
-warn() { printf 'WARN: %s\\n' "$*"; }
-error() { printf 'ERROR: %s\\n' "$*"; ERRORS=$((ERRORS + 1)); }
-confirm() { printf 'CONFIRM: %s\\n' "$1"; [ "$CONFIRM_REPLY" = y ]; }
-${section}
-printf 'ERROR_COUNT=%s\\n' "$ERRORS"
-`,
-    );
-    const variables: Record<string, string | null> = {
-        HOME: sandbox.home,
-        PATH: `${sandbox.bin}:${sandbox.tools}`,
-        NVM_DIR: sandbox.nvmDir,
-        // An inherited PNPM_HOME must not decide where pnpm goes.
-        PNPM_HOME: path.join(sandbox.root, "inherited-pnpm-home"),
-        PNPM_VERSION: "",
-        PNPM_NO_MODIFY_PATH: "",
-        CALL_LOG: sandbox.log,
-        CONFIRM_REPLY: "n",
-        ...env,
-    };
-    const unset = Object.keys(variables).filter((name) => variables[name] === null);
-    const result = run(
-        ["/usr/bin/env", ...unset.flatMap((name) => ["-u", name]), "/bin/bash", script],
-        Object.fromEntries(
-            Object.entries(variables).filter(
-                (entry): entry is [string, string] => entry[1] !== null,
-            ),
-        ),
-    );
-    expect(result.exitCode, result.stderr).toBe(0);
-    return {
-        output: result.stdout,
-        calls: await readFile(sandbox.log, "utf8").catch(() => ""),
-    };
-}
-
-const nodePin = "26.13.1";
-const nvmGroup = () => darwinSection(groupSix, pnpmGroup);
-
-async function nodeAlias(sandbox: Sandbox, value: string) {
-    await mkdir(path.join(sandbox.nvmDir, "alias"), { recursive: true });
-    await writeFile(path.join(sandbox.nvmDir, "alias/default"), `${value}\n`);
-}
-
-const readAlias = (sandbox: Sandbox) =>
-    readFile(path.join(sandbox.nvmDir, "alias/default"), "utf8").catch(() => null);
+const runSection = sectionRunner((sandbox) => ({
+    // An inherited PNPM_HOME must not decide where pnpm goes.
+    PNPM_HOME: path.join(sandbox.root, "inherited-pnpm-home"),
+    PNPM_VERSION: "",
+    PNPM_NO_MODIFY_PATH: "",
+}));
 
 test("the NVM group counts NVM, the pinned version and the alias without corepack", async () => {
     expect(nvmGroup().toLowerCase()).not.toContain("corepack");
