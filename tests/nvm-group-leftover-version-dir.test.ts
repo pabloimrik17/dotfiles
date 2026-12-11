@@ -201,4 +201,6 @@ test("a failed install that leaves the version directory is retried on the next 
     await runSection(sandbox, nvmGroup(), { CONFIRM_REPLY: "y" });
     const second = await runSection(sandbox, nvmGroup(), { CONFIRM_REPLY: "y" });
     expect(second.output).not.toContain("INFO: NVM/Node: 3/3 installed");
+    expect(second.calls.split(`nvm install ${nodePin}\n`)).toHaveLength(3);
+    expect(await readAlias(sandbox)).toBe("24.18.0\n");
 });
