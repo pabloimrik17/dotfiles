@@ -540,6 +540,8 @@ function renderZshrc(os: string): string {
     const result = run([
         "chezmoi",
         "execute-template",
+        "--source",
+        repositoryRoot,
         "--config",
         "/dev/null",
         "--config-format",
