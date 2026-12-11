@@ -197,3 +197,24 @@ test("a failed nvm use default is reported in the confirmed install branch", asy
     expect(result.output).toMatch(/^ERROR: .*/m);
     expect(result.output).toContain("ERROR_COUNT=1");
 });
+
+test("a failed nvm install with no default alias logs exactly one error", async () => {
+    const sandbox = await toolchainSandbox();
+    await mkdir(sandbox.nvmDir, { recursive: true });
+    await writeFile(
+        path.join(sandbox.nvmDir, "nvm.sh"),
+        `nvm() {
+    printf 'nvm %s\\n' "$*" >>"$CALL_LOG"
+    case "$1" in
+        install) echo "install failed" >&2; return 1 ;;
+        use) echo "N/A: no default alias" >&2; return 3 ;;
+    esac
+}
+`,
+    );
+    const result = await runSection(sandbox, nvmGroup(), { CONFIRM_REPLY: "y" });
+    expect(result.calls).toContain(`nvm install ${nodePin}`);
+    expect(result.output).toContain(`ERROR: Failed to install Node ${nodePin}`);
+    expect(result.output.match(/^ERROR: /gm)).toHaveLength(1);
+    expect(result.output).toContain("ERROR_COUNT=1");
+});

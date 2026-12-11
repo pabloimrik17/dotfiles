@@ -1693,8 +1693,11 @@ elif confirm "Install NVM and Node $NODE_VERSION as default ($NVM_PENDING/3 pend
             nvm alias default "$NODE_VERSION" || error "Failed to set Node $NODE_VERSION as default"
         fi
 
-        # Later npm -g groups must land in the new default
-        nvm use default >/dev/null || error "Failed to activate the default Node"
+        # Later npm -g groups must land in the new default; with no alias
+        # there is nothing to activate, and the failure is already logged
+        if [ -f "$NVM_DIR/alias/default" ]; then
+            nvm use default >/dev/null || error "Failed to activate the default Node"
+        fi
     fi
 else
     info "Skipping NVM/Node."
