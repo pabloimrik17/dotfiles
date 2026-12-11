@@ -168,6 +168,16 @@ _Avoid_: zizmor, workflow scan, workflow security scan
 A Workflow lint or Workflow audit finding left in place on purpose, recorded with the reason it stays. Unlike an Accepted advisory, it has no review date.
 _Avoid_: False positive, which belongs to the Secret scan; suppression, whitelist, exception
 
+### Mobile apps
+
+**Device controller**:
+The tool through which an agent operates an app on a simulator, emulator or device: it taps, types and reads the screen.
+_Avoid_: driver, device tool
+
+**Device lease**:
+One agent's exclusive hold on a simulator, emulator or device until it releases it, so parallel agents never share one.
+_Avoid_: lock, reservation
+
 ### Knowledge
 
 **Knowledge base**:
