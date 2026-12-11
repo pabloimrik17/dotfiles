@@ -1630,19 +1630,30 @@ else
 fi
 
 # ------------------------------------------------------------------
-# Group 6: NVM + Node LTS
+# Group 6: NVM + pinned Node
 # ------------------------------------------------------------------
+# Bumped by hand; the machine default Node is this version, not the newest LTS.
+NODE_VERSION="26.13.1"
 NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-# Source nvm so node is visible for the pre-scan
+# Source nvm for the install branch below (nvm install/alias/use)
 # shellcheck disable=SC1091
 [ -s "$NVM_DIR/nvm.sh" ] && export NVM_DIR && . "$NVM_DIR/nvm.sh"
+nvm_default_alias() {
+    local alias_value=""
+    [ -f "$NVM_DIR/alias/default" ] && alias_value="$(<"$NVM_DIR/alias/default")"
+    printf '%s' "${alias_value#v}"
+}
+# Not the directory: a failed nvm install can leave it behind without bin/node
+nvm_node_installed() { [ -x "$NVM_DIR/versions/node/v$NODE_VERSION/bin/node" ]; }
 NVM_PENDING=0
 [ -d "$NVM_DIR" ] || NVM_PENDING=$((NVM_PENDING + 1))
-command -v node &>/dev/null || NVM_PENDING=$((NVM_PENDING + 1))
+nvm_node_installed || NVM_PENDING=$((NVM_PENDING + 1))
+[ "$(nvm_default_alias)" = "$NODE_VERSION" ] || NVM_PENDING=$((NVM_PENDING + 1))
 
 if [ "$NVM_PENDING" -eq 0 ]; then
-    info "NVM/Node: 2/2 installed"
-elif confirm "Install NVM and Node LTS ($NVM_PENDING/2 pending)?"; then
+    info "NVM/Node: 3/3 installed"
+    nvm use default >/dev/null || error "Failed to activate the default Node"
+elif confirm "Install NVM and Node $NODE_VERSION as default ($NVM_PENDING/3 pending)?"; then
     NVM_OK=false
 
     if [ -d "$NVM_DIR" ]; then
@@ -1664,20 +1675,28 @@ elif confirm "Install NVM and Node LTS ($NVM_PENDING/2 pending)?"; then
         # shellcheck disable=SC1091
         [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
 
-        if command -v node &>/dev/null; then
-            info "  Node — already installed ($(node --version)), skipping"
+        NODE_OK=false
+        if nvm_node_installed; then
+            info "  Node $NODE_VERSION — already installed, skipping install"
+            NODE_OK=true
         else
-            info "  Installing Node LTS..."
-            if nvm install --lts; then
-                nvm alias default 'lts/*'
+            info "  Installing Node $NODE_VERSION..."
+            if nvm install "$NODE_VERSION"; then
+                NODE_OK=true
             else
-                error "Failed to install Node LTS"
+                error "Failed to install Node $NODE_VERSION"
             fi
         fi
 
-        # Ensure default alias is set even if Node was already present
-        if type nvm &>/dev/null; then
-            nvm alias default 'lts/*' 2>/dev/null || true
+        # A failed install leaves the alias alone
+        if $NODE_OK && [ "$(nvm_default_alias)" != "$NODE_VERSION" ]; then
+            nvm alias default "$NODE_VERSION" || error "Failed to set Node $NODE_VERSION as default"
+        fi
+
+        # Later npm -g groups must land in the new default; with no alias
+        # there is nothing to activate, and the failure is already logged
+        if [ -f "$NVM_DIR/alias/default" ]; then
+            nvm use default >/dev/null || error "Failed to activate the default Node"
         fi
     fi
 else

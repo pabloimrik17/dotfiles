@@ -22,37 +22,21 @@ The script SHALL install NVM using the official curl installer from `https://raw
 
 ### Requirement: NVM is sourced before pre-scan for idempotency
 
-The script SHALL source `$NVM_DIR/nvm.sh` before the pre-scan that checks whether `node` is available. NVM-managed binaries are not in PATH until nvm.sh is sourced, so without this step the pre-scan would always report them as missing, causing redundant re-installation on every `chezmoi apply`.
+The script SHALL source `$NVM_DIR/nvm.sh` before the pre-scan, so nvm's default Node is on `PATH` for the groups that call `node` or `npm`. The pre-scan SHALL count three items from the filesystem: NVM (`$NVM_DIR`), the pinned version (`$NVM_DIR/versions/node/v<NODE_VERSION>`) and the `default` alias (`$NVM_DIR/alias/default` holding the pinned version, with or without `v`). A satisfied pre-scan SHALL NOT prompt or re-install on `chezmoi apply`.
 
 #### Scenario: NVM already installed, node present
 
-- **WHEN** NVM is installed and Node was previously installed via nvm
-- **THEN** the pre-scan detects `node` as present after sourcing nvm.sh
-- **AND** the group reports "2/2 installed" without prompting
-
-### Requirement: Node LTS is installed and set as default
-
-After NVM is installed, the script SHALL source `$NVM_DIR/nvm.sh` to make `nvm` available, then run `nvm install --lts` and `nvm alias default lts/*`.
-
-#### Scenario: Node LTS installed on fresh setup
-
-- **WHEN** NVM is available and no Node versions are installed
-- **THEN** the latest LTS Node version is installed and set as the default
-
-#### Scenario: Node already installed
-
-- **WHEN** `command -v node` succeeds (Node is already available via nvm or other method)
-- **THEN** Node installation is skipped with informational message showing the current version
-- **AND** `nvm alias default lts/*` is still executed if nvm is available (to ensure default is set)
+- **WHEN** NVM is installed, the pinned version is installed, and the `default` alias names it
+- **THEN** the group reports "3/3 installed" without prompting
 
 ### Requirement: NVM/Node group has its own confirmation prompt
 
-The entire NVM + Node sequence SHALL be gated by a single `confirm()` prompt.
+The entire NVM + Node sequence SHALL be gated by a single `confirm()` prompt, asked when any of the three pre-scan items is pending, also on machines that already have Node.
 
 #### Scenario: User confirms Node setup
 
 - **WHEN** the user confirms the NVM/Node group
-- **THEN** NVM and Node LTS are set up
+- **THEN** NVM, the pinned Node version and the `default` alias are set up
 
 #### Scenario: User declines Node setup
 
@@ -61,7 +45,7 @@ The entire NVM + Node sequence SHALL be gated by a single `confirm()` prompt.
 
 ### Requirement: NVM/Node group handles failure gracefully
 
-If the NVM curl installer fails, the script SHALL log an error and skip the Node step (it depends on NVM). If Node installation fails, the script SHALL log an error and continue; the corepack shim retirement still runs.
+If the NVM curl installer fails, the script SHALL log an error and skip the Node step (it depends on NVM). If Node installation fails, the script SHALL log an error, leave the `default` alias unchanged and continue; the corepack shim retirement still runs.
 
 #### Scenario: NVM install fails
 
@@ -70,8 +54,8 @@ If the NVM curl installer fails, the script SHALL log an error and skip the Node
 
 #### Scenario: Node install fails but Node was already present
 
-- **WHEN** `nvm install --lts` fails but `command -v node` succeeds
-- **THEN** an error is logged and the corepack shim retirement still runs
+- **WHEN** `nvm install 26.13.1` fails but another Node version is installed
+- **THEN** an error is logged, the `default` alias is unchanged, and the corepack shim retirement still runs
 
 ### Requirement: Corepack shims are retired once the standalone pnpm is installed
 
@@ -96,7 +80,7 @@ On every run, whatever the NVM group did, the script SHALL remove the `pnpm`, `p
 
 #### Scenario: Retirement runs when the NVM group is skipped
 
-- **WHEN** the NVM group reports `2/2 installed` or the user declines it
+- **WHEN** the NVM group reports `3/3 installed` or the user declines it
 - **AND** the standalone pnpm is installed and a corepack shim exists
 - **THEN** the shim is still removed
 
@@ -104,3 +88,28 @@ On every run, whatever the NVM group did, the script SHALL remove the `pnpm`, `p
 
 - **WHEN** no Node version has a corepack shim, or `$NVM_DIR/versions/node` does not exist
 - **THEN** the step removes nothing, logs nothing and does not fail
+
+### Requirement: Pinned Node version is installed and set as nvm's default
+
+The script SHALL pin one Node version in `NODE_VERSION` (`26.13.1` at this change), bumped by hand. After NVM is available it SHALL source `$NVM_DIR/nvm.sh`, run `nvm install` for that version when it is not installed, and `nvm alias default` to it when the `default` alias differs, then activate nvm's default for the groups that follow. It SHALL uninstall no Node version.
+
+#### Scenario: Fresh setup
+
+- **WHEN** NVM is available and no Node versions are installed
+- **THEN** `nvm install 26.13.1` and `nvm alias default 26.13.1` run
+
+#### Scenario: Other Node versions already installed
+
+- **WHEN** Node `v24.18.0` is installed, `26.13.1` is not, and the `default` alias is `24.18.0`
+- **THEN** `26.13.1` is installed and becomes the `default` alias
+- **AND** `v24.18.0` stays installed
+
+#### Scenario: Only the alias differs
+
+- **WHEN** `26.13.1` is installed and the `default` alias is `lts/*`
+- **THEN** `nvm alias default 26.13.1` runs and `nvm install` does not
+
+#### Scenario: Install fails
+
+- **WHEN** `nvm install 26.13.1` fails
+- **THEN** an error is logged and the `default` alias is left unchanged
