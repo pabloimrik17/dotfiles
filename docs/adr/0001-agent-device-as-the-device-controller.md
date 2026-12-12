@@ -9,5 +9,5 @@ Coding agents need to operate mobile apps on a simulator or emulator: for QA evi
 
 ## Consequences
 
-- Dotfiles installs agent-device on both machine types. Any other Device controller needs a new ADR that supersedes this one.
+- Dotfiles installs agent-device on both machine types, through agentic-task-nona. Any other Device controller needs a new ADR that supersedes this one.
 - **Device lease** tools (simlock) are orthogonal and are judged on their own. agent-device's own device claims already cover part of that need.
