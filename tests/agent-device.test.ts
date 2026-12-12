@@ -738,6 +738,7 @@ describe("documented Node upgrade", () => {
         expect(note).toMatch(/nvm's default/);
         expect(note).toMatch(/installs agent-device into it/);
         expect(note).toMatch(/re-run the installer/i);
+        expect(note).toMatch(/new terminal \(or run nvm use default\).*npm install -g/);
     });
 
     test.each(docs)(

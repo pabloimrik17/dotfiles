@@ -2121,9 +2121,10 @@
                         <code>NODE_VERSION</code> in
                         <code>run_onchange_install-packages.sh.tmpl</code>
                         as nvm's default, then installs agent-device into it. If
-                        <code>node -v</code> is older, re-run the installer and accept the Node
-                        prompt. If agent-device is still missing, install the version this repo pins
-                        (<code>AGENT_DEVICE_SPEC</code> in
+                        <code>node -v</code> is older, re-run the installer, accept the Node prompt,
+                        then open a new terminal (or run <code>nvm use default</code>) and check
+                        <code>node -v</code> again. If agent-device is still missing there, install
+                        the version this repo pins (<code>AGENT_DEVICE_SPEC</code> in
                         <code>run_onchange_install-packages.sh.tmpl</code>) with
                         <code>npm install -g agent-device@&lt;version&gt;</code>, then run
                         <code>agent-device doctor</code>.
