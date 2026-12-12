@@ -162,10 +162,10 @@ const openusageRow = "openusage|OpenUsage|AI|AI usage tracker";
 const libreofficeRow = "libreoffice|LibreOffice|Productivity|Office suite";
 
 test.each([
-    ["arm64", "personal", 22],
-    ["amd64", "personal", 22],
-    ["arm64", "work", 23],
-    ["amd64", "work", 23],
+    ["arm64", "personal", 23],
+    ["amd64", "personal", 23],
+    ["arm64", "work", 24],
+    ["amd64", "work", 24],
 ] as const)(
     "the %s %s core cask set has %i rows and includes obsidian",
     (arch, machineType, count) => {
@@ -271,6 +271,22 @@ test("a config without a machine type renders the personal version rows", () => 
     expect(renderedArray(render("darwin", "arm64", null), "BREW_VERSIONS")).toEqual(
         renderedArray(render("darwin", "arm64", "personal"), "BREW_VERSIONS"),
     );
+});
+
+test("android-studio is a core Dev cask right after dbeaver-community", () => {
+    const androidRow = "android-studio|Android Studio|Dev|Android IDE and SDK manager";
+    const rendered = render("darwin");
+    const casks = renderedArray(rendered, "ALL_CASKS");
+    expect(casks.indexOf(androidRow)).toBe(
+        casks.indexOf("dbeaver-community|DBeaver|Dev|Database GUI client") + 1,
+    );
+    for (const name of ["BREW_VERSIONS", "BREW_HOLDS"]) {
+        const names = renderedArray(rendered, name).map((row) => row.split("|")[0]);
+        expect(
+            names.some((entry) => entry.split("/").pop() === "android-studio"),
+            name,
+        ).toBe(false);
+    }
 });
 
 test.each([
@@ -1094,7 +1110,7 @@ async function runGreptileGroup(options: {
     const script = path.join(root, "greptile.sh");
     await writeFile(
         script,
-        `${shellHelpers}${section(render("darwin"), "# Group 6.6: Greptile CLI", "# Group 7:")}
+        `${shellHelpers}${section(render("darwin"), "# Group 6.6: Greptile CLI", "# Group 6.7: agent-device")}
 printf 'ERROR_COUNT=%s\\n' "$ERRORS"
 `,
     );

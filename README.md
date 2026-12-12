@@ -49,6 +49,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **CLI Tools**  | [mdfried](https://github.com/benjajaja/mdfried)                                 | Markdown viewer with inline images, mermaid diagrams, and Big Headers (graphics terminal)                  |
 | **CLI Tools**  | [pnpm](https://pnpm.io/)                                                        | Standalone install, independent of the active Node; `packageManager` still picks each project's pnpm       |
 | **CLI Tools**  | [fallow](https://fallow.tools/)                                                 | Codebase intelligence for TS/JS — dead code, duplication, complexity (CLI + MCP + skill)                   |
+| **CLI Tools**  | [agent-device](https://github.com/callstack/agent-device)                       | Lets agents drive the iOS Simulator and Android emulator; pinned by Renovate, skill only (no MCP)          |
 | **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                      |
 | **CLI Tools**  | [linear](https://github.com/schpet/linear-cli)                                  | Linear issues from the terminal — used by the autonomous label triage; frozen at the verified version      |
 | **CLI Tools**  | [gws](https://github.com/googleworkspace/cli)                                   | Read-only Sheets input for stonks; `googleworkspace-cli` frozen at `0.22.5`                                |
@@ -72,6 +73,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
 | **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
 | **AI Tooling** | [OpenUsage](https://www.openusage.ai/)                                          | AI usage tracker for Claude Code, Codex, Cursor and more (app + CLI)                                       |
+| **Mobile**     | [Android Studio](https://developer.android.com/studio)                          | Android IDE, SDK and emulator; the zshrc sets `ANDROID_HOME`, SDK `PATH` and `JAVA_HOME` (macOS)           |
 | **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
 | **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
 
@@ -183,6 +185,12 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
     for instruction-note consent and a real reply check. Installation reuses an Inbox-capable CLI
     from PATH or `~/.local/bin`; missing/old releases use the official non-interactive installer.
     Plannotator keeps its existing manual update classification and single `update-extra` step.
+
+On macOS, finish mobile device automation by hand: open Android Studio once and complete its
+first-run wizard, create an AVD in Device Manager (or `$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n <name> -k "system-images;android-<api>;google_apis;arm64-v8a"`, after installing that image and "Android SDK Command-line Tools (latest)" in SDK Manager; Intel Macs use `x86_64` instead of `arm64-v8a`), and if the installer
+warned about Xcode, first install Xcode from the App Store, then run
+`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (the path of the installed Xcode bundle) and
+`sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`. Note: agent-device needs Node 22.12+. The installer sets the Node pinned as `NODE_VERSION` in `run_onchange_install-packages.sh.tmpl` as nvm's default, then installs agent-device into it. If `node -v` is older, re-run the installer, accept the Node prompt, then open a new terminal (or run `nvm use default`) and check `node -v` again. If agent-device is still missing there, install the version this repo pins (`AGENT_DEVICE_SPEC` in `run_onchange_install-packages.sh.tmpl`) with `npm install -g agent-device@<version>`, then run `agent-device doctor`.
 
 ## Daily Workflows
 
