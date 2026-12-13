@@ -1,0 +1,92 @@
+# Design
+
+## Context
+
+See proposal.md for why. Today every machine type gets the same MCP servers: the
+`mcp-global-config` spec forbids template conditionals in the MCP arrays, and
+`tests/ibkr-mcp.test.ts` evaluates the raw `MCP_HTTP_SERVERS=(…)` literal in bash and expects 17
+entries. GUI casks already have a work-only precedent: the `libreoffice` row sits inside a
+`machineType == "work"` guard in `ALL_CASKS`.
+
+Facts checked on 2026-12-13: cask `granola` exists in homebrew/cask with `auto_updates true`,
+macOS 13+, app at `/Applications/Granola.app`. Granola's MCP is remote Streamable HTTP with OAuth at
+`https://mcp.granola.ai/mcp`
+([docs](https://docs.granola.ai/help-center/sharing/integrations/mcp.md)). On the Basic plan it reads
+personal and public notes from the last 30 days; transcript and editing tools need a paid plan.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Granola's cask and MCP server render only for `work`; personal and unset renders are unchanged.
+- The adoption choices from the grill are written down where a user reads them (manual, README).
+
+**Non-Goals:**
+
+- See the task's non-goals: iOS and web apps, integrations beyond the calendar, Team space, other
+  agents, company approval, a Claude Meetings comparison.
+- No permission rules for `mcp__granola__*` tools (see D4).
+
+## Decisions
+
+### D1. Gate the MCP server with an append after the array literal
+
+On `work`, a single guarded statement after `MCP_HTTP_SERVERS=(…)` appends
+`"granola:https://mcp.granola.ai/mcp"`. The literals stay plain bash, so the raw-array readers keep
+working and the 17-server baseline stays visible in one place.
+
+Alternative: a `{{ if }}` row inside the literal, like `libreoffice` in `ALL_CASKS`. Rejected:
+bash cannot evaluate the raw literal any more, and the "no conditionals" requirement would have to
+drop instead of naming one exception.
+
+### D2. Cask row inside the existing work block
+
+`granola|Granola|AI|AI meeting notes` goes in the `{{ if work }}` block after `libreoffice`. The
+default `cask_to_app` derivation already yields `Granola`, so no mapping is needed. Category `AI`
+puts it in the normal picker (grill decision).
+
+### D3. A work-only manual line in the install script
+
+The definition names only the manual and README for the in-app steps. The install script also prints
+a "Manual Installation Required" line for every other OAuth MCP server, so Granola gets one too,
+rendered only on `work`: authenticate through `/mcp`; turn on the training opt-out and the consent
+message; connect only the calendar.
+
+### D4. No Claude Code permission rules
+
+On the Basic plan Granola's MCP exposes read tools only. Editing tools need a paid plan, which is a
+non-goal. Read tools need no deny or ask rule, the same treatment IBKR's read tools get.
+
+### D5. Tests render the template per machine type
+
+The count checks render the template for `personal`, `work` and an unset machine type and evaluate
+the rendered arrays. `tests/ibkr-mcp.test.ts` keeps its raw-literal count of 17 (still true under
+D1), and a rendered work count of 18 is added next to it.
+
+## Assumptions (AFK, made without the human)
+
+- A1. D1's append over a row inside the literal.
+- A2. Cask description `AI meeting notes`.
+- A3. D3's install-script line, beyond the docs the definition names.
+- A4. D4: no permission rules while on the Basic plan.
+- A5. A `Granola MCP` row in `.agents/skills/sync-agent-config/parity.md` records the deliberate
+  Claude-Code-only gap, following the IBKR row.
+- A6. `openspec validate --strict` warns on two MODIFIED requirements whose descriptions run over
+  500 characters. One was already 1,847 characters before this change. The other went from 495 to
+  514 when `granola` was added. Existing text was not trimmed to fit, following the schema's rule
+  for MODIFIED blocks. Plain `openspec validate` passes.
+
+## Risks / Trade-offs
+
+- [Granola is used on work meetings before the company approves it] → The install sends nothing.
+  The manual and the install-script line say approval comes first.
+- [US-only data residency] → Recorded in the manual. Turning on the training opt-out is a listed
+  step.
+- [The cask's app path changes upstream] → The existing-app check then reinstalls over it, which is
+  harmless. The cask auto-updates.
+
+## Migration Plan
+
+A work machine picks it up on its next `chezmoi apply`. Rollback: revert the commit, then
+`claude mcp remove --scope user granola` and `brew uninstall --cask granola` by hand. The script
+never removes what it installed.
