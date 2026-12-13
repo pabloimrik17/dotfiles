@@ -83,6 +83,8 @@ Made during implementation (no deviation from the proposal):
   approves it, matching the manual.
 - A9. The manual's adoption choices sit in a `Granola (work machines)` section right after the
   work-packages table, since they apply only there.
+- A10. The README also names the in-app steps (training opt-out, consent message, calendar only),
+  as the task's acceptance criteria and the proposal ask, beyond task 3.1's manual-only wording.
 
 ## Risks / Trade-offs
 

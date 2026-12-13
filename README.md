@@ -152,7 +152,8 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
     Initialization prompts once for name, email, and a required `personal` or `work` machine type;
     the role has no default and is reused on later runs. A `work` machine adds its own packages
     (act, awsesh, bkt, cocoapods, commitizen, mongosh, watchman, azure-cli, claws, zulu@17,
-    LibreOffice, Granola (work only)) and twg through Atlassian's installer.
+    LibreOffice, Granola (work only)) and twg through Atlassian's installer. In Granola, turn on
+    the model-training opt-out and the automatic consent message, and connect only the calendar.
 
 3. Apply the dotfiles:
 
