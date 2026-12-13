@@ -1,5 +1,10 @@
 # Spec Delta
 
+## RENAMED Requirements
+
+- FROM: `### Requirement: Template uses no machine-specific conditionals for MCP`
+- TO: `### Requirement: Template has no machine-specific MCP conditionals except the Granola append`
+
 ## MODIFIED Requirements
 
 ### Requirement: Global MCP servers are registered via Claude CLI in install script
@@ -82,7 +87,7 @@
 - **WHEN** the install script pre-scans MCP servers for outdated pins
 - **THEN** the `fallow` entry SHALL participate in presence detection only, not in the `pkg@version` outdated-check
 
-### Requirement: Template uses no machine-specific conditionals for MCP
+### Requirement: Template has no machine-specific MCP conditionals except the Granola append
 
 The MCP server list in `run_onchange_install-packages.sh.tmpl` SHALL be plain bash arrays without chezmoi template conditionals (`{{ if }}`, `{{ else }}`). All 17 Claude Code servers are registered identically on every machine. That includes the two that resolve to `localhost` and answer only while their local process is running. It also includes `ibkr`, which holds no account data on a machine until the user completes its OAuth login there. `granola` alone is added after them, on `work` only.
 
