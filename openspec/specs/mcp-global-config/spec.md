@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Global MCP server configuration managed by chezmoi — defines which MCP servers are available in every Claude Code session across all machines.
+Global MCP server configuration managed by chezmoi — defines which MCP servers are available in Claude Code sessions: the shared servers on every machine, plus work-only servers (`granola`) on a `work` machine.
 
 ## Requirements
 
