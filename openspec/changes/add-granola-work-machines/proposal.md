@@ -36,7 +36,8 @@ None.
 ## Impact
 
 - **Files**: `run_onchange_install-packages.sh.tmpl`, `tests/install-script.test.ts`,
-  `tests/ibkr-mcp.test.ts` (its 17-server count), a Granola test, `docs/manual.html`, `README.md`.
+  `tests/ibkr-mcp.test.ts` (its 17-server count), `tests/support/rendered-mcp-servers.ts` (new),
+  `docs/manual.html`, `README.md`.
 - **Personal machine**: no change in the rendered script.
 - **Work machine**: the next apply offers Granola in the GUI-app picker and registers `granola` in
   `~/.claude.json`. Nothing is sent to Granola until the user signs in.
