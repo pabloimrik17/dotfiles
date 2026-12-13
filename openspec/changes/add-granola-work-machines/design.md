@@ -85,6 +85,10 @@ Made during implementation (no deviation from the proposal):
   work-packages table, since they apply only there.
 - A10. The README also names the in-app steps (training opt-out, consent message, calendar only),
   as the task's acceptance criteria and the proposal ask, beyond task 3.1's manual-only wording.
+- A11. The main spec `mcp-global-config`'s Purpose line now reads "the shared servers on every machine,
+  plus work-only servers (`granola`) on a `work` machine". The old "every Claude Code session across
+  all machines" is untrue after this change, and a delta spec cannot change a Purpose. No requirement
+  changes.
 
 ## Risks / Trade-offs
 
