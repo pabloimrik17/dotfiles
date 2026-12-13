@@ -161,4 +161,4 @@ The `granola` server SHALL be classified as a provider-managed remote service. T
 #### Scenario: Update mechanisms are inspected
 
 - **WHEN** the install script, Renovate configuration, and `update-extra` workflow are inspected
-- **THEN** `granola` SHALL appear only as MCP configuration and documentation
+- **THEN** the Granola MCP server SHALL have no local MCP package, no Renovate pin, and no `update-extra` step
