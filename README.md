@@ -109,7 +109,7 @@ The [interactive manual](docs/manual.html) contains the complete acceptance flow
 | storybook                                                            | http      | Local Storybook component context                         | Needs `@storybook/addon-mcp` in each project + `storybook dev` on :6006 |
 | jetbrains                                                            | http      | JetBrains IDE context & actions on :64542                 | Needs Settings → Tools → MCP Server enabled in the IDE + IDE running    |
 | [ibkr](https://www.ibkrguides.com/releasenotes/connector-v1.1.5.htm) | http      | Positions and orders for `stonks`; order placement denied | Claude Code only; OAuth on first use through `/mcp`                     |
-| granola                                                              | http      | Granola meeting notes (`https://mcp.granola.ai/mcp`)      | Work only, Claude Code only; OAuth on first use through `/mcp`          |
+| [granola](https://www.granola.ai/)                                   | http      | Granola meeting notes (`https://mcp.granola.ai/mcp`)      | Work only, Claude Code only; OAuth on first use through `/mcp`          |
 | posthog                                                              | http      | Product analytics, feature flags, errors                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
 | sentry                                                               | http      | Issues, traces, and Seer root-cause runs                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
 
