@@ -76,6 +76,14 @@ D1), and a rendered work count of 18 is added next to it.
   514 when `granola` was added. Existing text was not trimmed to fit, following the schema's rule
   for MODIFIED blocks. Plain `openspec validate` passes.
 
+Made during implementation (no deviation from the proposal):
+
+- A7. The core-cask test also covers an unset machine type (22 rows, no `granola`).
+- A8. The install-script line also says not to use Granola on work meetings until the company
+  approves it, matching the manual.
+- A9. The manual's adoption choices sit in a `Granola (work machines)` section right after the
+  work-packages table, since they apply only there.
+
 ## Risks / Trade-offs
 
 - [Granola is used on work meetings before the company approves it] → The install sends nothing.

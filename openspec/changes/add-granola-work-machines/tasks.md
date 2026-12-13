@@ -41,9 +41,9 @@
 
 ## 4. Integration checks
 
-- [ ] 4.1 Run the whole test suite through the CPU queue (`bun test`) and `openspec validate
+- [x] 4.1 Run the whole test suite through the CPU queue (`bun test`) and `openspec validate
   add-granola-work-machines`. Both pass.
-- [ ] 4.2 Render the script with `chezmoi execute-template` for `personal` and for `work`. Confirm
+- [x] 4.2 Render the script with `chezmoi execute-template` for `personal` and for `work`. Confirm
   with `rg granola` that the personal render contains no Granola row, MCP entry or manual line, and
   that the work render contains all three.
 
