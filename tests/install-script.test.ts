@@ -1412,6 +1412,19 @@ test("the raw MCP array literals hold no template directive", async () => {
     }
 });
 
+test("the MCP group holds one template guard, the work-machine one around the granola append", async () => {
+    const source = await readFile(
+        path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl"),
+        "utf8",
+    );
+    const group = source.match(/^MCP_STDIO_SERVERS=\([\s\S]*?^if ! command -v claude/m)?.[0];
+    expect(group).toBeDefined();
+    expect(group?.match(/\{\{-?\s*if\b/g)).toHaveLength(1);
+    expect(group).toMatch(
+        /\{\{-? if eq \(get \. "machineType" \| default ""\) "work" \}\}\nMCP_HTTP_SERVERS\+=\("granola:[^\n]*"\)\n\{\{-? end \}\}/,
+    );
+});
+
 test("only Claude Code registers granola", async () => {
     expect(
         renderedArray(render("darwin", "arm64", "work"), "CODEX_HTTP_MCP_SERVERS").join("\n"),
