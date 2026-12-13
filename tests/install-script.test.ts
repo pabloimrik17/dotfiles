@@ -31,6 +31,7 @@ import {
     temporaryDirectories,
     toolchainSandbox,
 } from "./support/toolchain-sandbox";
+import { renderedMcpServers } from "./support/rendered-mcp-servers";
 
 setDefaultTimeout(30_000);
 
@@ -1387,19 +1388,6 @@ test("a Catppuccin checkout that cannot fetch the tag is left alone with a warni
 });
 
 const granolaEntry = "granola:https://mcp.granola.ai/mcp";
-
-// The MCP arrays plus any statement that follows them, up to the Claude Code check.
-function renderedMcpServers(rendered: string): string[] {
-    const block = rendered.match(/^MCP_STDIO_SERVERS=\([\s\S]*?(?=^if ! command -v claude)/m)?.[0];
-    expect(block).toBeDefined();
-    const result = run([
-        "/bin/bash",
-        "-c",
-        `${block}\nprintf '%s\\n' "\${MCP_STDIO_SERVERS[@]}" "\${MCP_HTTP_SERVERS[@]}"`,
-    ]);
-    expect(result.exitCode, result.stderr).toBe(0);
-    return result.stdout.split("\n").filter(Boolean);
-}
 
 test.each([
     ["personal", 17],

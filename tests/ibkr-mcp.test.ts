@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { renderedMcpServers } from "./support/rendered-mcp-servers";
 import { renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
@@ -68,17 +69,7 @@ describe("IBKR MCP registration", () => {
     });
 
     test("a work render registers 18 servers", () => {
-        const block = render(installer, "darwin", "amd64", "work").match(
-            /^MCP_STDIO_SERVERS=\([\s\S]*?(?=^if ! command -v claude)/m,
-        )?.[0];
-        expect(block).toBeDefined();
-        const result = run([
-            "/bin/bash",
-            "-c",
-            `${block}\nprintf '%s\\n' "\${MCP_STDIO_SERVERS[@]}" "\${MCP_HTTP_SERVERS[@]}"`,
-        ]);
-        expect(result.exitCode, result.stderr).toBe(0);
-        expect(result.stdout.split("\n").filter(Boolean)).toHaveLength(18);
+        expect(renderedMcpServers(render(installer, "darwin", "amd64", "work"))).toHaveLength(18);
     });
 
     test("other agents do not register IBKR", async () => {
