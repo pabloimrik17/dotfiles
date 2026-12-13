@@ -14,18 +14,18 @@
 
 ## 2. Granola MCP server (work only, Claude Code only)
 
-- [ ] 2.1 Add tests that render the template for `personal`, `work` and unset, evaluate the rendered
+- [x] 2.1 Add tests that render the template for `personal`, `work` and unset, evaluate the rendered
   `MCP_STDIO_SERVERS` and `MCP_HTTP_SERVERS`, and expect 17 entries without `granola`, and 18 with
   `granola:https://mcp.granola.ai/mcp` only on `work`. Also assert that the raw array literals hold
   no template directive, and that `CODEX_HTTP_MCP_SERVERS`, `dot_config/opencode/opencode.jsonc` and
   the Junie merge template have no `granola` entry. Keep `tests/ibkr-mcp.test.ts`'s raw count of 17,
   and add a rendered work count of 18 next to it. See them fail.
-- [ ] 2.2 After the `MCP_HTTP_SERVERS` literal, add one statement, guarded for `work`, that appends
+- [x] 2.2 After the `MCP_HTTP_SERVERS` literal, add one statement, guarded for `work`, that appends
   `granola` (design D1). Verify that 2.1 passes, and that a `work` render's pre-scan total counts 18.
-- [ ] 2.3 Add the work-only Granola line to "Manual Installation Required" (design D3): `/mcp` to
+- [x] 2.3 Add the work-only Granola line to "Manual Installation Required" (design D3): `/mcp` to
   authenticate `granola`, training opt-out on, consent message on, calendar only. Add a test that it
   renders on `work` only.
-- [ ] 2.4 Add a `Granola MCP` row to `.agents/skills/sync-agent-config/parity.md` with `none` for
+- [x] 2.4 Add a `Granola MCP` row to `.agents/skills/sync-agent-config/parity.md` with `none` for
   Codex, OpenCode and Junie. Verify the row exists.
 - [x] 2.5 In `docs/manual.html`'s MCP servers table and in the README's MCP section, add `granola`
   (work only, OAuth through `/mcp`). Change "registers 17" to 17 on personal and 18 on work. Verify

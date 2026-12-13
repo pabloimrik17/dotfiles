@@ -1385,3 +1385,71 @@ test("a Catppuccin checkout that cannot fetch the tag is left alone with a warni
     expect(output).toContain(`WARN: Could not move ${fixture.plugin} to v2.3.2; left as it is`);
     expect(fixture.describe()).toBe("v2.3.0");
 });
+
+const granolaEntry = "granola:https://mcp.granola.ai/mcp";
+
+// The MCP arrays plus any statement that follows them, up to the Claude Code check.
+function renderedMcpServers(rendered: string): string[] {
+    const block = rendered.match(/^MCP_STDIO_SERVERS=\([\s\S]*?(?=^if ! command -v claude)/m)?.[0];
+    expect(block).toBeDefined();
+    const result = run([
+        "/bin/bash",
+        "-c",
+        `${block}\nprintf '%s\\n' "\${MCP_STDIO_SERVERS[@]}" "\${MCP_HTTP_SERVERS[@]}"`,
+    ]);
+    expect(result.exitCode, result.stderr).toBe(0);
+    return result.stdout.split("\n").filter(Boolean);
+}
+
+test.each([
+    ["personal", 17],
+    [null, 17],
+    ["work", 18],
+] as const)("the %s render registers %i Claude Code MCP servers", (machineType, count) => {
+    const rendered = render("darwin", "arm64", machineType);
+    const servers = renderedMcpServers(rendered);
+    expect(servers).toHaveLength(count);
+    expect(servers.includes(granolaEntry)).toBe(machineType === "work");
+});
+
+test("the raw MCP array literals hold no template directive", async () => {
+    const source = await readFile(
+        path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl"),
+        "utf8",
+    );
+    for (const name of ["MCP_STDIO_SERVERS", "MCP_HTTP_SERVERS"]) {
+        const literal = source.match(new RegExp(`^${name}=\\(\\n[\\s\\S]*?^\\)$`, "m"))?.[0];
+        expect(literal, name).toBeDefined();
+        expect(literal).not.toContain("{{");
+    }
+});
+
+test("only Claude Code registers granola", async () => {
+    expect(
+        renderedArray(render("darwin", "arm64", "work"), "CODEX_HTTP_MCP_SERVERS").join("\n"),
+    ).not.toMatch(/granola/i);
+    for (const file of ["dot_config/opencode/opencode.jsonc", "dot_junie/mcp/modify_mcp.json.tmpl"])
+        expect(await readFile(path.join(repositoryRoot, file), "utf8")).not.toMatch(/granola/i);
+});
+
+test.each([
+    ["personal", false],
+    [null, false],
+    ["work", true],
+] as const)("the %s render prints the Granola manual line: %p", (machineType, present) => {
+    const line = render("darwin", "arm64", machineType)
+        .split("\n")
+        .find((line) => line.includes("- Granola MCP"));
+    expect(line !== undefined).toBe(present);
+    if (line === undefined) return;
+    for (const text of [
+        "Claude Code only",
+        "/mcp",
+        "'granola'",
+        "training",
+        "consent",
+        "calendar",
+        "approves",
+    ])
+        expect(line).toContain(text);
+});
