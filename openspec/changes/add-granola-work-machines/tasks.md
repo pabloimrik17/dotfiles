@@ -2,10 +2,10 @@
 
 ## 1. Granola cask (work only)
 
-- [ ] 1.1 In `tests/install-script.test.ts`, extend the core-cask test (the `libreofficeRow` block) so
+- [x] 1.1 In `tests/install-script.test.ts`, extend the core-cask test (the `libreofficeRow` block) so
   a `work` render holds `granola|Granola|AI|AI meeting notes` and `personal` and unset renders do
   not; assert that no `BREW_VERSIONS` row names `granola`. Run it through the CPU queue and see it fail.
-- [ ] 1.2 Add the row inside the `machineType == "work"` block of `ALL_CASKS` in
+- [x] 1.2 Add the row inside the `machineType == "work"` block of `ALL_CASKS` in
   `run_onchange_install-packages.sh.tmpl`, after `libreoffice`. Verify that 1.1 passes and that the
   `bash -n` render test passes for both machine types.
 - [ ] 1.3 Document Granola as a work-only core app cask in the work-packages table of

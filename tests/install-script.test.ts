@@ -160,12 +160,14 @@ const obsidianRow = "obsidian|Obsidian|Productivity|Knowledge base";
 
 const openusageRow = "openusage|OpenUsage|AI|AI usage tracker";
 const libreofficeRow = "libreoffice|LibreOffice|Productivity|Office suite";
+const granolaRow = "granola|Granola|AI|AI meeting notes";
 
 test.each([
     ["arm64", "personal", 22],
     ["amd64", "personal", 22],
-    ["arm64", "work", 23],
-    ["amd64", "work", 23],
+    ["arm64", "work", 24],
+    ["amd64", "work", 24],
+    ["arm64", null, 22],
 ] as const)(
     "the %s %s core cask set has %i rows and includes obsidian",
     (arch, machineType, count) => {
@@ -179,8 +181,23 @@ test.each([
         );
         expect(core).toContain(openusageRow);
         expect(core.includes(libreofficeRow)).toBe(machineType === "work");
+        expect(core.includes(granolaRow)).toBe(machineType === "work");
+        if (machineType === "work") {
+            expect(core.indexOf(granolaRow)).toBe(core.indexOf(libreofficeRow) + 1);
+        }
     },
 );
+
+test.each([
+    ["arm64", "personal"],
+    ["arm64", "work"],
+    ["arm64", null],
+] as const)("the %s %p render pins no granola in BREW_VERSIONS", (arch, machineType) => {
+    const names = renderedArray(render("darwin", arch, machineType), "BREW_VERSIONS").map(
+        (row) => row.split("|")[0],
+    );
+    expect(names.join(" ")).not.toMatch(/granola/);
+});
 
 test.each([
     ["arm64", "personal"],
