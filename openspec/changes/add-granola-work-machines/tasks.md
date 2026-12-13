@@ -8,7 +8,7 @@
 - [x] 1.2 Add the row inside the `machineType == "work"` block of `ALL_CASKS` in
   `run_onchange_install-packages.sh.tmpl`, after `libreoffice`. Verify that 1.1 passes and that the
   `bash -n` render test passes for both machine types.
-- [ ] 1.3 Document Granola as a work-only core app cask in the work-packages table of
+- [x] 1.3 Document Granola as a work-only core app cask in the work-packages table of
   `docs/manual.html` and in the README's work list, using the `update-manual` and
   `update-readme` skills. Verify both name Granola as work only.
 
@@ -27,13 +27,13 @@
   renders on `work` only.
 - [ ] 2.4 Add a `Granola MCP` row to `.agents/skills/sync-agent-config/parity.md` with `none` for
   Codex, OpenCode and Junie. Verify the row exists.
-- [ ] 2.5 In `docs/manual.html`'s MCP servers table and in the README's MCP section, add `granola`
+- [x] 2.5 In `docs/manual.html`'s MCP servers table and in the README's MCP section, add `granola`
   (work only, OAuth through `/mcp`). Change "registers 17" to 17 on personal and 18 on work. Verify
   with `rg -n "17|granola" README.md docs/manual.html`.
 
 ## 3. Adoption choices in the docs
 
-- [ ] 3.1 Add a Granola entry to `docs/manual.html` covering work only, the Basic plan, macOS desktop
+- [x] 3.1 Add a Granola entry to `docs/manual.html` covering work only, the Basic plan, macOS desktop
   only, personal features only (enhanced notes, transcription, templates, chat over meetings,
   recipes), calendar as the only integration, and the in-app steps (training opt-out, automatic
   consent message). It also states that audio and notes go to the US with no EU residency, so use on

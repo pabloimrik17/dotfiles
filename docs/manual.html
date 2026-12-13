@@ -2895,10 +2895,69 @@
                                 <td>Core app cask, work only</td>
                             </tr>
                             <tr>
+                                <td>Granola</td>
+                                <td>
+                                    Core app cask (AI), work only &mdash;
+                                    <code>brew install --cask granola</code>; auto-updates. See
+                                    <a href="#granola">Granola</a>
+                                </td>
+                            </tr>
+                            <tr>
                                 <td><code>twg</code></td>
                                 <td>
                                     Atlassian Teamwork Graph CLI from its official installer (Group
                                     1.6), outside the freeze; upgrade with <code>twg upgrade</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3 id="granola">Granola (work machines)</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Choice</th>
+                                <th>Decision</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Scope</td>
+                                <td>
+                                    Work machines only. macOS desktop app only, installed by
+                                    dotfiles; iOS and web are not managed
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Plan</td>
+                                <td>
+                                    Basic (free). The MCP server reads the last 30 days of notes
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Features</td>
+                                <td>
+                                    Personal only: enhanced notes, transcription, templates, chat
+                                    over meetings, recipes. No shared folders or Team space
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Integrations</td>
+                                <td>Calendar only. No Slack, Notion, HubSpot, Linear or Zapier</td>
+                            </tr>
+                            <tr>
+                                <td>In-app steps</td>
+                                <td>
+                                    Not automated: turn on the model-training opt-out, turn on the
+                                    automatic consent message, connect only the calendar
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Data</td>
+                                <td>
+                                    Audio streams to US transcription subprocessors and notes are
+                                    stored in the US, with no EU data residency. Use on work
+                                    meetings waits for company approval
                                 </td>
                             </tr>
                         </tbody>
@@ -4200,6 +4259,19 @@
                                     <code>mcp__ibkr__get_account_orders</code> remain available.
                                     Revoke access in Client Portal &rarr; Settings &rarr; Manage
                                     Third-Party Consents.
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>granola</td>
+                                <td>
+                                    Granola meeting notes at
+                                    <code>https://mcp.granola.ai/mcp</code> (http) &mdash; work
+                                    only, Claude Code only
+                                </td>
+                                <td>
+                                    OAuth on first use: open <code>/mcp</code> and authenticate
+                                    <code>granola</code>. The Basic plan reads the last 30 days of
+                                    notes
                                 </td>
                             </tr>
                             <tr>
