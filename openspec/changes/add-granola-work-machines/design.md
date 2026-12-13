@@ -13,6 +13,8 @@ macOS 13+, app at `/Applications/Granola.app`. Granola's MCP is remote Streamabl
 `https://mcp.granola.ai/mcp`
 ([docs](https://docs.granola.ai/help-center/sharing/integrations/mcp.md)). On the Basic plan it reads
 personal and public notes from the last 30 days; transcript and editing tools need a paid plan.
+Six write tools work on every plan, Basic included: `create_meeting_note_from_transcript`,
+`share_meeting`, `confirm_share_meeting`, `give_feedback`, `switch_workspace`, `sign_out`.
 
 ## Goals / Non-Goals
 
@@ -20,12 +22,13 @@ personal and public notes from the last 30 days; transcript and editing tools ne
 
 - Granola's cask and MCP server render only for `work`; personal and unset renders are unchanged.
 - The adoption choices from the grill are written down where a user reads them (manual, README).
+- Granola's six all-plan write tools prompt before running on `work` (see D4).
 
 **Non-Goals:**
 
 - See the task's non-goals: iOS and web apps, integrations beyond the calendar, Team space, other
   agents, company approval, a Claude Meetings comparison.
-- No permission rules for `mcp__granola__*` tools (see D4).
+- Permission rules for paid-plan write tools; the paid plan is a non-goal (see D4).
 
 ## Decisions
 
@@ -52,23 +55,29 @@ a "Manual Installation Required" line for every other OAuth MCP server, so Grano
 rendered only on `work`: authenticate through `/mcp`; turn on the training opt-out and the consent
 message; connect only the calendar.
 
-### D4. No Claude Code permission rules
+### D4. Ask rules for the all-plan write tools on work machines
 
-On the Basic plan Granola's MCP exposes read tools only. Editing tools need a paid plan, which is a
-non-goal. Read tools need no deny or ask rule, the same treatment IBKR's read tools get.
+The Basic plan exposes the six write tools listed in Context. Managed settings use
+`defaultMode: "auto"`, so a tool matched by no rule goes to the classifier instead of prompting. On
+`work`, `permissions.ask` in `dot_claude/modify_settings.json.tmpl` lists each as
+`mcp__granola__<tool>`, guarded on `machineType` like the file's other work/personal keys. Exact
+names, no wildcard: `mcp__granola__*` would also prompt on reads and on future tools. Read tools get
+no rule, the same treatment IBKR's read tools get. Paid-plan write tools get none: the paid plan is a
+non-goal.
 
 ### D5. Tests render the template per machine type
 
 The count checks render the template for `personal`, `work` and an unset machine type and evaluate
 the rendered arrays. `tests/ibkr-mcp.test.ts` keeps its raw-literal count of 17 (still true under
-D1), and a rendered work count of 18 is added next to it.
+D1), and a rendered work count of 18 is added next to it. `tests/granola-permissions.test.ts` renders
+the settings template the same three ways and checks the Granola ask rules.
 
 ## Assumptions (AFK, made without the human)
 
 - A1. D1's append over a row inside the literal.
 - A2. Cask description `AI meeting notes`.
 - A3. D3's install-script line, beyond the docs the definition names.
-- A4. D4: no permission rules while on the Basic plan.
+- A4. D4: ask rules for the six all-plan write tools only; no rules for paid-plan write tools.
 - A5. A `Granola MCP` row in `.agents/skills/sync-agent-config/parity.md` records the deliberate
   Claude-Code-only gap, following the IBKR row.
 - A6. `openspec validate --strict` warns on two MODIFIED requirements whose descriptions run over

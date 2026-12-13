@@ -167,3 +167,18 @@ The `granola` server SHALL be classified as a provider-managed remote service. T
 
 - **WHEN** the install script, Renovate configuration, and `update-extra` workflow are inspected
 - **THEN** the Granola MCP server SHALL have no local MCP package, no Renovate pin, and no `update-extra` step
+
+### Requirement: Granola MCP write tools ask before running
+
+On a `work` machine the managed `permissions.ask` SHALL list, by exact name, the six write tools Granola's MCP exposes on every plan: `mcp__granola__create_meeting_note_from_transcript`, `mcp__granola__share_meeting`, `mcp__granola__confirm_share_meeting`, `mcp__granola__give_feedback`, `mcp__granola__switch_workspace`, `mcp__granola__sign_out`. Under `defaultMode: "auto"` they would otherwise go to the classifier instead of prompting.
+
+#### Scenario: Work machine prompts on Granola write tools
+
+- **WHEN** `dot_claude/modify_settings.json.tmpl` is rendered for machine type `work`
+- **THEN** the `mcp__granola__` entries of `permissions.ask` SHALL be exactly those six names
+- **AND** no permission list SHALL contain `mcp__granola__*`, and `permissions.allow` SHALL contain no `mcp__granola__` entry
+
+#### Scenario: Personal machine has no Granola rule
+
+- **WHEN** the settings template is rendered for machine type `personal`, or with no machine type
+- **THEN** no permission list SHALL contain an `mcp__granola__` entry
