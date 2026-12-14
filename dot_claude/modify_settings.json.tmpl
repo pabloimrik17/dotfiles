@@ -323,7 +323,13 @@ MANAGED = json.loads(r'''
     ],
     "ask": [
       "mcp__plugin_sentry-mcp_sentry__analyze_issue_with_seer",
-      "mcp__plugin_sentry-mcp_sentry__execute_sentry_tool"
+      "mcp__plugin_sentry-mcp_sentry__execute_sentry_tool"{{ if eq (get . "machineType" | default "") "work" }},
+      "mcp__granola__create_meeting_note_from_transcript",
+      "mcp__granola__share_meeting",
+      "mcp__granola__confirm_share_meeting",
+      "mcp__granola__give_feedback",
+      "mcp__granola__switch_workspace",
+      "mcp__granola__sign_out"{{ end }}
     ],
     "defaultMode": "auto",
     "deny": [

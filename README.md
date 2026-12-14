@@ -79,7 +79,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 
 ## MCP Servers
 
-The install script registers 17 user-scope Claude Code MCP servers in runtime-owned `~/.claude.json`. Similarly named OpenCode servers are declared separately in repo-local `opencode.json` or the managed user configuration; Claude Code's list is not automatically shared with OpenCode, Codex, or Junie. Stdio servers run pinned versions managed by Renovate (fallow tracks the global npm install instead). PostHog (`posthog@claude-plugins-official`) and Sentry (`sentry-mcp@sentry-mcp`) are plugin-provided in Claude Code and separate remote entries in the OpenCode config, so neither is part of that count.
+The install script registers 17 user-scope Claude Code MCP servers on a personal machine and 18 on a work machine (which adds `granola`) in runtime-owned `~/.claude.json`. Similarly named OpenCode servers are declared separately in repo-local `opencode.json` or the managed user configuration; Claude Code's list is not automatically shared with OpenCode, Codex, or Junie. Stdio servers run pinned versions managed by Renovate (fallow tracks the global npm install instead). PostHog (`posthog@claude-plugins-official`) and Sentry (`sentry-mcp@sentry-mcp`) are plugin-provided in Claude Code and separate remote entries in the OpenCode config, so neither is part of that count.
 
 Claude Code, OpenCode, and Codex support Linear through its official read-write endpoint, `https://mcp.linear.app/mcp`, while keeping registration and OAuth state client-specific. Junie is configured for the same endpoint, but its current OAuth token exchange is not compatible with Linear:
 
@@ -111,6 +111,7 @@ The [interactive manual](docs/manual.html) contains the complete acceptance flow
 | storybook                                                            | http      | Local Storybook component context                         | Needs `@storybook/addon-mcp` in each project + `storybook dev` on :6006 |
 | jetbrains                                                            | http      | JetBrains IDE context & actions on :64542                 | Needs Settings → Tools → MCP Server enabled in the IDE + IDE running    |
 | [ibkr](https://www.ibkrguides.com/releasenotes/connector-v1.1.5.htm) | http      | Positions and orders for `stonks`; order placement denied | Claude Code only; OAuth on first use through `/mcp`                     |
+| [granola](https://www.granola.ai/)                                   | http      | Granola meeting notes (`https://mcp.granola.ai/mcp`)      | Work only, Claude Code only; OAuth on first use through `/mcp`          |
 | posthog                                                              | http      | Product analytics, feature flags, errors                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
 | sentry                                                               | http      | Issues, traces, and Seer root-cause runs                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
 
@@ -153,7 +154,8 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
     Initialization prompts once for name, email, and a required `personal` or `work` machine type;
     the role has no default and is reused on later runs. A `work` machine adds its own packages
     (act, awsesh, bkt, cocoapods, commitizen, mongosh, watchman, azure-cli, claws, zulu@17,
-    LibreOffice) and twg through Atlassian's installer.
+    LibreOffice, Granola (work only)) and twg through Atlassian's installer. In Granola, turn on
+    the model-training opt-out and the automatic consent message, and connect only the calendar.
 
 3. Apply the dotfiles:
 
