@@ -1333,6 +1333,7 @@ ALL_CASKS=(
     "obsidian|Obsidian|Productivity|Knowledge base"
 {{- if eq (get . "machineType" | default "") "work" }}
     "libreoffice|LibreOffice|Productivity|Office suite"
+    "granola|Granola|AI|AI meeting notes"
 {{- end }}
     "telegram|Telegram|Optional|Messaging"
     "whatsapp|WhatsApp.localized/WhatsApp|Optional|Messaging"
@@ -2067,6 +2068,9 @@ MCP_HTTP_SERVERS=(
     "jetbrains:http://localhost:64542/stream"
     "ibkr:https://api.ibkr.com/v1/api/mcp-public"
 )
+{{- if eq (get . "machineType" | default "") "work" }}
+MCP_HTTP_SERVERS+=("granola:https://mcp.granola.ai/mcp")
+{{- end }}
 
 if ! command -v claude &>/dev/null; then
     warn "Claude Code is not installed — skipping MCP server registration"
@@ -2719,6 +2723,9 @@ print_gws_guidance
 print_op_guidance
 info "  - Notion MCP: requires OAuth authentication — run 'claude mcp get notion' or use on first invocation"
 info "  - IBKR MCP (Claude Code only): OAuth authentication — run '/mcp' and authenticate 'ibkr'; complete IBKR login with 2FA, accept its AI agreements and select one account. Revoke access under Client Portal → Settings → Manage Third-Party Consents. Tools that change an order when they run (submit_order, modify_order, cancel_order) are denied in the managed Claude Code settings; order instruction drafts and answer_order_question are not on the deny list and still go through the normal permission prompt, and get_account_positions and get_account_orders remain readable."
+{{- if eq (get . "machineType" | default "") "work" }}
+info "  - Granola MCP (Claude Code only): OAuth authentication — run '/mcp' and authenticate 'granola'; in the app turn on the training opt-out and the automatic consent message, and connect only the calendar. Do not use it on work meetings until the company approves it."
+{{- end }}
 info "  - PostHog MCP: requires OAuth authentication — in Claude Code run '/mcp' and authenticate 'plugin:posthog:posthog'; in OpenCode run 'opencode mcp auth'"
 info "  - Sentry MCP: provided by the sentry-mcp plugin from the sentry-mcp marketplace — requires OAuth authentication; run '/mcp' inside Claude Code, or 'opencode mcp auth sentry' in OpenCode"
 info "  - Storybook MCP: requires @storybook/addon-mcp installed in each Storybook project and 'storybook dev' running on port 6006"

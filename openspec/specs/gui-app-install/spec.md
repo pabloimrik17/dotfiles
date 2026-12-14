@@ -152,18 +152,19 @@ Every macOS render SHALL hold the same 22 core rows on `arm64` and `amd64`: Dev
 `google-chrome`, `firefox`; Productivity `raycast`, `rectangle`, `ticktick`, `numi`,
 `the-unarchiver`, `tailscale-app`, `adobe-acrobat-reader`, `obsidian`; AI `claude`, `chatgpt`,
 `ollama-app`, `superwhisper`, `openusage`; Security `1password`; Media `iina`. A `work` render SHALL
-add `libreoffice` (Productivity).
+add `libreoffice` (Productivity) and `granola` (AI).
 
 #### Scenario: Personal render on either architecture
 
 - **WHEN** the install script is rendered for machine type `personal` on `arm64` or on `amd64`
 - **THEN** `ALL_CASKS` holds exactly the 22 core rows, including
-  `openusage|OpenUsage|AI|AI usage tracker`, and no `libreoffice` row
+  `openusage|OpenUsage|AI|AI usage tracker`, and no `libreoffice` row and no `granola` row
 
 #### Scenario: Work render adds LibreOffice
 
 - **WHEN** the install script is rendered for machine type `work`
 - **THEN** `ALL_CASKS` holds the 22 core rows plus `libreoffice|LibreOffice|Productivity|Office suite`
+  and `granola|Granola|AI|AI meeting notes`
 
 #### Scenario: Conductor is not declared
 
@@ -187,3 +188,26 @@ add `libreoffice` (Productivity).
 
 - **WHEN** the core cask group runs on a host where `/Applications/Obsidian.app` already exists
 - **THEN** `obsidian` is not counted as pending and is not reinstalled
+
+### Requirement: Granola is a work-only cask with no version freeze
+
+The `granola` cask SHALL render only for machine type `work`, including when the config has no
+machine type, where it SHALL be absent. It SHALL have no `BREW_VERSIONS` row and no brew pin: it is a
+GUI cask that updates itself (`auto_updates true`), and the freeze rule covers only formulae, CLI casks
+and font casks. Its `AppName` is `Granola`, so the existing-app check looks for
+`/Applications/Granola.app`.
+
+#### Scenario: Granola has no version row
+
+- **WHEN** the install script is rendered for machine type `work`
+- **THEN** `BREW_VERSIONS` contains no row for `granola`, and no brew pin names `granola`
+
+#### Scenario: Granola is absent without a machine type
+
+- **WHEN** the install script is rendered from a config with no machine type
+- **THEN** `ALL_CASKS` contains no `granola` row
+
+#### Scenario: Granola already installed outside the script
+
+- **WHEN** the core cask group runs on a work host where `/Applications/Granola.app` already exists
+- **THEN** `granola` is not counted as pending and is not reinstalled
