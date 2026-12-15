@@ -1,22 +1,21 @@
-if ! command -v mise >/dev/null 2>&1; then
-  echo "pre-push: mise is not on PATH and the git hooks need it; install it with: brew install mise" >&2
-  exit 1
-fi
+command -v mise >/dev/null 2>&1 || { echo "pre-push: install mise (https://mise.jdx.dev/getting-started.html) to run the git hooks"; exit 1; }
 mise lock --check || exit 1
 mise install || exit 1
 gitleaks_bin="$(mise which gitleaks)" || exit 1
-"$gitleaks_bin" git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD --not --remotes"
-# Husky runs hooks under sh -e, so status 1 from git diff would abort the hook unless captured.
-lockfile_changed=0
-git diff --quiet origin/main...HEAD -- bun.lock 2>/dev/null || lockfile_changed=$?
-case $lockfile_changed in
-0) ;;
-1)
-  mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml ||
-    echo "osv-scanner reported findings or an error; the push continues and CI decides."
-  ;;
-*)
-  echo "Could not compare bun.lock with origin/main, so osv-scanner was skipped."
-  echo "Scan by hand: mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml"
-  ;;
+"$gitleaks_bin" git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD --not --remotes" || exit 1
+
+# OSV findings are advisory. Gitleaks above must still pass.
+changed=0
+git diff --quiet origin/main...HEAD -- bun.lock 2>/dev/null || changed=$?
+case $changed in
+    0) ;;
+    1)
+        if scanner="$(mise which osv-scanner)"; then
+            "$scanner" scan source -L bun.lock --config osv-scanner.toml ||
+                echo "OSV-Scanner reported findings or an error. The push continues."
+        else
+            echo "OSV-Scanner is unavailable. The push continues."
+        fi
+        ;;
+    *) echo "Could not compare bun.lock with origin/main. Skipping OSV-Scanner." ;;
 esac
