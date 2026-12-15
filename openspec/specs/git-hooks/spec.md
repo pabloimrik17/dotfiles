@@ -82,7 +82,7 @@ The commit-msg hook SHALL execute commitlint to validate the commit message.
 
 ### Requirement: Hooks use bunx
 
-Hook scripts SHALL use `bunx` to invoke JavaScript tools, consistent with Bun as the project runtime. Binaries pinned in `mise.toml` SHALL run through `mise x --`.
+Hook scripts SHALL use `bunx` to invoke JavaScript tools, consistent with Bun as the project runtime. The pre-commit and pre-push hooks SHALL check every lock platform with `mise lock --check`, run `mise install` in locked mode and invoke the path returned by `mise which gitleaks`. A failed check, install or lookup SHALL stop the hook before the scan. Other pinned binaries SHALL run through `mise x --`.
 
 #### Scenario: Hook invocation uses bunx
 
@@ -92,8 +92,8 @@ Hook scripts SHALL use `bunx` to invoke JavaScript tools, consistent with Bun as
 #### Scenario: Pinned binary runs through mise
 
 - **WHEN** `.husky/pre-commit` and `.husky/pre-push` are inspected
-- **THEN** both run gitleaks as `mise x -- gitleaks`, and `.husky/pre-push` runs osv-scanner as `mise x -- osv-scanner`
-- **AND** each hook exports `MISE_EXEC_AUTO_INSTALL=true` and `MISE_AUTO_INSTALL=true` first
+- **THEN** both run the Gitleaks binary returned by `mise which gitleaks` after the lock check and install
+- **AND** `.husky/pre-push` runs osv-scanner as `mise x -- osv-scanner`
 
 ### Requirement: Pre-push reports advisories on lockfile changes
 

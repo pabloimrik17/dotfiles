@@ -301,7 +301,7 @@ brew install mise
 
 Without mise, the pre-commit and pre-push hooks stop with the install hint.
 
-`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever copy of the tool is on your PATH.
+`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks check every lock platform with `mise lock --check`, run `mise install` in locked mode and resolve Gitleaks with `mise which gitleaks`. An installation or lookup failure blocks the commit or push. CI installs all pinned tools and caches only downloads keyed by OS, architecture and the hash of `mise.lock`. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever copy of the tool is on your PATH.
 
 ### Secret scan
 
@@ -316,7 +316,8 @@ The Secret scan does not read a merge commit with three or more parents: git pri
 To scan by hand:
 
 ```sh
-mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
+mise lock --check && mise install && gitleaks_bin="$(mise which gitleaks)" &&
+    "$gitleaks_bin" git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
 ```
 
 Each finding names the rule, the file and the line, and when it is in a commit, the commit and a fingerprint; the matched text is redacted. Open the file at that line and decide which of the two it is:

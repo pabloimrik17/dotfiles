@@ -29,13 +29,19 @@ function repoFiles(dir: string): string[] {
     });
 }
 
-function miseActionSteps(): { file: string; step: Step }[] {
-    const found: { file: string; step: Step }[] = [];
+type Install = { file: string; step: Step; previous?: Step };
+
+function miseActionSteps(): Install[] {
+    const found: Install[] = [];
     for (const file of repoFiles(".github").filter((name) => /\.ya?ml$/.test(name))) {
         const doc = Bun.YAML.parse(read(file)) as Workflow & Action;
-        const jobSteps = Object.values(doc.jobs ?? {}).flatMap((job) => job.steps ?? []);
-        for (const step of [...jobSteps, ...(doc.runs?.steps ?? [])]) {
-            if (step.uses?.startsWith("jdx/mise-action@")) found.push({ file, step });
+        const jobs = [...Object.values(doc.jobs ?? {}), doc.runs];
+        for (const job of jobs) {
+            const steps = job?.steps ?? [];
+            for (const [index, step] of steps.entries()) {
+                if (step.uses?.startsWith("jdx/mise-action@"))
+                    found.push({ file, step, previous: steps[index - 1] });
+            }
         }
     }
     return found;
@@ -65,6 +71,19 @@ test("every mise-action step installs the mise row's version without its revisio
     expect(steps.length).toBeGreaterThanOrEqual(4);
     for (const { file, step } of steps) {
         expect(String(step.with?.version), file).toBe(frozen);
+    }
+});
+
+test("mise installs all locked tools and caches only downloads", () => {
+    expect(Bun.TOML.parse(read("mise.toml"))).toMatchObject({ tool_config: { locked: true } });
+    for (const { file, step, previous } of miseActionSteps()) {
+        expect(step.with?.cache, file).toBe(false);
+        expect(step.with, file).not.toHaveProperty("install_args");
+        expect(previous?.uses, file).toMatch(/^actions\/cache@[a-f0-9]{40}$/);
+        expect(previous?.with, file).toEqual({
+            path: "~/.cache/mise/downloads-cas",
+            key: "mise-downloads-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('mise.lock') }}",
+        });
     }
 });
 
