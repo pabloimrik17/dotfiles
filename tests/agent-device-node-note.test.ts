@@ -9,7 +9,7 @@ const docs = ["README.md", "docs/manual.html"];
 
 function flatten(raw: string): string {
     return raw
-        .replace(/<[^>]+>/g, "")
+        .replace(/<\/?[a-z][^>]*>/gi, "")
         .replaceAll("&lt;", "<")
         .replaceAll("&gt;", ">")
         .replaceAll("&amp;", "&")
@@ -43,4 +43,13 @@ describe("agent-device Node note matches the installer's Node pin", () => {
             ).not.toContain("nvm install --lts");
         },
     );
+
+    test.each(docs)("%s gives a command that re-runs the installer", async (file) => {
+        const text = flatten(await readFile(path.join(repositoryRoot, file), "utf8"));
+        const note = text.slice(text.indexOf("agent-device needs Node 22.12+"));
+        expect(note).toMatch(/re-run the installer from the chezmoi source directory/);
+        expect(note).toContain(
+            "bash <(chezmoi execute-template < run_onchange_install-packages.sh.tmpl)",
+        );
+    });
 });

@@ -727,7 +727,7 @@ describe("documented Node upgrade", () => {
     test.each(docs)("%s documented Node upgrade keeps agent-device installed", async (file) => {
         const raw = await readFile(path.join(repositoryRoot, file), "utf8");
         const text = raw
-            .replace(/<[^>]+>/g, "")
+            .replace(/<\/?[a-z][^>]*>/gi, "")
             .replaceAll("&lt;", "<")
             .replaceAll("&gt;", ">")
             .replaceAll("&amp;", "&")
@@ -746,7 +746,7 @@ describe("documented Node upgrade", () => {
         async (file) => {
             const raw = await readFile(path.join(repositoryRoot, file), "utf8");
             const text = raw
-                .replace(/<[^>]+>/g, "")
+                .replace(/<\/?[a-z][^>]*>/gi, "")
                 .replaceAll("&lt;", "<")
                 .replaceAll("&gt;", ">")
                 .replaceAll("&amp;", "&")
