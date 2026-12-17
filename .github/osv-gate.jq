@@ -2,8 +2,11 @@
 #   jq -e -f osv-gate.jq                        exit 0 passes, exit 1 blocks
 #   jq -r --arg output annotations -f ...       workflow commands, one per group
 #   jq -r --arg output summary -f ...           Markdown table of every group
+#
+# A group blocks when its max_severity (a CVSS score, as a string) is 7.0 or
+# more. An unscored group passes only when it names at least one advisory and
+# every advisory it names is labelled LOW or MODERATE.
 
-# max_severity is a CVSS score as a string, and "" when the group is unscored.
 def blocks($advisories):
   (.max_severity // "") as $score
   | if $score == "" then
