@@ -27,7 +27,7 @@
 
 ## 6. Machine checks (HITL)
 
-- [ ] 6.1 On each Mac, `chezmoi update` (or `chezmoi apply --source` this worktree before merge); in a new shell `echo $EDITOR` and `command -v ${=EDITOR}[1]` succeed. On the work Mac record whether it is `webstorm` or `vim`.
+- [ ] 6.1 On each Mac, `chezmoi update` (or `chezmoi apply --source` this worktree before merge); in a new shell `echo $EDITOR` and `command -v ${EDITOR%% *}` succeed. On the work Mac record whether it is `webstorm` or `vim`.
 - [ ] 6.2 `env -u GIT_EDITOR git commit` (no `-m`) and `greptile environment setup-script edit` open LightEdit and return only when the file is closed.
 - [ ] 6.3 `tv rg-edit` in a worktree with no open window, while another project is open: Enter opens that worktree's window at the matched line.
 - [ ] 6.4 `tv rg-edit` on a file whose path has a space opens it at the line through the real Toolbox launcher; if not, report it as a deviation in the PR.
