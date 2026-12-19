@@ -36,7 +36,12 @@ The zshrc ends with the `# >>> agent shell >>>` block, which a test requires to 
 - The editor block goes after the last `PATH` change, not where the exports are today (decision 1).
 - File names containing a single quote or a colon are out of scope for `rg-edit`, as they already are.
 - Change name `fix-default-editor` was derived from the task, not given.
+- Main specs under `openspec/specs/` keep `code --wait` until archive syncs the deltas, so task 5.1 greps outside `openspec/`.
 - This branch is behind `main` (#275 touched the zshrc, the `zsh-config` spec, README and manual); the implement stage merges `origin/main` first.
+
+## Deviations (implement)
+
+- Task 5.1 grep narrowed from "outside `openspec/changes/`" to "outside `openspec/`". Reason: the main specs (`git-config`, `television-rg-edit-channel`) still say `code --wait` until archive syncs the deltas, and `openspec/explorations/git-config-dotfile.md` is historical.
 
 ## Risks / Trade-offs
 
