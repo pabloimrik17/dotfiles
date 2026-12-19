@@ -6,9 +6,9 @@
 
 ## 2. Default editor in the zshrc
 
-- [ ] 2.1 Write `tests/default-editor.test.ts` first (design decision 9): extract the `# >>> default editor >>>` block, run it in `zsh -f` with a stub `webstorm` on/off `PATH` and `SSH_CONNECTION` set/unset; assert `EDITOR` and `VISUAL`. Also assert the block comes after every `PATH` change and before the agent shell block. Verify it fails.
-- [ ] 2.2 In `dot_zshrc.tmpl`, drop the two `code --wait` exports and add the marked block after the last `PATH` change (design decisions 1–3). Read `experiments:writing-comments` first; the comment names `rg-edit` as the other copy of the condition. Verify `bun test` passes, `tests/agent-shell.test.ts` included.
-- [ ] 2.3 Change `zshconfig` to `alias zshconfig='${=EDITOR} ~/.zshrc'`; add a test that runs it with `EDITOR` set to a stub plus flags and asserts the argv. Verify with `bun test`.
+- [x] 2.1 Write `tests/default-editor.test.ts` first (design decision 9): extract the `# >>> default editor >>>` block, run it in `zsh -f` with a stub `webstorm` on/off `PATH` and `SSH_CONNECTION` set/unset; assert `EDITOR` and `VISUAL`. Also assert the block comes after every `PATH` change and before the agent shell block. Verify it fails.
+- [x] 2.2 In `dot_zshrc.tmpl`, drop the two `code --wait` exports and add the marked block after the last `PATH` change (design decisions 1–3). Read `experiments:writing-comments` first; the comment names `rg-edit` as the other copy of the condition. Verify `bun test` passes, `tests/agent-shell.test.ts` included.
+- [x] 2.3 Change `zshconfig` to `alias zshconfig='${=EDITOR} ~/.zshrc'`; add a test that runs it with `EDITOR` set to a stub plus flags and asserts the argv. Verify with `bun test`.
 - [ ] 2.4 Update `docs/manual.html` (run `update-manual`): the `zshconfig` row ("in VS Code" → default editor), the default-editor behavior, and `${=EDITOR} ~/.ticker.yaml` in the encrypted-file flow. Update `README.md` (`update-readme`) to `${=EDITOR} ~/.ticker.yaml`. Verify `bun run lint:oxfmt` passes.
 
 ## 3. Git

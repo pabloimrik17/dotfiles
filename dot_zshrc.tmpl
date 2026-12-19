@@ -85,8 +85,6 @@ source $ZSH/oh-my-zsh.sh
 {{ template "nvm-default-node" . }}
 
 # User configuration
-export EDITOR="code --wait"
-export VISUAL="code --wait"
 export OPENCODE_EXPERIMENTAL_LSP_TOOL=true
 export OPENCODE_ENABLE_EXA=true
 export OPENCODE_EXPERIMENTAL_OXFMT=true
@@ -311,7 +309,7 @@ alias rgl="rg --files-with-matches"  # Only show matching files
 
 # Other useful
 alias reload="source ~/.zshrc"
-alias zshconfig="code ~/.zshrc"
+alias zshconfig='${=EDITOR} ~/.zshrc'
 
 # Navigation
 alias ..="cd .."
@@ -441,6 +439,18 @@ export PATH="$HOME/.opencode/bin:$PATH"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 [ -s "$BUN_INSTALL/_bun" ] && source "$BUN_INSTALL/_bun"
+
+# >>> default editor >>>
+# After every PATH change above, so a webstorm added anywhere counts. Over SSH a WebStorm
+# window would open on the remote screen. rg-edit.toml (dot_config/television/cable)
+# holds the other copy of this condition; keep both in step.
+if [[ -z ${SSH_CONNECTION-} ]] && command -v webstorm >/dev/null 2>&1; then
+  export EDITOR="webstorm -e --wait"
+else
+  export EDITOR="vim"
+fi
+export VISUAL="$EDITOR"
+# <<< default editor <<<
 
 # Zoxide - MUST be last (chpwd hook conflicts if anything comes after), except the
 # agent shell block below: it only changes options and removes aliases, no hooks.
