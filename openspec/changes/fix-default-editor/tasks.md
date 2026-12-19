@@ -7,7 +7,7 @@
 ## 2. Default editor in the zshrc
 
 - [x] 2.1 Write `tests/default-editor.test.ts` first (design decision 9): evaluate the rendered zshrc's `EDITOR` and `VISUAL` lines in `zsh -f` and assert both are `vim`. Verify it fails.
-- [ ] 2.2 In `dot_zshrc.tmpl`, set `EDITOR` and `VISUAL` to `vim` where the `code --wait` exports were (design decisions 1–2). Verify `bun test` passes, `tests/agent-shell.test.ts` included.
+- [x] 2.2 In `dot_zshrc.tmpl`, set `EDITOR` and `VISUAL` to `vim` where the `code --wait` exports were (design decisions 1–2). Verify `bun test` passes, `tests/agent-shell.test.ts` included.
 - [x] 2.3 Change `zshconfig` to `alias zshconfig='${=EDITOR} ~/.zshrc'`; add a test that runs it with `EDITOR` set to a stub plus flags and asserts the argv. Verify with `bun test`.
 - [x] 2.4 Update `docs/manual.html` (run `update-manual`): the `zshconfig` row ("in VS Code" → default editor), the default-editor behavior, and `${=EDITOR} ~/.ticker.yaml` in the encrypted-file flow. Update `README.md` (`update-readme`) to `${=EDITOR} ~/.ticker.yaml`. Verify `bun run lint:oxfmt` passes.
 
@@ -23,7 +23,7 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run `bun test`, `bun run lint:oxfmt` and `openspec validate fix-default-editor --strict`; all pass. `git grep -n "code --wait" -- ':!openspec/'` finds nothing.
+- [x] 5.1 Run `bun test`, `bun run lint:oxfmt` and `openspec validate fix-default-editor --strict`; all pass. `git grep -n "code --wait" -- ':!openspec/'` finds nothing.
 
 ## 6. Machine checks (HITL)
 
