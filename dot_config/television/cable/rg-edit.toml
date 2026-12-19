@@ -18,5 +18,15 @@ enter = "actions:open"
 
 [actions.open]
 description = "Open file at line in editor"
-command = "$EDITOR -g '{split:\\::0}:{split:\\::1}'"
+# Same condition as the "default editor" block in dot_zshrc.tmpl.
+command = '''
+f='{split:\::0}'; n='{split:\::1}'
+case $f in /*) ;; *) f="$PWD/$f" ;; esac
+if command -v webstorm >/dev/null 2>&1 && [ -z "$SSH_CONNECTION" ]; then
+  r=$(git -C "$(dirname "$f")" rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$r" ]; then webstorm "$r" --line "$n" "$f"; else webstorm --line "$n" "$f"; fi
+else
+  vim "+$n" "$f"
+fi
+'''
 mode = "execute"
