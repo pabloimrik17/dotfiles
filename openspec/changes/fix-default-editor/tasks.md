@@ -2,7 +2,7 @@
 
 ## 1. Branch
 
-- [ ] 1.1 Merge `origin/main` into this branch (plain merge, no force push) and resolve any conflict in `dot_zshrc.tmpl`, README or manual; verify `bun test` passes before other edits.
+- [x] 1.1 Merge `origin/main` into this branch (plain merge, no force push) and resolve any conflict in `dot_zshrc.tmpl`, README or manual; verify `bun test` passes before other edits.
 
 ## 2. Default editor in the zshrc
 
