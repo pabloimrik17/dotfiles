@@ -41,6 +41,7 @@ The zshrc ends with the `# >>> agent shell >>>` block, which a test requires to 
 
 ## Deviations (implement)
 
+- **Hand check 6.5 (SSH) dropped by the owner.** Only the automated `rg-edit` tests cover the `SSH_CONNECTION` fallback.
 - **`vim` replaces WebStorm LightEdit as the default editor**, decided by the owner after hand check 6.2 failed. This overrides the task definition's first three decisions and its criteria that name `webstorm -e --wait`. `rg-edit` keeps WebStorm, because it does not wait.
 - Task 5.1 grep narrowed from "outside `openspec/changes/`" to "outside `openspec/`". Reason: the main specs (`git-config`, `television-rg-edit-channel`) still say `code --wait` until archive syncs the deltas, and `openspec/explorations/git-config-dotfile.md` is historical.
 
