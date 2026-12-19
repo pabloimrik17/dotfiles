@@ -49,6 +49,7 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **CLI Tools**  | [mdfried](https://github.com/benjajaja/mdfried)                                 | Markdown viewer with inline images, mermaid diagrams, and Big Headers (graphics terminal)                  |
 | **CLI Tools**  | [pnpm](https://pnpm.io/)                                                        | Standalone install, independent of the active Node; `packageManager` still picks each project's pnpm       |
 | **CLI Tools**  | [fallow](https://fallow.tools/)                                                 | Codebase intelligence for TS/JS — dead code, duplication, complexity (CLI + MCP + skill)                   |
+| **CLI Tools**  | [agent-device](https://github.com/callstack/agent-device)                       | Lets agents drive the iOS Simulator and Android emulator; pinned by Renovate, skill only (no MCP)          |
 | **CLI Tools**  | [llmfit](https://github.com/AlexsJones/llmfit)                                  | Right-sizes LLM models to the machine's RAM, CPU, and GPU before you pull the weights                      |
 | **CLI Tools**  | [linear](https://github.com/schpet/linear-cli)                                  | Linear issues from the terminal — used by the autonomous label triage; frozen at the verified version      |
 | **CLI Tools**  | [gws](https://github.com/googleworkspace/cli)                                   | Read-only Sheets input for stonks; `googleworkspace-cli` frozen at `0.22.5`                                |
@@ -72,12 +73,13 @@ chezmoi-managed dotfiles for macOS (primary) with Linux support. Built around Gh
 | **AI Tooling** | [CodeRabbit](https://www.coderabbit.ai/)                                        | AI code review CLI                                                                                         |
 | **AI Tooling** | [Greptile CLI](https://www.greptile.com/)                                       | AI code review CLI for committed branch changes; sign in with `greptile login`                             |
 | **AI Tooling** | [OpenUsage](https://www.openusage.ai/)                                          | AI usage tracker for Claude Code, Codex, Cursor and more (app + CLI)                                       |
+| **Mobile**     | [Android Studio](https://developer.android.com/studio)                          | Android IDE, SDK and emulator; the zshrc sets `ANDROID_HOME`, SDK `PATH` and `JAVA_HOME` (macOS)           |
 | **Network**    | [Tailscale](https://tailscale.com/)                                             | Mesh VPN (WireGuard-based) for secure device-to-device networking                                          |
 | **Knowledge**  | [Obsidian](https://obsidian.md/)                                                | Knowledge base editor with its official CLI and agent skills; vault at `~/WebstormProjects/knowledge`      |
 
 ## MCP Servers
 
-The install script registers 17 user-scope Claude Code MCP servers in runtime-owned `~/.claude.json`. Similarly named OpenCode servers are declared separately in repo-local `opencode.json` or the managed user configuration; Claude Code's list is not automatically shared with OpenCode, Codex, or Junie. Stdio servers run pinned versions managed by Renovate (fallow tracks the global npm install instead). PostHog (`posthog@claude-plugins-official`) and Sentry (`sentry-mcp@sentry-mcp`) are plugin-provided in Claude Code and separate remote entries in the OpenCode config, so neither is part of that count.
+The install script registers 17 user-scope Claude Code MCP servers on a personal machine and 18 on a work machine (which adds `granola`) in runtime-owned `~/.claude.json`. Similarly named OpenCode servers are declared separately in repo-local `opencode.json` or the managed user configuration; Claude Code's list is not automatically shared with OpenCode, Codex, or Junie. Stdio servers run pinned versions managed by Renovate (fallow tracks the global npm install instead). PostHog (`posthog@claude-plugins-official`) and Sentry (`sentry-mcp@sentry-mcp`) are plugin-provided in Claude Code and separate remote entries in the OpenCode config, so neither is part of that count.
 
 Claude Code, OpenCode, and Codex support Linear through its official read-write endpoint, `https://mcp.linear.app/mcp`, while keeping registration and OAuth state client-specific. Junie is configured for the same endpoint, but its current OAuth token exchange is not compatible with Linear:
 
@@ -109,6 +111,7 @@ The [interactive manual](docs/manual.html) contains the complete acceptance flow
 | storybook                                                            | http      | Local Storybook component context                         | Needs `@storybook/addon-mcp` in each project + `storybook dev` on :6006 |
 | jetbrains                                                            | http      | JetBrains IDE context & actions on :64542                 | Needs Settings → Tools → MCP Server enabled in the IDE + IDE running    |
 | [ibkr](https://www.ibkrguides.com/releasenotes/connector-v1.1.5.htm) | http      | Positions and orders for `stonks`; order placement denied | Claude Code only; OAuth on first use through `/mcp`                     |
+| [granola](https://www.granola.ai/)                                   | http      | Granola meeting notes (`https://mcp.granola.ai/mcp`)      | Work only, Claude Code only; OAuth on first use through `/mcp`          |
 | posthog                                                              | http      | Product analytics, feature flags, errors                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
 | sentry                                                               | http      | Issues, traces, and Seer root-cause runs                  | Plugin-provided (Claude Code) + OpenCode remote — OAuth on first use    |
 
@@ -151,7 +154,8 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
     Initialization prompts once for name, email, and a required `personal` or `work` machine type;
     the role has no default and is reused on later runs. A `work` machine adds its own packages
     (act, awsesh, bkt, cocoapods, commitizen, mongosh, watchman, azure-cli, claws, zulu@17,
-    LibreOffice) and twg through Atlassian's installer.
+    LibreOffice, Granola (work only)) and twg through Atlassian's installer. In Granola, turn on
+    the model-training opt-out and the automatic consent message, and connect only the calendar.
 
 3. Apply the dotfiles:
 
@@ -183,6 +187,12 @@ DeepWiki uses the same user-scope endpoint in Claude Code, Codex, OpenCode, and 
     for instruction-note consent and a real reply check. Installation reuses an Inbox-capable CLI
     from PATH or `~/.local/bin`; missing/old releases use the official non-interactive installer.
     Plannotator keeps its existing manual update classification and single `update-extra` step.
+
+On macOS, finish mobile device automation by hand: open Android Studio once and complete its
+first-run wizard, create an AVD in Device Manager (or `$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager create avd -n <name> -k "system-images;android-<api>;google_apis;arm64-v8a"`, after installing that image and "Android SDK Command-line Tools (latest)" in SDK Manager; Intel Macs use `x86_64` instead of `arm64-v8a`), and if the installer
+warned about Xcode, first install Xcode from the App Store, then run
+`sudo xcode-select -s /Applications/Xcode.app/Contents/Developer` (the path of the installed Xcode bundle) and
+`sudo xcodebuild -runFirstLaunch`. Then run `agent-device doctor`. Note: agent-device needs Node 22.12+. The installer sets the Node pinned as `NODE_VERSION` in `run_onchange_install-packages.sh.tmpl` as nvm's default, then installs agent-device into it. If `node -v` is older, re-run the installer from the chezmoi source directory (`chezmoi cd`) with `bash <(chezmoi execute-template < run_onchange_install-packages.sh.tmpl)`, because `chezmoi apply` skips an unchanged script; accept the Node prompt, then open a new terminal (or run `nvm use default`) and check `node -v` again. If agent-device is still missing there, install the version this repo pins (`AGENT_DEVICE_SPEC` in `run_onchange_install-packages.sh.tmpl`) with `npm install -g agent-device@<version>`, then run `agent-device doctor`.
 
 ## Daily Workflows
 
@@ -299,7 +309,7 @@ brew install mise
 
 Without mise, the pre-commit and pre-push hooks stop with the install hint.
 
-`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks download a pinned tool the first time they need it, verified against `mise.lock`; `mise install` does the same ahead of time. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever copy of the tool is on your PATH.
+`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks check every lock platform with `mise lock --check`, run `mise install` in locked mode and resolve Gitleaks with `mise which gitleaks`. An installation or lookup failure blocks the commit or push. CI installs all pinned tools and caches only downloads keyed by OS, architecture and the hash of `mise.lock`. If you have turned mise's auto-install off, run `mise install` before you scan by hand; otherwise `mise x` runs whichever copy of the tool is on your PATH.
 
 ### Secret scan
 
@@ -314,7 +324,8 @@ The Secret scan does not read a merge commit with three or more parents: git pri
 To scan by hand:
 
 ```sh
-mise x -- gitleaks git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
+mise lock --check && mise install && gitleaks_bin="$(mise which gitleaks)" &&
+    "$gitleaks_bin" git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
 ```
 
 Each finding names the rule, the file and the line, and when it is in a commit, the commit and a fingerprint; the matched text is redacted. Open the file at that line and decide which of the two it is:

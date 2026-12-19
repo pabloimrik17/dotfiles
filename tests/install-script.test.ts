@@ -31,6 +31,7 @@ import {
     temporaryDirectories,
     toolchainSandbox,
 } from "./support/toolchain-sandbox";
+import { renderedMcpServers } from "./support/rendered-mcp-servers";
 
 setDefaultTimeout(30_000);
 
@@ -160,12 +161,14 @@ const obsidianRow = "obsidian|Obsidian|Productivity|Knowledge base";
 
 const openusageRow = "openusage|OpenUsage|AI|AI usage tracker";
 const libreofficeRow = "libreoffice|LibreOffice|Productivity|Office suite";
+const granolaRow = "granola|Granola|AI|AI meeting notes";
 
 test.each([
-    ["arm64", "personal", 22],
-    ["amd64", "personal", 22],
-    ["arm64", "work", 23],
-    ["amd64", "work", 23],
+    ["arm64", "personal", 23],
+    ["amd64", "personal", 23],
+    ["arm64", "work", 25],
+    ["amd64", "work", 25],
+    ["arm64", null, 23],
 ] as const)(
     "the %s %s core cask set has %i rows and includes obsidian",
     (arch, machineType, count) => {
@@ -179,8 +182,23 @@ test.each([
         );
         expect(core).toContain(openusageRow);
         expect(core.includes(libreofficeRow)).toBe(machineType === "work");
+        expect(core.includes(granolaRow)).toBe(machineType === "work");
+        if (machineType === "work") {
+            expect(core.indexOf(granolaRow)).toBe(core.indexOf(libreofficeRow) + 1);
+        }
     },
 );
+
+test.each([
+    ["arm64", "personal"],
+    ["arm64", "work"],
+    ["arm64", null],
+] as const)("the %s %p render pins no granola in BREW_VERSIONS", (arch, machineType) => {
+    const names = renderedArray(render("darwin", arch, machineType), "BREW_VERSIONS").map(
+        (row) => row.split("|")[0],
+    );
+    expect(names.join(" ")).not.toMatch(/granola/);
+});
 
 test.each([
     ["arm64", "personal"],
@@ -271,6 +289,22 @@ test("a config without a machine type renders the personal version rows", () => 
     expect(renderedArray(render("darwin", "arm64", null), "BREW_VERSIONS")).toEqual(
         renderedArray(render("darwin", "arm64", "personal"), "BREW_VERSIONS"),
     );
+});
+
+test("android-studio is a core Dev cask right after dbeaver-community", () => {
+    const androidRow = "android-studio|Android Studio|Dev|Android IDE and SDK manager";
+    const rendered = render("darwin");
+    const casks = renderedArray(rendered, "ALL_CASKS");
+    expect(casks.indexOf(androidRow)).toBe(
+        casks.indexOf("dbeaver-community|DBeaver|Dev|Database GUI client") + 1,
+    );
+    for (const name of ["BREW_VERSIONS", "BREW_HOLDS"]) {
+        const names = renderedArray(rendered, name).map((row) => row.split("|")[0]);
+        expect(
+            names.some((entry) => entry.split("/").pop() === "android-studio"),
+            name,
+        ).toBe(false);
+    }
 });
 
 test.each([
@@ -1094,7 +1128,7 @@ async function runGreptileGroup(options: {
     const script = path.join(root, "greptile.sh");
     await writeFile(
         script,
-        `${shellHelpers}${section(render("darwin"), "# Group 6.6: Greptile CLI", "# Group 7:")}
+        `${shellHelpers}${section(render("darwin"), "# Group 6.6: Greptile CLI", "# Group 6.7: agent-device")}
 printf 'ERROR_COUNT=%s\\n' "$ERRORS"
 `,
     );
@@ -1367,4 +1401,72 @@ test("a Catppuccin checkout that cannot fetch the tag is left alone with a warni
     const output = fixture.step(false);
     expect(output).toContain(`WARN: Could not move ${fixture.plugin} to v2.3.2; left as it is`);
     expect(fixture.describe()).toBe("v2.3.0");
+});
+
+const granolaEntry = "granola:https://mcp.granola.ai/mcp";
+
+test.each([
+    ["personal", 17],
+    [null, 17],
+    ["work", 18],
+] as const)("the %s render registers %i Claude Code MCP servers", (machineType, count) => {
+    const rendered = render("darwin", "arm64", machineType);
+    const servers = renderedMcpServers(rendered);
+    expect(servers).toHaveLength(count);
+    expect(servers.includes(granolaEntry)).toBe(machineType === "work");
+});
+
+test("the raw MCP array literals hold no template directive", async () => {
+    const source = await readFile(
+        path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl"),
+        "utf8",
+    );
+    for (const name of ["MCP_STDIO_SERVERS", "MCP_HTTP_SERVERS"]) {
+        const literal = source.match(new RegExp(`^${name}=\\(\\n[\\s\\S]*?^\\)$`, "m"))?.[0];
+        expect(literal, name).toBeDefined();
+        expect(literal).not.toContain("{{");
+    }
+});
+
+test("the MCP group holds one template guard, the work-machine one around the granola append", async () => {
+    const source = await readFile(
+        path.join(repositoryRoot, "run_onchange_install-packages.sh.tmpl"),
+        "utf8",
+    );
+    const group = source.match(/^MCP_STDIO_SERVERS=\([\s\S]*?^if ! command -v claude/m)?.[0];
+    expect(group).toBeDefined();
+    expect(group?.match(/\{\{-?\s*if\b/g)).toHaveLength(1);
+    expect(group).toMatch(
+        /\{\{-? if eq \(get \. "machineType" \| default ""\) "work" \}\}\nMCP_HTTP_SERVERS\+=\("granola:[^\n]*"\)\n\{\{-? end \}\}/,
+    );
+});
+
+test("only Claude Code registers granola", async () => {
+    expect(
+        renderedArray(render("darwin", "arm64", "work"), "CODEX_HTTP_MCP_SERVERS").join("\n"),
+    ).not.toMatch(/granola/i);
+    for (const file of ["dot_config/opencode/opencode.jsonc", "dot_junie/mcp/modify_mcp.json.tmpl"])
+        expect(await readFile(path.join(repositoryRoot, file), "utf8")).not.toMatch(/granola/i);
+});
+
+test.each([
+    ["personal", false],
+    [null, false],
+    ["work", true],
+] as const)("the %s render prints the Granola manual line: %p", (machineType, present) => {
+    const line = render("darwin", "arm64", machineType)
+        .split("\n")
+        .find((line) => line.includes("- Granola MCP"));
+    expect(line !== undefined).toBe(present);
+    if (line === undefined) return;
+    for (const text of [
+        "Claude Code only",
+        "/mcp",
+        "'granola'",
+        "training",
+        "consent",
+        "calendar",
+        "approves",
+    ])
+        expect(line).toContain(text);
 });

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { renderedMcpServers } from "./support/rendered-mcp-servers";
 import { renderTemplate } from "./support/render-template";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
@@ -65,6 +66,10 @@ describe("IBKR MCP registration", () => {
             http.indexOf("jetbrains:http://localhost:64542/stream") + 1,
         );
         expect([...http, ...(await installerArray("MCP_STDIO_SERVERS"))]).toHaveLength(17);
+    });
+
+    test("a work render registers 18 servers", () => {
+        expect(renderedMcpServers(render(installer, "darwin", "amd64", "work"))).toHaveLength(18);
     });
 
     test("other agents do not register IBKR", async () => {
