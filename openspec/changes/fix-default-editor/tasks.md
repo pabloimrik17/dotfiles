@@ -33,10 +33,6 @@
 - [x] 6.4 `tv rg-edit` on a file whose path has a space opens it at the line through the real Toolbox launcher; if not, report it as a deviation in the PR.
 - [ ] 6.6 `zshconfig` and `${=EDITOR} ~/.ticker.yaml` open the files.
 
-## Skipped by the owner
-
-- 6.5 (SSH: `rg-edit` opens `vim`). The owner dropped it on 2026-12-19; the automated tests cover the `SSH_CONNECTION` fallback.
-
 ## Workflow follow-up
 
 - Archive the change after merge and the machine checks.
