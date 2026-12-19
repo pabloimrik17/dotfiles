@@ -9,7 +9,7 @@
 - [x] 2.1 Write `tests/default-editor.test.ts` first (design decision 9): extract the `# >>> default editor >>>` block, run it in `zsh -f` with a stub `webstorm` on/off `PATH` and `SSH_CONNECTION` set/unset; assert `EDITOR` and `VISUAL`. Also assert the block comes after every `PATH` change and before the agent shell block. Verify it fails.
 - [x] 2.2 In `dot_zshrc.tmpl`, drop the two `code --wait` exports and add the marked block after the last `PATH` change (design decisions 1–3). Read `experiments:writing-comments` first; the comment names `rg-edit` as the other copy of the condition. Verify `bun test` passes, `tests/agent-shell.test.ts` included.
 - [x] 2.3 Change `zshconfig` to `alias zshconfig='${=EDITOR} ~/.zshrc'`; add a test that runs it with `EDITOR` set to a stub plus flags and asserts the argv. Verify with `bun test`.
-- [ ] 2.4 Update `docs/manual.html` (run `update-manual`): the `zshconfig` row ("in VS Code" → default editor), the default-editor behavior, and `${=EDITOR} ~/.ticker.yaml` in the encrypted-file flow. Update `README.md` (`update-readme`) to `${=EDITOR} ~/.ticker.yaml`. Verify `bun run lint:oxfmt` passes.
+- [x] 2.4 Update `docs/manual.html` (run `update-manual`): the `zshconfig` row ("in VS Code" → default editor), the default-editor behavior, and `${=EDITOR} ~/.ticker.yaml` in the encrypted-file flow. Update `README.md` (`update-readme`) to `${=EDITOR} ~/.ticker.yaml`. Verify `bun run lint:oxfmt` passes.
 
 ## 3. Git
 
@@ -19,7 +19,7 @@
 
 - [x] 4.1 Write `tests/rg-edit.test.ts` first (design decision 9): WebStorm in a git worktree, outside a repo, a path with spaces, and both fallbacks; run under `zsh -c` and `sh -c`; assert the stub's argv (absolute path, `--line N` before the file, worktree root first). Verify it fails.
 - [x] 4.2 Rewrite `[actions.open].command` in `dot_config/television/cable/rg-edit.toml` (design decisions 5–7), with a comment naming the zshrc block as the other copy of the condition; leave `requirements` as is. Verify `bun test tests/rg-edit.test.ts` passes.
-- [ ] 4.3 Update both manual `rg-edit` mentions ("opens `$EDITOR` at `file:line`") to WebStorm in the file's worktree, `vim` over SSH or without WebStorm. Verify `bun run lint:oxfmt`.
+- [x] 4.3 Update both manual `rg-edit` mentions ("opens `$EDITOR` at `file:line`") to WebStorm in the file's worktree, `vim` over SSH or without WebStorm. Verify `bun run lint:oxfmt`.
 
 ## 5. Integration
 
