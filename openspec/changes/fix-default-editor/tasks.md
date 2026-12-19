@@ -17,8 +17,8 @@
 
 ## 4. rg-edit channel
 
-- [ ] 4.1 Write `tests/rg-edit.test.ts` first (design decision 9): WebStorm in a git worktree, outside a repo, a path with spaces, and both fallbacks; run under `zsh -c` and `sh -c`; assert the stub's argv (absolute path, `--line N` before the file, worktree root first). Verify it fails.
-- [ ] 4.2 Rewrite `[actions.open].command` in `dot_config/television/cable/rg-edit.toml` (design decisions 5–7), with a comment naming the zshrc block as the other copy of the condition; leave `requirements` as is. Verify `bun test tests/rg-edit.test.ts` passes.
+- [x] 4.1 Write `tests/rg-edit.test.ts` first (design decision 9): WebStorm in a git worktree, outside a repo, a path with spaces, and both fallbacks; run under `zsh -c` and `sh -c`; assert the stub's argv (absolute path, `--line N` before the file, worktree root first). Verify it fails.
+- [x] 4.2 Rewrite `[actions.open].command` in `dot_config/television/cable/rg-edit.toml` (design decisions 5–7), with a comment naming the zshrc block as the other copy of the condition; leave `requirements` as is. Verify `bun test tests/rg-edit.test.ts` passes.
 - [ ] 4.3 Update both manual `rg-edit` mentions ("opens `$EDITOR` at `file:line`") to WebStorm in the file's worktree, `vim` over SSH or without WebStorm. Verify `bun run lint:oxfmt`.
 
 ## 5. Integration
