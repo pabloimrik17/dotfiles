@@ -29,8 +29,8 @@
 
 - [ ] 6.1 On each Mac, `chezmoi update` (or `chezmoi apply --source` this worktree before merge); in a new shell `echo $EDITOR` prints `vim` and `alias zshconfig` shows `${=EDITOR}`. On the work Mac record whether `webstorm` exists (only `rg-edit` uses it).
 - [ ] 6.2 `env -u GIT_EDITOR git commit` (no `-m`) and `greptile environment setup-script edit` open `vim` in the terminal and continue when it exits.
-- [ ] 6.3 `tv rg-edit` in a worktree with no open window, while another project is open: Enter opens that worktree's window at the matched line.
-- [ ] 6.4 `tv rg-edit` on a file whose path has a space opens it at the line through the real Toolbox launcher; if not, report it as a deviation in the PR.
+- [x] 6.3 `tv rg-edit` in a worktree with no open window, while another project is open: Enter opens that worktree's window at the matched line.
+- [x] 6.4 `tv rg-edit` on a file whose path has a space opens it at the line through the real Toolbox launcher; if not, report it as a deviation in the PR.
 - [ ] 6.5 Over SSH (`ssh localhost` or another Mac), `rg-edit` opens `vim` at the line.
 - [ ] 6.6 `zshconfig` and `${=EDITOR} ~/.ticker.yaml` open the files.
 
