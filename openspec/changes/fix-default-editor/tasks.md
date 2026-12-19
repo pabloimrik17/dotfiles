@@ -23,7 +23,7 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run `bun test`, `bun run lint:oxfmt` and `openspec validate fix-default-editor --strict`; all pass. `git grep -n "code --wait" -- ':!openspec/'` finds nothing.
+- [x] 5.1 Run `bun test`, `bun run lint:oxfmt` and `openspec validate fix-default-editor --strict`; all pass. `git grep -n "code --wait" -- ':!openspec/'` finds nothing.
 
 ## 6. Machine checks (HITL)
 

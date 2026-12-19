@@ -122,8 +122,8 @@ describe("placement in the zshrc", () => {
         expect(start).toBeLessThan(zshrc.indexOf("# >>> agent shell >>>"));
     });
 
-    test("the old code --wait exports are gone", () => {
-        expect(zshrc).not.toContain("code --wait");
+    test("the old VS Code exports are gone", () => {
+        expect(zshrc).not.toMatch(/\bcode\s+--wait/);
     });
 });
 
