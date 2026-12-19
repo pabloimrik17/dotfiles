@@ -1,39 +1,29 @@
 ## ADDED Requirements
 
-### Requirement: Default editor is chosen when the shell starts
+### Requirement: Default editor is vim
 
-The zshrc SHALL set `EDITOR` and `VISUAL` to the same value each time an interactive shell starts: `webstorm -e --wait` when `SSH_CONNECTION` is unset or empty and a `webstorm` command is on `PATH`, otherwise `vim`. The check SHALL run after every `PATH` change the zshrc makes.
+The zshrc SHALL set `EDITOR` and `VISUAL` to `vim`, on every machine and in SSH sessions alike.
 
-#### Scenario: Local shell with WebStorm
+#### Scenario: New shell
 
-- **WHEN** an interactive zsh starts with `webstorm` on `PATH` and `SSH_CONNECTION` unset
-- **THEN** `EDITOR` and `VISUAL` are both `webstorm -e --wait`
-
-#### Scenario: WebStorm missing
-
-- **WHEN** an interactive zsh starts with no `webstorm` command on `PATH`
+- **WHEN** an interactive zsh starts
 - **THEN** `EDITOR` and `VISUAL` are both `vim`
 
-#### Scenario: SSH session
+#### Scenario: Git waits for vim
 
-- **WHEN** an interactive zsh starts with `SSH_CONNECTION` set, even with `webstorm` on `PATH`
-- **THEN** `EDITOR` and `VISUAL` are both `vim`
-
-#### Scenario: Git waits for LightEdit
-
-- **WHEN** `git commit` without `-m` runs in a local shell with `webstorm` on `PATH` and no `GIT_EDITOR`
-- **THEN** the message file opens in WebStorm LightEdit and git waits until it is closed
+- **WHEN** `git commit` without `-m` runs in an interactive shell with no `GIT_EDITOR`
+- **THEN** the message file opens in `vim` in the same terminal and git continues when `vim` exits
 
 ### Requirement: zshconfig opens the zshrc in the default editor
 
 The `zshconfig` alias SHALL open `~/.zshrc` with the command in `EDITOR` at the time it runs, split into words, so a value with flags works in zsh.
 
-#### Scenario: zshconfig with a value that has flags
-
-- **WHEN** `EDITOR` is `webstorm -e --wait` and the user types `zshconfig`
-- **THEN** `webstorm` runs with the arguments `-e`, `--wait` and the path of `~/.zshrc`
-
-#### Scenario: zshconfig under the fallback
+#### Scenario: zshconfig with the default editor
 
 - **WHEN** `EDITOR` is `vim` and the user types `zshconfig`
 - **THEN** `vim` opens `~/.zshrc`
+
+#### Scenario: zshconfig with a value that has flags
+
+- **WHEN** `EDITOR` is `code --wait` and the user types `zshconfig`
+- **THEN** `code` runs with the arguments `--wait` and the path of `~/.zshrc`

@@ -18,7 +18,7 @@ enter = "actions:open"
 
 [actions.open]
 description = "Open file at line in editor"
-# Same condition as the "default editor" block in dot_zshrc.tmpl.
+# Over SSH, WebStorm would open on the remote Mac's screen.
 command = '''
 f='{split:\::0}'; n='{split:\::1}'
 case $f in /*) ;; *) f="$PWD/$f" ;; esac
