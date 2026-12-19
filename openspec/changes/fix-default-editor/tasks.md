@@ -13,7 +13,7 @@
 
 ## 3. Git
 
-- [ ] 3.1 Add a test that renders `dot_gitconfig.tmpl` and asserts no `editor` key under `[core]`; verify it fails, then drop `editor = code --wait` and verify it passes.
+- [x] 3.1 Add a test that renders `dot_gitconfig.tmpl` and asserts no `editor` key under `[core]`; verify it fails, then drop `editor = code --wait` and verify it passes.
 
 ## 4. rg-edit channel
 
