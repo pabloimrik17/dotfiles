@@ -17,4 +17,4 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run `bun test`, `bun run lint:oxfmt`, `bun run lint:fallow` and `openspec validate point-review-key-at-review-team-skill`; verify all pass
+- [x] 4.1 Run `bun test`, `bun run lint:oxfmt`, `bun run lint:fallow` and `openspec validate point-review-key-at-review-team-skill`; verify all pass
