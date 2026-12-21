@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { createHash } from "node:crypto";
 import {
     chmod,
+    cp,
     mkdir,
     mkdtemp,
     readFile,
@@ -90,6 +91,8 @@ interface Harness {
     logPath: string;
     bin: string;
     stateRoot: string;
+    author: string;
+    remote: string;
     env: NodeJS.ProcessEnv;
 }
 
@@ -105,6 +108,89 @@ function shellQuote(value: string): string {
     return "'" + value.replaceAll("'", "'\\''") + "'";
 }
 
+async function git({ env }: Pick<Harness, "env">, cwd: string, ...args: string[]): Promise<string> {
+    const result = await runProcess("git", ["-C", cwd, ...args], { env });
+    if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
+    return result.stdout.trim();
+}
+
+async function commitFile(
+    harness: Pick<Harness, "env">,
+    cwd: string,
+    file: string,
+): Promise<string> {
+    await writeFile(path.join(cwd, file), file + "\n");
+    await git(harness, cwd, "add", file);
+    await git(harness, cwd, "commit", "-qm", file);
+    return await git(harness, cwd, "rev-parse", "HEAD");
+}
+
+async function pushPullRequest(harness: Pick<Harness, "env" | "author">): Promise<void> {
+    await git(
+        harness,
+        harness.author,
+        "push",
+        "-q",
+        "origin",
+        "HEAD:refs/heads/feature/login-redirect",
+        "HEAD:refs/pull/123/head",
+    );
+}
+
+function gitEnvironment(root: string): NodeJS.ProcessEnv {
+    return {
+        ...process.env,
+        GIT_CONFIG_GLOBAL: path.join(root, "gitconfig"),
+        GIT_CONFIG_NOSYSTEM: "1",
+        GIT_ALLOW_PROTOCOL: "file",
+    };
+}
+
+async function writeGitConfig(root: string): Promise<void> {
+    await writeFile(
+        path.join(root, "gitconfig"),
+        `[user]
+    name = Test
+    email = test@example.invalid
+[init]
+    defaultBranch = main
+[url "${path.join(root, "github.com")}/"]
+    insteadOf = https://github.com/
+`,
+    );
+}
+
+async function createRepositories(): Promise<string> {
+    const root = await mkdtemp(path.join(tmpdir(), "ghd-aoe-repositories-"));
+    const author = path.join(root, "author");
+    const harness = { author, env: gitEnvironment(root) };
+    const url = "https://github.com/owner/dotfiles.git";
+    await writeGitConfig(root);
+    await git(
+        harness,
+        root,
+        "init",
+        "-q",
+        "--bare",
+        path.join("github.com", "owner", "dotfiles.git"),
+    );
+    await git(harness, root, "init", "-q", author);
+    await git(harness, author, "remote", "add", "origin", url);
+    await commitFile(harness, author, "base.txt");
+    await git(harness, author, "push", "-q", "origin", "main");
+    await git(harness, author, "checkout", "-qb", "feature/login-redirect");
+    await commitFile(harness, author, "login.txt");
+    await pushPullRequest(harness);
+    await git(harness, root, "clone", "-q", url, "clone");
+    return root;
+}
+
+let repositories: Promise<string> | undefined;
+
+afterAll(async () => {
+    if (repositories) await rm(await repositories, { recursive: true, force: true });
+});
+
 async function setup(overrides: Partial<FixtureState> = {}): Promise<Harness> {
     const root = await mkdtemp(path.join(tmpdir(), "ghd-aoe-test-"));
     temporaryDirectories.push(root);
@@ -113,9 +199,9 @@ async function setup(overrides: Partial<FixtureState> = {}): Promise<Harness> {
     const bin = path.join(root, "bin");
     const home = path.join(root, "home");
     const stateRoot = path.join(root, "state", "ghd-aoe");
+    const author = path.join(root, "author");
+    const remote = path.join(root, "github.com", "owner", "dotfiles.git");
     await Promise.all([
-        mkdir(repo, { recursive: true }),
-        mkdir(worktree, { recursive: true }),
         mkdir(bin, { recursive: true }),
         mkdir(path.join(home, ".local", "bin", "shims"), { recursive: true }),
     ]);
@@ -151,7 +237,7 @@ async function setup(overrides: Partial<FixtureState> = {}): Promise<Harness> {
     };
     await writeFile(fixturePath, JSON.stringify(base, null, 2) + "\n");
     const env = {
-        ...process.env,
+        ...gitEnvironment(root),
         PATH: bin + path.delimiter + process.env.PATH,
         HOME: home,
         GHD_AOE_STATE_HOME: stateRoot,
@@ -160,7 +246,28 @@ async function setup(overrides: Partial<FixtureState> = {}): Promise<Harness> {
         GHD_AOE_FIXTURE: fixturePath,
         GHD_AOE_FIXTURE_LOG: logPath,
     };
-    return { root, repo, worktree, fixturePath, logPath, bin, stateRoot, env };
+    const harness = {
+        root,
+        repo,
+        worktree,
+        fixturePath,
+        logPath,
+        bin,
+        stateRoot,
+        author,
+        remote,
+        env,
+    };
+    repositories ??= createRepositories();
+    const source = await repositories;
+    await Promise.all([
+        cp(path.join(source, "github.com"), path.join(root, "github.com"), { recursive: true }),
+        cp(path.join(source, "author"), author, { recursive: true }),
+        cp(path.join(source, "clone"), repo, { recursive: true }),
+        writeGitConfig(root),
+    ]);
+    await git(harness, repo, "worktree", "add", "-q", worktree, "feature/login-redirect");
+    return harness;
 }
 
 async function readFixture(harness: Harness): Promise<FixtureState> {
@@ -212,6 +319,29 @@ async function run(
         new Response(child.stderr).text(),
     ]);
     return { exitCode, stdout, stderr };
+}
+
+async function launchReview<T>(
+    harness: Harness,
+    inspectAtStart: () => Promise<T>,
+): Promise<T | undefined> {
+    let inspected: T | undefined;
+    await runIntegration(
+        {
+            repoPath: harness.repo,
+            repository: "owner/dotfiles",
+            prNumber: 123,
+            modality: "review",
+        },
+        {
+            env: harness.env,
+            runner: async (command, args, options) => {
+                if (command === "aoe" && args.includes("start")) inspected = await inspectAtStart();
+                return await runProcess(command, args, options);
+            },
+        },
+    );
+    return inspected;
 }
 
 async function runFixtureCommand(
@@ -1210,6 +1340,105 @@ describe("review lifecycle", () => {
             recorded.filter((call) => call.command === "aoe" && call.args.includes("add")),
         ).toHaveLength(1);
         expect(recorded.filter((call) => call.command === "claude")).toHaveLength(1);
+    });
+});
+
+describe("review subject", () => {
+    const worktreeHead = (harness: Harness) => git(harness, harness.worktree, "rev-parse", "HEAD");
+    const advancePullRequest = async (harness: Harness): Promise<string> => {
+        const head = await commitFile(harness, harness.author, "pushed-later.txt");
+        await pushPullRequest(harness);
+        return head;
+    };
+
+    test("fast-forwards a stale worktree before starting a new review", async () => {
+        const harness = await setup();
+        const head = await advancePullRequest(harness);
+        expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
+        expect(await git(harness, harness.worktree, "symbolic-ref", "--short", "HEAD")).toBe(
+            "feature/login-redirect",
+        );
+    });
+
+    test("fast-forwards before the first launch of a review that never started", async () => {
+        const harness = await setup({ failures: { start: true } });
+        expect((await run(harness, "review")).exitCode).toBe(1);
+        const fixture = await readFixture(harness);
+        fixture.failures.start = false;
+        await writeFixture(harness, fixture);
+        const head = await advancePullRequest(harness);
+        expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
+    });
+
+    test("fetches the pull request from the remote that names its repository", async () => {
+        const harness = await setup();
+        const fork = path.join(harness.root, "github.com", "contributor", "dotfiles.git");
+        await git(harness, harness.root, "clone", "-q", "--bare", harness.remote, fork);
+        await git(harness, harness.repo, "remote", "rename", "origin", "upstream");
+        await git(
+            harness,
+            harness.repo,
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/contributor/dotfiles.git",
+        );
+        const head = await advancePullRequest(harness);
+        expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
+    });
+
+    test("reviews a worktree that is ahead of the pull request as it is", async () => {
+        const harness = await setup();
+        const head = await commitFile(harness, harness.worktree, "unpushed.txt");
+        expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
+    });
+
+    test("stops without changing a worktree that diverged from the pull request", async () => {
+        const harness = await setup();
+        await advancePullRequest(harness);
+        const head = await commitFile(harness, harness.worktree, "unpushed.txt");
+        await writeFile(path.join(harness.worktree, "login.txt"), "uncommitted\n");
+        const result = await run(harness, "review");
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.trim()).not.toBe("");
+        expect((await readFixture(harness)).starts ?? 0).toBe(0);
+        expect(await worktreeHead(harness)).toBe(head);
+        expect(await git(harness, harness.worktree, "status", "--porcelain")).toBe("M login.txt");
+        expect(await readFile(path.join(harness.worktree, "login.txt"), "utf8")).toBe(
+            "uncommitted\n",
+        );
+    });
+
+    test("stops when the pull request cannot be fetched", async () => {
+        const harness = await setup();
+        await rm(harness.remote, { recursive: true });
+        const result = await run(harness, "review");
+        expect(result.exitCode).toBe(1);
+        expect(result.stderr.trim()).not.toBe("");
+        expect((await readFixture(harness)).starts ?? 0).toBe(0);
+    });
+
+    test("leaves the worktree of a running or resumed review unchanged", async () => {
+        const harness = await setup();
+        expect((await run(harness, "review")).exitCode).toBe(0);
+        const head = await worktreeHead(harness);
+        await advancePullRequest(harness);
+        expect((await run(harness, "review")).stdout).toContain("running");
+        expect(await worktreeHead(harness)).toBe(head);
+
+        const fixture = await readFixture(harness);
+        fixture.runtime = [];
+        await writeFixture(harness, fixture);
+        expect((await run(harness, "review")).stdout).toContain("resumed");
+        expect(await worktreeHead(harness)).toBe(head);
+    });
+
+    test("leaves the worktree of a normal session unchanged", async () => {
+        const harness = await setup();
+        const head = await worktreeHead(harness);
+        await advancePullRequest(harness);
+        expect((await run(harness)).exitCode).toBe(0);
+        expect(await worktreeHead(harness)).toBe(head);
     });
 });
 

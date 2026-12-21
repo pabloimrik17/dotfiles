@@ -977,6 +977,56 @@ async function writeReviewMarker(
     });
 }
 
+async function pullRequestRemote(
+    worktree: string,
+    repository: string,
+    env: NodeJS.ProcessEnv,
+    runner: ProcessRunner,
+): Promise<string> {
+    const result = await runner("git", ["-C", worktree, "remote", "-v"], {
+        env,
+        timeoutMs: DEFAULT_COMMAND_TIMEOUT_MS,
+    });
+    if (result.exitCode !== 0) throw commandFailure("Unable to list Git remotes", result);
+    const target = repositoryParts(repository).slice(-2).join("/").toLowerCase();
+    for (const line of result.stdout.split(/\r?\n/)) {
+        const [, name, url] = line.match(/^(.+?)\t(.+) \(fetch\)/) ?? [];
+        const slug = url
+            ?.replace(/\/$/, "")
+            .replace(/\.git$/, "")
+            .split(/[/:]/)
+            .slice(-2)
+            .join("/");
+        if (name && slug?.toLowerCase() === target) return name;
+    }
+    return "origin";
+}
+
+async function refreshReviewSubject(
+    worktree: string,
+    identity: StateRecord["identity"],
+    env: NodeJS.ProcessEnv,
+    runner: ProcessRunner,
+): Promise<void> {
+    const git = (...args: string[]) =>
+        runner("git", ["-C", worktree, ...args], {
+            env,
+            timeoutMs: WORKTREE_COMMAND_TIMEOUT_MS,
+        });
+    const remote = await pullRequestRemote(worktree, identity.repository, env, runner);
+    const label = `pull request #${identity.prNumber}`;
+    const fetched = await git("fetch", remote, `refs/pull/${identity.prNumber}/head`);
+    if (fetched.exitCode !== 0) {
+        throw commandFailure(`Unable to fetch ${label} from ${remote}`, fetched);
+    }
+    const contained = await git("merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD");
+    if (contained.exitCode === 0) return;
+    const merged = await git("merge", "--ff-only", "--no-autostash", "FETCH_HEAD");
+    if (merged.exitCode !== 0) {
+        throw commandFailure(`Unable to fast-forward ${worktree} to ${label}`, merged);
+    }
+}
+
 async function manageReview(options: {
     profile: string;
     association: Association;
@@ -1013,6 +1063,14 @@ async function manageReview(options: {
         await writeReviewMarker(options.stateRoot, options.profile, options.association);
         throw new Error(
             `Cannot resume review ${options.association.id}: its recorded conversation is missing; refusing a fresh replacement`,
+        );
+    }
+    if (!conversation) {
+        await refreshReviewSubject(
+            options.association.worktree,
+            options.record.identity,
+            options.env,
+            options.runner,
         );
     }
 
