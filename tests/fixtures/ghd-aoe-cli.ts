@@ -27,6 +27,7 @@ interface Fixture {
         title: string;
         body: string;
         headRefName: string;
+        baseRefName?: string;
         url?: string;
     };
     groups?: Array<{ name: string; path: string; session_count?: number; children?: unknown[] }>;

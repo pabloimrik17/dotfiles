@@ -51,7 +51,13 @@ interface FixtureSession {
 interface FixtureState {
     profile: string;
     worktree: string;
-    metadata?: { title: string; body: string; headRefName: string; url: string };
+    metadata?: {
+        title: string;
+        body: string;
+        headRefName: string;
+        baseRefName?: string;
+        url: string;
+    };
     groups: Array<{ name: string; path: string; session_count: number; children: unknown[] }>;
     sessions: FixtureSession[];
     runtime: Array<{ session: string; state: string }>;
@@ -223,6 +229,7 @@ async function setup(overrides: Partial<FixtureState> = {}): Promise<Harness> {
             title: "feat: Improve API login redirect",
             body: "Keeps authentication state while redirecting.",
             headRefName: "feature/login-redirect",
+            baseRefName: "main",
             url: "https://github.com/owner/dotfiles/pull/123",
         },
         groups: [
@@ -1385,6 +1392,26 @@ describe("review subject", () => {
         );
         const head = await advancePullRequest(harness);
         expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
+    });
+
+    // Worktrunk fetches only the pull request's branch, so origin/main can be older than the
+    // main that branch already contains.
+    test("refreshes the base branch before starting a review", async () => {
+        const harness = await setup();
+        const { author, worktree } = harness;
+        await git(harness, author, "checkout", "-q", "main");
+        await commitFile(harness, author, "merged-by-others.txt");
+        await git(harness, author, "push", "-q", "origin", "main");
+        await git(harness, author, "checkout", "-q", "feature/login-redirect");
+        await git(harness, author, "merge", "-q", "--no-edit", "main");
+        await pushPullRequest(harness);
+        await git(harness, worktree, "fetch", "-q", "origin", "feature/login-redirect");
+        await git(harness, worktree, "merge", "-q", "--ff-only", "FETCH_HEAD");
+        expect(
+            await launchReview(harness, () =>
+                git(harness, worktree, "diff", "--name-only", "origin/main...HEAD"),
+            ),
+        ).toBe("login.txt");
     });
 
     test("reviews a worktree that is ahead of the pull request as it is", async () => {

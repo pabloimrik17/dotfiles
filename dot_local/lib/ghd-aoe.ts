@@ -1013,6 +1013,10 @@ async function refreshReviewSubject(
             env,
             timeoutMs: WORKTREE_COMMAND_TIMEOUT_MS,
         });
+    const base = await git("fetch", "origin");
+    if (base.exitCode !== 0) {
+        throw commandFailure("Unable to refresh the base branch from origin", base);
+    }
     const remote = await pullRequestRemote(worktree, identity.repository, env, runner);
     const label = `pull request #${identity.prNumber}`;
     const fetched = await git("fetch", remote, `refs/pull/${identity.prNumber}/head`);
