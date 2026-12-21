@@ -12,8 +12,8 @@
 
 ## 3. Old command and manual
 
-- [ ] 3.1 Delete `dot_claude/commands/review-team.md` and add `.claude/commands/review-team.md` to `.chezmoiremove`; verify with this checkout as source and a scratch destination seeded with that file and another command (`chezmoi apply --source . --destination <tmp> --persistent-state <tmp>/state.boltdb --exclude scripts,externals`) that only the first is removed
-- [ ] 3.2 Update the `F` row of `docs/manual.html` to name `/autonomous:review-team`, without a fixed agent count, reporting in-session and posting nothing to the PR; verify no `<code>/review-team</code>` remains in the file
+- [x] 3.1 Delete `dot_claude/commands/review-team.md` and add `.claude/commands/review-team.md` to `.chezmoiremove`; verify with this checkout as source and a scratch destination seeded with that file and another command (`chezmoi apply --source . --destination <tmp> --persistent-state <tmp>/state.boltdb --exclude scripts,externals`) that only the first is removed
+- [x] 3.2 Update the `F` row of `docs/manual.html` to name `/autonomous:review-team`, without a fixed agent count, reporting in-session and posting nothing to the PR; verify no `<code>/review-team</code>` remains in the file
 
 ## 4. Integration
 
