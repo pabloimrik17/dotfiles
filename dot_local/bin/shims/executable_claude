@@ -167,6 +167,7 @@ if [ "$managed_review" = true ]; then
   fi
 
   if [ "$has_resume" = true ]; then
+    # /review-team: reviews registered before the switch still carry it; drop once none remain.
     for review_command in /autonomous:review-team /review-team; do
       if [ "${1-}" = "$review_command $review_ref" ]; then
         shift
