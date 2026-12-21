@@ -48,6 +48,20 @@ interface FixtureSession {
     archivedBeforeTrash?: boolean;
 }
 
+interface FixturePlugin {
+    id: string;
+    scope: string;
+    enabled: boolean;
+    projectPath?: string;
+}
+
+const autonomousPlugin: FixturePlugin = {
+    id: "autonomous@daily-agentic-task-force",
+    scope: "user",
+    enabled: true,
+};
+const pluginInstallCommand = "claude plugin install autonomous@daily-agentic-task-force";
+
 interface FixtureState {
     profile: string;
     worktree: string;
@@ -58,6 +72,7 @@ interface FixtureState {
         baseRefName?: string;
         url: string;
     };
+    plugins?: FixturePlugin[];
     groups: Array<{ name: string; path: string; session_count: number; children: unknown[] }>;
     sessions: FixtureSession[];
     runtime: Array<{ session: string; state: string }>;
@@ -612,7 +627,11 @@ describe("group and title selection", () => {
         const harness = await setup({ metadata: undefined, failures: { gh: true } });
         expect((await run(harness, "review")).exitCode).toBe(0);
         expect((await readFixture(harness)).sessions[0]?.title).toBe("Review - Pull request 123");
-        expect((await calls(harness)).filter((call) => call.command === "claude")).toHaveLength(0);
+        expect(
+            (await calls(harness)).filter(
+                (call) => call.command === "claude" && call.args[0] === "-p",
+            ),
+        ).toHaveLength(0);
     });
 
     test("uses deterministic fallback for malformed output and model failure", async () => {
@@ -761,7 +780,11 @@ describe("durable identity, reuse, and recovery", () => {
             "Review - Improve api login redirect",
         ]);
         expect(new Set(fixture.sessions.map((session) => session.id)).size).toBe(2);
-        expect((await calls(harness)).filter((call) => call.command === "claude")).toHaveLength(1);
+        expect(
+            (await calls(harness)).filter(
+                (call) => call.command === "claude" && call.args[0] === "-p",
+            ),
+        ).toHaveLength(1);
     });
 
     test("shares naming across review then normal with separate IDs", async () => {
@@ -773,7 +796,11 @@ describe("durable identity, reuse, and recovery", () => {
             "Review - Improve api login redirect",
             "Improve api login redirect",
         ]);
-        expect((await calls(harness)).filter((call) => call.command === "claude")).toHaveLength(1);
+        expect(
+            (await calls(harness)).filter(
+                (call) => call.command === "claude" && call.args[0] === "-p",
+            ),
+        ).toHaveLength(1);
     });
 
     test("serializes simultaneous creation", async () => {
@@ -1346,7 +1373,96 @@ describe("review lifecycle", () => {
         expect(
             recorded.filter((call) => call.command === "aoe" && call.args.includes("add")),
         ).toHaveLength(1);
-        expect(recorded.filter((call) => call.command === "claude")).toHaveLength(1);
+        expect(
+            recorded.filter((call) => call.command === "claude" && call.args[0] === "-p"),
+        ).toHaveLength(1);
+    });
+
+    test.each(["absent", "disabled", "installed for another project"])(
+        "registers no review while the autonomous plugin is %s",
+        async (scenario) => {
+            const harness = await setup();
+            const fixture = await readFixture(harness);
+            fixture.plugins = {
+                absent: [{ id: "other@marketplace", scope: "user", enabled: true }],
+                disabled: [{ ...autonomousPlugin, enabled: false }],
+                "installed for another project": [
+                    {
+                        ...autonomousPlugin,
+                        scope: "project",
+                        projectPath: await realpath(harness.repo),
+                    },
+                ],
+            }[scenario];
+            await writeFixture(harness, fixture);
+
+            const refused = await run(harness, "review");
+            expect(refused.exitCode).not.toBe(0);
+            expect(refused.stderr).toContain(pluginInstallCommand);
+            const after = await readFixture(harness);
+            expect(after.sessions).toEqual([]);
+            expect(after.starts ?? 0).toBe(0);
+            // Claude Code resolves `enabled` against the directory it runs in.
+            expect(
+                (await calls(harness))
+                    .filter((call) => call.command === "claude" && call.args[0] === "plugin")
+                    .map((call) => call.cwd),
+            ).toEqual([await realpath(harness.worktree)]);
+        },
+    );
+
+    test("starts a review registered earlier only once the autonomous plugin is installed", async () => {
+        const harness = await setup({ failures: { start: true } });
+        expect((await run(harness, "review")).exitCode).toBe(1);
+        const fixture = await readFixture(harness);
+        fixture.failures.start = false;
+        fixture.plugins = [];
+        await writeFixture(harness, fixture);
+
+        const refused = await run(harness, "review");
+        expect(refused.exitCode).not.toBe(0);
+        expect(refused.stderr).toContain(pluginInstallCommand);
+        const after = await readFixture(harness);
+        expect(after.sessions).toHaveLength(1);
+        expect(after.starts ?? 0).toBe(0);
+
+        after.plugins = [autonomousPlugin];
+        await writeFixture(harness, after);
+        const started = await run(harness, "review");
+        expect(started.exitCode).toBe(0);
+        expect(started.stdout).toContain("started");
+    });
+
+    test("starts a review with the autonomous plugin installed for its worktree", async () => {
+        const harness = await setup();
+        const fixture = await readFixture(harness);
+        fixture.plugins = [
+            { ...autonomousPlugin, scope: "project", projectPath: await realpath(harness.repo) },
+            {
+                ...autonomousPlugin,
+                scope: "project",
+                projectPath: await realpath(harness.worktree),
+            },
+        ];
+        await writeFixture(harness, fixture);
+        expect((await run(harness, "review")).exitCode).toBe(0);
+        expect((await readFixture(harness)).starts).toBe(1);
+    });
+
+    test("does not need the autonomous plugin for a running or resumed review or normal mode", async () => {
+        const harness = await setup();
+        expect((await run(harness, "review")).exitCode).toBe(0);
+        const fixture = await readFixture(harness);
+        fixture.plugins = [];
+        await writeFixture(harness, fixture);
+        await writeFile(harness.logPath, "");
+        expect((await run(harness, "review")).stdout).toContain("running");
+
+        fixture.runtime = [];
+        await writeFixture(harness, fixture);
+        expect((await run(harness, "review")).stdout).toContain("resumed");
+        expect((await run(harness, "normal")).stdout).toContain("queued");
+        expect((await calls(harness)).filter((call) => call.args[0] === "plugin")).toHaveLength(0);
     });
 });
 

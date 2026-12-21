@@ -9,6 +9,7 @@ export const DEFAULT_COMMAND_TIMEOUT_MS = 30_000;
 export const WORKTREE_COMMAND_TIMEOUT_MS = 120_000;
 const REVIVE_SETTLE_TIMEOUT_MS = 5_000;
 const REVIVE_POLL_INTERVAL_MS = 250;
+const REVIEW_PLUGIN = "autonomous@daily-agentic-task-force";
 
 type Modality = "normal" | "review";
 
@@ -65,6 +66,13 @@ interface AoESession {
 interface SessionDetail extends AoESession {
     status?: string;
     agent_session_id?: string | null;
+}
+
+interface ClaudePlugin {
+    id?: string;
+    scope?: string;
+    enabled?: boolean;
+    projectPath?: string;
 }
 
 export interface NamingChoice {
@@ -654,6 +662,10 @@ function inferencePrompt(
     ].join("\n");
 }
 
+function claudeBinary(env: NodeJS.ProcessEnv): string {
+    return env.GHD_AOE_CLAUDE_BIN || path.join(env.HOME || homedir(), ".local", "bin", "claude");
+}
+
 export async function inferNaming(options: {
     repository: string;
     groups: string[];
@@ -665,8 +677,6 @@ export async function inferNaming(options: {
 }): Promise<InferenceResult> {
     const env = { ...process.env, ...options.env, MAX_THINKING_TOKENS: "0" };
     const runner = options.runner ?? runProcess;
-    const claude =
-        env.GHD_AOE_CLAUDE_BIN || path.join(env.HOME || homedir(), ".local", "bin", "claude");
     const args = [
         "-p",
         "--model",
@@ -690,7 +700,7 @@ export async function inferNaming(options: {
         inferencePrompt(options.repository, options.groups, options.metadata),
     ];
     const started = performance.now();
-    const result = await runner(claude, args, {
+    const result = await runner(claudeBinary(env), args, {
         cwd: options.cwd,
         env,
         timeoutMs: options.timeoutMs ?? DEFAULT_INFERENCE_TIMEOUT_MS,
@@ -1031,7 +1041,38 @@ async function refreshReviewSubject(
     }
 }
 
+async function requireReviewPlugin(
+    worktree: string,
+    env: NodeJS.ProcessEnv,
+    runner: ProcessRunner,
+): Promise<void> {
+    const result = await runner(claudeBinary(env), ["plugin", "list", "--json"], {
+        cwd: worktree,
+        env,
+        timeoutMs: DEFAULT_COMMAND_TIMEOUT_MS,
+    });
+    if (result.exitCode !== 0) throw commandFailure("Unable to list Claude Code plugins", result);
+    const plugins = parseJson<ClaudePlugin[]>(result.stdout, "claude plugin list");
+    if (!Array.isArray(plugins)) {
+        throw new Error("claude plugin list returned an incompatible JSON shape");
+    }
+    for (const plugin of plugins) {
+        if (plugin?.id !== REVIEW_PLUGIN || plugin.enabled !== true) continue;
+        if (plugin.scope !== "project" && plugin.scope !== "local") return;
+        if (
+            typeof plugin.projectPath === "string" &&
+            (await canonicalComparablePath(plugin.projectPath)) === worktree
+        ) {
+            return;
+        }
+    }
+    throw new Error(
+        `The review needs the ${REVIEW_PLUGIN} plugin installed and enabled in ${worktree}; run: claude plugin install ${REVIEW_PLUGIN}`,
+    );
+}
+
 async function manageReview(options: {
+    created: boolean;
     profile: string;
     association: Association;
     stateFile: string;
@@ -1070,6 +1111,9 @@ async function manageReview(options: {
         );
     }
     if (!conversation) {
+        if (!options.created) {
+            await requireReviewPlugin(options.association.worktree, options.env, options.runner);
+        }
         await refreshReviewSubject(
             options.association.worktree,
             options.record.identity,
@@ -1146,6 +1190,7 @@ export async function runIntegration(
         let created = false;
 
         if (!association) {
+            if (cli.modality === "review") await requireReviewPlugin(worktree, env, runner);
             if (!record.naming) {
                 const groups = await listGroups(profile, env, runner);
                 if (metadata) {
@@ -1209,6 +1254,7 @@ export async function runIntegration(
 
         association.reviewRef ??= reviewReference(repository, cli.prNumber);
         const action = await manageReview({
+            created,
             profile,
             association,
             stateFile,

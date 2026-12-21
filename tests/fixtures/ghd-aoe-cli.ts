@@ -23,6 +23,7 @@ interface FixtureSession {
 interface Fixture {
     profile?: string;
     worktree: string;
+    plugins?: Array<{ id: string; scope: string; enabled: boolean; projectPath?: string }>;
     metadata?: {
         title: string;
         body: string;
@@ -105,6 +106,20 @@ if (command === "gh") {
 
 if (command === "claude") {
     const fixture = await readFixture();
+    if (args[0] === "plugin") {
+        if (args.join(" ") !== "plugin list --json") {
+            console.error("Unsupported claude fixture invocation: " + args.join(" "));
+            process.exit(41);
+        }
+        console.log(
+            JSON.stringify(
+                fixture.plugins ?? [
+                    { id: "autonomous@daily-agentic-task-force", scope: "user", enabled: true },
+                ],
+            ),
+        );
+        process.exit(0);
+    }
     const inference = fixture.inference ?? {};
     if (inference.delayMs) {
         await Bun.sleep(inference.delayMs);
