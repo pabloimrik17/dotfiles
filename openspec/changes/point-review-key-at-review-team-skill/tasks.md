@@ -7,8 +7,8 @@
 
 ## 2. Review registration
 
-- [ ] 2.1 In `tests/ghd-aoe.test.ts`, expect `/autonomous:review-team owner/repo#N` at registration and no instruction of either name sent on resume; verify the registration case fails
-- [ ] 2.2 In `dot_local/lib/ghd-aoe.ts`, register reviews with the new instruction; verify `bun test tests/ghd-aoe.test.ts` passes
+- [x] 2.1 In `tests/ghd-aoe.test.ts`, expect `/autonomous:review-team owner/repo#N` at registration and no instruction of either name sent on resume; verify the registration case fails
+- [x] 2.2 In `dot_local/lib/ghd-aoe.ts`, register reviews with the new instruction; verify `bun test tests/ghd-aoe.test.ts` passes
 
 ## 3. Old command and manual
 

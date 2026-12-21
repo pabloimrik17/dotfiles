@@ -1020,7 +1020,7 @@ describe("session revival", () => {
             expect(after.sessions).toEqual([{ ...before, state: "live" }]);
             expect(after.starts).toBe(2);
             expect(after.lastLaunchArgs).toEqual([
-                "/review-team",
+                "/autonomous:review-team",
                 "owner/dotfiles#123",
                 "--resume",
                 before.agent_session_id!,
@@ -1042,7 +1042,9 @@ describe("session revival", () => {
                     before.id,
                 ]),
             );
-            expect(aoe.flatMap((call) => call.args)).not.toContain("/review-team");
+            expect(aoe.flatMap((call) => call.args).join(" ")).not.toMatch(
+                /\/(autonomous:)?review-team/,
+            );
         });
     }
 
@@ -1137,7 +1139,7 @@ describe("review lifecycle", () => {
         const fixture = await readFixture(harness);
         expect(fixture.starts).toBe(1);
         expect(fixture.lastLaunchArgs).toEqual([
-            "/review-team",
+            "/autonomous:review-team",
             "owner/dotfiles#123",
             "--session-id",
             "00000000-0000-4000-8000-000000000001",
@@ -1169,7 +1171,7 @@ describe("review lifecycle", () => {
         fixture = await readFixture(harness);
         expect(fixture.starts).toBe(2);
         expect(fixture.lastLaunchArgs).toEqual([
-            "/review-team",
+            "/autonomous:review-team",
             "owner/dotfiles#123",
             "--resume",
             "00000000-0000-4000-8000-000000000001",
