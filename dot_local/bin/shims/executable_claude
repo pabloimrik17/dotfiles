@@ -167,11 +167,15 @@ if [ "$managed_review" = true ]; then
   fi
 
   if [ "$has_resume" = true ]; then
-    if [ "${1-}" = "/review-team $review_ref" ]; then
-      shift
-    elif [ "${1-}" = "/review-team" ] && [ "${2-}" = "$review_ref" ]; then
-      shift 2
-    fi
+    for review_command in /autonomous:review-team /review-team; do
+      if [ "${1-}" = "$review_command $review_ref" ]; then
+        shift
+        break
+      elif [ "${1-}" = "$review_command" ] && [ "${2-}" = "$review_ref" ]; then
+        shift 2
+        break
+      fi
+    done
   fi
 fi
 

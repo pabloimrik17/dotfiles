@@ -2,8 +2,8 @@
 
 ## 1. Claude shim
 
-- [ ] 1.1 In `tests/claude-node-launch.test.ts`, cover both command names in both argument forms on resume, a fresh `--session-id` launch that keeps its instruction, and a mismatched reference left unchanged; verify the new-name cases fail
-- [ ] 1.2 In `dot_local/bin/shims/executable_claude`, strip `/autonomous:review-team <ref>` and `/review-team <ref>`, as one argument or two; verify `bun test tests/claude-node-launch.test.ts` passes
+- [x] 1.1 In `tests/claude-node-launch.test.ts`, cover both command names in both argument forms on resume, a fresh `--session-id` launch that keeps its instruction, and a mismatched reference left unchanged; verify the new-name cases fail
+- [x] 1.2 In `dot_local/bin/shims/executable_claude`, strip `/autonomous:review-team <ref>` and `/review-team <ref>`, as one argument or two; verify `bun test tests/claude-node-launch.test.ts` passes
 
 ## 2. Review registration
 

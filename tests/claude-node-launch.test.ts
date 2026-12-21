@@ -6,6 +6,8 @@ import path from "node:path";
 const shim = path.resolve(import.meta.dir, "..", "dot_local", "bin", "shims", "executable_claude");
 const temporaryDirectories: string[] = [];
 
+const reviewCommands = ["/autonomous:review-team", "/review-team"];
+
 interface ShimHarness {
     root: string;
     home: string;
@@ -154,60 +156,87 @@ describe("Claude launch shim", () => {
         ]);
     });
 
-    test("keeps bootstrap on a genuine first managed launch", async () => {
-        const harness = await setup();
-        await marker(harness, { launchState: "registered" });
-        const args = [
-            "/review-team",
-            "owner/repo#123",
-            "--session-id",
-            "00000000-0000-4000-8000-000000000001",
-        ];
-        const result = await runShim(harness, args, {
-            ...harness.env,
-            AOE_PROFILE: "main",
-            AOE_INSTANCE_ID: "session-1",
-        });
-        expect(result.exitCode).toBe(0);
-        expect(result.args).toEqual(args);
-    });
+    test.each(reviewCommands)(
+        "keeps the %s bootstrap on a genuine first managed launch",
+        async (command) => {
+            const harness = await setup();
+            await marker(harness, { launchState: "registered" });
+            const session = ["--session-id", "00000000-0000-4000-8000-000000000001"];
+            for (const bootstrap of [[command, "owner/repo#123"], [command + " owner/repo#123"]]) {
+                const args = [...bootstrap, ...session];
+                const result = await runShim(harness, args, {
+                    ...harness.env,
+                    AOE_PROFILE: "main",
+                    AOE_INSTANCE_ID: "session-1",
+                });
+                expect(result.exitCode).toBe(0);
+                expect(result.args).toEqual(args);
+            }
+        },
+    );
 
-    test("removes only the separate bootstrap pair on resume", async () => {
-        const harness = await setup();
-        await marker(harness);
-        const result = await runShim(
-            harness,
-            [
-                "/review-team",
-                "owner/repo#123",
+    test.each(reviewCommands)(
+        "removes only the separate %s bootstrap pair on resume",
+        async (command) => {
+            const harness = await setup();
+            await marker(harness);
+            const result = await runShim(
+                harness,
+                [
+                    command,
+                    "owner/repo#123",
+                    "--resume",
+                    "conversation",
+                    "--name",
+                    "argument with spaces",
+                    "quote'argument",
+                ],
+                { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
+            );
+            expect(result.exitCode).toBe(0);
+            expect(result.args).toEqual([
                 "--resume",
                 "conversation",
                 "--name",
                 "argument with spaces",
                 "quote'argument",
-            ],
-            { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
-        );
-        expect(result.exitCode).toBe(0);
-        expect(result.args).toEqual([
-            "--resume",
-            "conversation",
-            "--name",
-            "argument with spaces",
-            "quote'argument",
-        ]);
-    });
+            ]);
+        },
+    );
 
-    test("removes the combined bootstrap argument on resume", async () => {
-        const harness = await setup();
-        await marker(harness);
-        const result = await runShim(
-            harness,
-            ["/review-team owner/repo#123", "--resume", "conversation", "other"],
-            { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
-        );
-        expect(result.args).toEqual(["--resume", "conversation", "other"]);
-    });
+    test.each(reviewCommands)(
+        "removes the combined %s bootstrap argument on resume",
+        async (command) => {
+            const harness = await setup();
+            await marker(harness);
+            const result = await runShim(
+                harness,
+                [command + " owner/repo#123", "--resume", "conversation", "other"],
+                { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
+            );
+            expect(result.args).toEqual(["--resume", "conversation", "other"]);
+        },
+    );
+
+    test.each(reviewCommands)(
+        "leaves every argument unchanged for a mismatched %s reference",
+        async (command) => {
+            const harness = await setup();
+            await marker(harness);
+            for (const bootstrap of [
+                [command, "owner/repo#1234"],
+                [command + " owner/repo#1234"],
+            ]) {
+                const args = [...bootstrap, "--resume", "conversation"];
+                const result = await runShim(harness, args, {
+                    ...harness.env,
+                    AOE_PROFILE: "main",
+                    AOE_INSTANCE_ID: "session-1",
+                });
+                expect(result.args).toEqual(args);
+            }
+        },
+    );
 
     test("leaves mismatched profile and worktree launches untouched", async () => {
         const harness = await setup();
