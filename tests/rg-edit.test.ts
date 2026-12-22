@@ -82,16 +82,15 @@ const shells: [string, string[]][] = [
     ["sh -c", ["/bin/sh", "-c"]],
 ];
 
-function open(
-    shell: string[],
-    {
-        cwd,
-        line,
-        stubs,
-        ssh,
-        pwd,
-    }: { cwd: string; line: string; stubs: string; ssh: string | undefined; pwd?: string },
-) {
+type OpenOptions = {
+    cwd: string;
+    line: string;
+    stubs: string;
+    ssh: string | undefined;
+    pwd?: string;
+};
+
+function spawnOpen(shell: string[], { cwd, line, stubs, ssh, pwd }: OpenOptions) {
     const env: Record<string, string> = {
         PATH: `${stubs}:/usr/bin:/bin`,
         HOME: base,
@@ -101,13 +100,17 @@ function open(
     };
     if (ssh !== undefined) env.SSH_CONNECTION = ssh;
     if (pwd !== undefined) env.PWD = pwd;
-    const result = Bun.spawnSync([...shell, render(line)], {
+    return Bun.spawnSync([...shell, render(line)], {
         cwd,
         env,
         stdin: "ignore",
         stdout: "pipe",
         stderr: "pipe",
     });
+}
+
+function open(shell: string[], options: OpenOptions) {
+    const result = spawnOpen(shell, options);
     expect(result.stderr.toString()).toBe("");
     expect(result.exitCode).toBe(0);
     const [tool, ...argv] = result.stdout.toString().split("\n").slice(0, -1);
@@ -224,4 +227,22 @@ describe.each(shells)("%s", (_name, shell) => {
         });
         expect(result).toEqual({ tool: "vim", argv: ["+42", path.join(dir, "src/main.rs")] });
     });
+
+    // vim runs `+<text>` as an Ex command, so `+!cmd` from a file name would execute cmd.
+    test.each(["notes:!touch X", "a:12|!touch X"])(
+        "the vim fallback gets no + argument but a line number for the file %s",
+        (file) => {
+            const result = spawnOpen(shell, {
+                cwd: newDir("plain"),
+                line: `${file}:1:hello`,
+                stubs: withoutWebstorm,
+                ssh: undefined,
+            });
+            const plusArgs = result.stdout
+                .toString()
+                .split("\n")
+                .filter((arg) => arg.startsWith("+"));
+            expect(plusArgs.filter((arg) => !/^\+\d+$/.test(arg))).toEqual([]);
+        },
+    );
 });

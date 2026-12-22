@@ -19,8 +19,10 @@ enter = "actions:open"
 [actions.open]
 description = "Open file at line in editor"
 # Over SSH, WebStorm would open on the remote Mac's screen.
+# A colon in a file name puts name text in n, and vim runs `+<text>` as an Ex command.
 command = '''
 f='{split:\::0}'; n='{split:\::1}'
+case $n in ''|*[!0123456789]*) echo 'rg-edit: no line number; file names with a colon are not supported' >&2; exit 1 ;; esac
 case $f in /*) ;; *) f="$(pwd -P)/$f" ;; esac
 if command -v webstorm >/dev/null 2>&1 && [ -z "$SSH_CONNECTION" ]; then
   r=$(git -C "$(dirname "$f")" rev-parse --show-toplevel 2>/dev/null)
