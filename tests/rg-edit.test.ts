@@ -89,7 +89,8 @@ function open(
         line,
         stubs,
         ssh,
-    }: { cwd: string; line: string; stubs: string; ssh: string | undefined },
+        pwd,
+    }: { cwd: string; line: string; stubs: string; ssh: string | undefined; pwd?: string },
 ) {
     const env: Record<string, string> = {
         PATH: `${stubs}:/usr/bin:/bin`,
@@ -99,6 +100,7 @@ function open(
         GIT_CEILING_DIRECTORIES: base,
     };
     if (ssh !== undefined) env.SSH_CONNECTION = ssh;
+    if (pwd !== undefined) env.PWD = pwd;
     const result = Bun.spawnSync([...shell, render(line)], {
         cwd,
         env,
@@ -182,6 +184,23 @@ describe.each(shells)("%s", (_name, shell) => {
             ssh: undefined,
         });
         expect(result).toEqual({ tool: "webstorm", argv: [root, "--line", "5", file] });
+    });
+
+    test("in a symlinked directory the file stays under the project argument", () => {
+        const root = newDir("repo");
+        gitInit(root);
+        mkdirSync(path.join(root, "src"));
+        const link = path.join(newDir("links"), "repo");
+        symlinkSync(root, link);
+        const { tool, argv } = open(shell, {
+            cwd: link,
+            pwd: link,
+            line: "src/main.rs:42:let x = 5",
+            stubs: withWebstorm,
+            ssh: undefined,
+        });
+        expect(tool).toBe("webstorm");
+        expect(argv).toEqual([argv[0], "--line", "42", path.join(argv[0], "src/main.rs")]);
     });
 
     test("falls back to vim when webstorm is not on PATH", () => {
