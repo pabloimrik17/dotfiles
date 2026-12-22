@@ -17,7 +17,7 @@ The zshrc ends with the `# >>> agent shell >>>` block, which a test requires to 
 
 **Goals:** an `EDITOR` that exists on every Mac and over SSH; `rg-edit` opening the file at the line in the right WebStorm project; both covered by tests.
 
-**Non-Goals:** the task's non-goals (VS Code removal or its `code` shim, an install-script check for `webstorm`, non-SSH remote detection, a hand-typed `$EDITOR file` in zsh). Also unchanged: the agent-of-empires sandbox passes `EDITOR` into containers that have no `webstorm` (they had no `code` either), and worktrunk's `mc` uses `${EDITOR:-vi}` under `sh`, which splits the value.
+**Non-Goals:** the task's non-goals (VS Code removal or its `code` shim, an install-script check for `webstorm`, non-SSH remote detection, a hand-typed `$EDITOR file` in zsh). Also unchanged: the agent-of-empires sandbox passes `EDITOR`, now `vim`, into its containers (this change does not check whether the image has it), and worktrunk's `mc` uses `${EDITOR:-vi}` under `sh`, which splits the value.
 
 ## Decisions
 
