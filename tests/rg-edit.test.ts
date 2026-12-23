@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
     chmodSync,
+    existsSync,
     mkdirSync,
     mkdtempSync,
     realpathSync,
@@ -17,19 +18,30 @@ const channel = Bun.TOML.parse(
     ).text(),
 ) as {
     metadata: { requirements: string[] };
+    preview: { command: string };
     actions: { open: { command: string; mode: string } };
 };
 
 const realGit = Bun.which("git");
 if (!realGit) throw new Error("git not found");
 
-// Same substitution tv does for `{split:\::N}` on an rg line.
-function render(line: string) {
+// Imitates tv 0.15.9 (string_pipeline 0.13.0) for `{split:\::N}` and `{split:\::N|replace:s/P/R/g}`:
+// no shell escaping, an index past the end gives the last field, and R is used raw, so `\'` keeps its backslash.
+function render(template: string, line: string) {
     const parts = line.split(":");
-    return channel.actions.open.command.replace(
-        /\{split:\\::(\d+)\}/g,
-        (_, n) => parts[Number(n)] ?? "",
+    const sed = String.raw`(?:\\.|[^/\\])*`;
+    const placeholder = new RegExp(
+        String.raw`\{split:\\::(\d+)(?:\|replace:s/(${sed})/(${sed})/g)?\}`,
+        "g",
     );
+    const unknown = template.replace(placeholder, "").match(/\{split:.*?\}/);
+    if (unknown) throw new Error(`render() does not support ${unknown[0]}`);
+    return template.replace(placeholder, (_, n, pattern?: string, replacement = "") => {
+        const field = parts[Math.min(Number(n), parts.length - 1)];
+        if (pattern === undefined) return field;
+        if (replacement.includes("$")) throw new Error("render() does not expand $ in replace");
+        return field.replace(new RegExp(pattern, "gu"), () => replacement);
+    });
 }
 
 const argvStub = (name: string) => `#!/bin/sh
@@ -56,7 +68,7 @@ function stubDir(name: string, tools: string[]) {
 beforeAll(() => {
     base = realpathSync(mkdtempSync(path.join(tmpdir(), "rg-edit-test-")));
     withWebstorm = stubDir("with-webstorm", ["webstorm", "vim"]);
-    withoutWebstorm = stubDir("without-webstorm", ["vim"]);
+    withoutWebstorm = stubDir("without-webstorm", ["vim", "bat"]);
 });
 
 afterAll(() => {
@@ -88,9 +100,13 @@ type OpenOptions = {
     stubs: string;
     ssh: string | undefined;
     pwd?: string;
+    template?: string;
 };
 
-function spawnOpen(shell: string[], { cwd, line, stubs, ssh, pwd }: OpenOptions) {
+function spawnOpen(
+    shell: string[],
+    { cwd, line, stubs, ssh, pwd, template = channel.actions.open.command }: OpenOptions,
+) {
     const env: Record<string, string> = {
         PATH: `${stubs}:/usr/bin:/bin`,
         HOME: base,
@@ -100,7 +116,7 @@ function spawnOpen(shell: string[], { cwd, line, stubs, ssh, pwd }: OpenOptions)
     };
     if (ssh !== undefined) env.SSH_CONNECTION = ssh;
     if (pwd !== undefined) env.PWD = pwd;
-    return Bun.spawnSync([...shell, render(line)], {
+    return Bun.spawnSync([...shell, render(template, line)], {
         cwd,
         env,
         stdin: "ignore",
@@ -243,6 +259,53 @@ describe.each(shells)("%s", (_name, shell) => {
                 .split("\n")
                 .filter((arg) => arg.startsWith("+"));
             expect(plusArgs.filter((arg) => !/^\+\d+$/.test(arg))).toEqual([]);
+        },
+    );
+
+    const quotedNames = ["it's.md", "x';touch PWNED;'.md", "x';touch PWNED;#.md"];
+
+    test.each(quotedNames)("the action passes the file name %s as data", (file) => {
+        const cwd = newDir("plain");
+        const result = spawnOpen(shell, {
+            cwd,
+            line: `${file}:3:hello`,
+            stubs: withoutWebstorm,
+            ssh: undefined,
+        });
+        expect(existsSync(path.join(cwd, "PWNED"))).toBe(false);
+        expect(result.stdout.toString()).toBe(`vim\n+3\n${path.join(cwd, file)}\n`);
+    });
+
+    test.each(quotedNames)("the preview passes the file name %s as data", (file) => {
+        const cwd = newDir("plain");
+        const result = spawnOpen(shell, {
+            cwd,
+            line: `${file}:3:hello`,
+            stubs: withoutWebstorm,
+            ssh: undefined,
+            template: channel.preview.command,
+        });
+        expect(existsSync(path.join(cwd, "PWNED"))).toBe(false);
+        expect(result.stdout.toString()).toBe(
+            `bat\n-n\n--color=always\n--highlight-line\n3\n${file}\n`,
+        );
+    });
+
+    test.each([
+        ["action", channel.actions.open.command],
+        ["preview", channel.preview.command],
+    ])(
+        "the %s runs no code from the second field of a file name with a colon",
+        (_part, template) => {
+            const cwd = newDir("plain");
+            spawnOpen(shell, {
+                cwd,
+                line: "a:';touch PWNED;':1:x:1:hello",
+                stubs: withoutWebstorm,
+                ssh: undefined,
+                template,
+            });
+            expect(existsSync(path.join(cwd, "PWNED"))).toBe(false);
         },
     );
 });
