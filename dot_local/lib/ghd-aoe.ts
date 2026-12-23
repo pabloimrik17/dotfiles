@@ -907,7 +907,7 @@ async function registerSession(options: {
         shim,
     );
     if (options.modality === "review") {
-        args.push("--extra-args", `/autonomous:review-team ${options.reviewRef}`);
+        args.push("--extra-args", `'/autonomous:review-team ${options.reviewRef}'`);
     }
     const result = await options.runner("aoe", args, {
         env: options.env,

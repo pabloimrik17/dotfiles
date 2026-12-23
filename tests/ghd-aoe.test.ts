@@ -1184,8 +1184,7 @@ describe("session revival", () => {
             expect(after.sessions).toEqual([{ ...before, state: "live" }]);
             expect(after.starts).toBe(2);
             expect(after.lastLaunchArgs).toEqual([
-                "/autonomous:review-team",
-                "owner/dotfiles#123",
+                "/autonomous:review-team owner/dotfiles#123",
                 "--resume",
                 before.agent_session_id!,
             ]);
@@ -1297,14 +1296,13 @@ describe("session revival with lagging daemon reads", () => {
 });
 
 describe("review lifecycle", () => {
-    test("registers before starting through the installed shim", async () => {
+    test("starts a new review through the installed shim with the instruction as one argument", async () => {
         const harness = await setup();
         expect((await run(harness, "review")).exitCode).toBe(0);
         const fixture = await readFixture(harness);
         expect(fixture.starts).toBe(1);
         expect(fixture.lastLaunchArgs).toEqual([
-            "/autonomous:review-team",
-            "owner/dotfiles#123",
+            "/autonomous:review-team owner/dotfiles#123",
             "--session-id",
             "00000000-0000-4000-8000-000000000001",
         ]);
@@ -1335,8 +1333,7 @@ describe("review lifecycle", () => {
         fixture = await readFixture(harness);
         expect(fixture.starts).toBe(2);
         expect(fixture.lastLaunchArgs).toEqual([
-            "/autonomous:review-team",
-            "owner/dotfiles#123",
+            "/autonomous:review-team owner/dotfiles#123",
             "--resume",
             "00000000-0000-4000-8000-000000000001",
         ]);

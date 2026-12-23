@@ -69,6 +69,12 @@ const args = process.argv.slice(3);
 const fixturePath = process.env.GHD_AOE_FIXTURE;
 if (!fixturePath) throw new Error("GHD_AOE_FIXTURE is required");
 
+// aoe splits --extra-args like a shell.
+const splitShellWords = (input: string): string[] =>
+    (input.match(/(?:[^\s'"]|'[^']*'|"[^"]*")+/g) ?? []).map((word) =>
+        word.replace(/'([^']*)'|"([^"]*)"/g, (_, single, double) => single ?? double),
+    );
+
 const readFixture = async (): Promise<Fixture> =>
     JSON.parse(await Bun.file(fixturePath).text()) as Fixture;
 const writeFixture = async (fixture: Fixture): Promise<void> => {
@@ -305,7 +311,7 @@ if (commandArgs[0] === "session" && commandArgs[1] === "start") {
     const resume = Boolean(session.agent_session_id);
     const conversation = session.agent_session_id || "00000000-0000-4000-8000-000000000001";
     fixture.lastLaunchArgs = [
-        ...(session.extraArgs?.split(" ") ?? []),
+        ...splitShellWords(session.extraArgs ?? ""),
         resume ? "--resume" : "--session-id",
         conversation,
     ];
