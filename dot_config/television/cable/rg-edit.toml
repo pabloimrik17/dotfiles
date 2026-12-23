@@ -4,7 +4,8 @@ description = "Ripgrep search and open in editor at exact line"
 requirements = ["rg", "bat"]
 
 [source]
-command = "rg --line-number --no-heading --color=never '.*'"
+# A colon in a path makes `file:line:text` ambiguous, so those paths are not searched.
+command = "rg --line-number --no-heading --color=never --glob '!*:*' '.*'"
 output = "{0}"
 
 [preview]

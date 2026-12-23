@@ -18,12 +18,16 @@ const channel = Bun.TOML.parse(
     ).text(),
 ) as {
     metadata: { requirements: string[] };
+    source: { command: string };
     preview: { command: string };
     actions: { open: { command: string; mode: string } };
 };
 
 const realGit = Bun.which("git");
 if (!realGit) throw new Error("git not found");
+
+const realRg = Bun.which("rg");
+if (!realRg) throw new Error("rg not found");
 
 // Imitates tv 0.15.9 (string_pipeline 0.13.0) for `{split:\::N}` and `{split:\::N|replace:s/P/R/g}`:
 // no shell escaping, an index past the end gives the last field, and R is used raw, so `\'` keeps its backslash.
@@ -287,6 +291,44 @@ describe.each(shells)("%s", (_name, shell) => {
             expect(result.stdout.toString()).toBe("");
         },
     );
+
+    test("each entry the source lists opens its own file or is rejected", () => {
+        const cwd = newDir("plain");
+        const contents: Record<string, string> = {
+            a: "in a\n".repeat(8),
+            "a:7:b.ts": "in colon file\n",
+            "log-10:30:00.txt": "in stamped file\n",
+        };
+        for (const [file, text] of Object.entries(contents)) {
+            writeFileSync(path.join(cwd, file), text);
+        }
+        const source = Bun.spawnSync([...shell, channel.source.command], {
+            cwd,
+            env: { PATH: `${path.dirname(realRg!)}:/usr/bin:/bin`, HOME: base },
+            stdin: "ignore",
+        });
+        const entries = source.stdout.toString().split("\n").slice(0, -1);
+        expect(entries.filter((entry) => entry.endsWith(":in a"))).toHaveLength(8);
+
+        const wrong: string[] = [];
+        for (const entry of entries) {
+            const result = spawnOpen(shell, {
+                cwd,
+                line: entry,
+                stubs: withoutWebstorm,
+                ssh: undefined,
+            });
+            const opened = result.stdout.toString();
+            if (result.exitCode !== 0 && opened === "") continue;
+            const [, at, file] = opened.split("\n");
+            const text = entry.slice(entry.lastIndexOf(":") + 1);
+            const origin = Object.keys(contents).find((name) => contents[name].includes(text))!;
+            if (file !== path.join(cwd, origin)) {
+                wrong.push(`${entry} -> ${at} ${path.basename(file)}`);
+            }
+        }
+        expect(wrong).toEqual([]);
+    });
 
     const quotedNames = ["it's.md", "x';touch PWNED;'.md", "x';touch PWNED;#.md"];
 
