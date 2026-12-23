@@ -101,11 +101,12 @@ type OpenOptions = {
     ssh: string | undefined;
     pwd?: string;
     template?: string;
+    gitEnv?: Record<string, string>;
 };
 
 function spawnOpen(
     shell: string[],
-    { cwd, line, stubs, ssh, pwd, template = channel.actions.open.command }: OpenOptions,
+    { cwd, line, stubs, ssh, pwd, template = channel.actions.open.command, gitEnv }: OpenOptions,
 ) {
     const env: Record<string, string> = {
         PATH: `${stubs}:/usr/bin:/bin`,
@@ -113,6 +114,7 @@ function spawnOpen(
         GIT_CONFIG_GLOBAL: "/dev/null",
         GIT_CONFIG_NOSYSTEM: "1",
         GIT_CEILING_DIRECTORIES: base,
+        ...gitEnv,
     };
     if (ssh !== undefined) env.SSH_CONNECTION = ssh;
     if (pwd !== undefined) env.PWD = pwd;
@@ -175,6 +177,32 @@ describe.each(shells)("%s", (_name, shell) => {
             argv: ["--line", "7", path.join(dir, "notes.txt")],
         });
     });
+
+    test.each(["GIT_DIR", "GIT_WORK_TREE", "GIT_DIR GIT_WORK_TREE"])(
+        "an inherited %s does not choose the project",
+        (names) => {
+            const other = newDir("other");
+            gitInit(other);
+            const inherited: Record<string, string> = {
+                GIT_DIR: path.join(other, ".git"),
+                GIT_WORK_TREE: other,
+            };
+            const gitEnv = Object.fromEntries(names.split(" ").map((n) => [n, inherited[n]!]));
+            const root = newDir("repo");
+            gitInit(root);
+            mkdirSync(path.join(root, "src"));
+            const dir = newDir("plain");
+            const options = { stubs: withWebstorm, ssh: undefined, gitEnv };
+
+            const inRepo = open(shell, { ...options, cwd: root, line: "src/main.rs:42:x" });
+            const outside = open(shell, { ...options, cwd: dir, line: "notes.txt:7:todo" });
+
+            expect([inRepo.argv, outside.argv]).toEqual([
+                [root, "--line", "42", path.join(root, "src/main.rs")],
+                ["--line", "7", path.join(dir, "notes.txt")],
+            ]);
+        },
+    );
 
     test("a path with spaces stays one argument", () => {
         const root = newDir("my repo");
