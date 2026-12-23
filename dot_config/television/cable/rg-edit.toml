@@ -9,7 +9,7 @@ output = "{0}"
 
 [preview]
 # tv pastes fields into the shell command unescaped, so a quote in a file name could run code; `replace` escapes it.
-command = "bat -n --color=always --highlight-line '{split:\\::1|replace:s/'/'\\''/g}' '{split:\\::0|replace:s/'/'\\''/g}'"
+command = "bat -n --color=always --highlight-line '{split:\\::1|replace:s/'/'\\''/g}' -- '{split:\\::0|replace:s/'/'\\''/g}'"
 
 [ui]
 preview_panel = { size = 60 }

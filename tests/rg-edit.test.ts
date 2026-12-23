@@ -285,9 +285,25 @@ describe.each(shells)("%s", (_name, shell) => {
         });
         expect(existsSync(path.join(cwd, "PWNED"))).toBe(false);
         expect(result.stdout.toString()).toBe(
-            `bat\n-n\n--color=always\n--highlight-line\n3\n${file}\n`,
+            `bat\n-n\n--color=always\n--highlight-line\n3\n--\n${file}\n`,
         );
     });
+
+    test.each(["-x.ts", "--version", "-notes.md", "--pager=touch PWNED"])(
+        "the preview passes the file name %s as data, not as an option",
+        (file) => {
+            const result = spawnOpen(shell, {
+                cwd: newDir("plain"),
+                line: `${file}:3:hello`,
+                stubs: withoutWebstorm,
+                ssh: undefined,
+                template: channel.preview.command,
+            });
+            expect(result.stdout.toString()).toBe(
+                `bat\n-n\n--color=always\n--highlight-line\n3\n--\n${file}\n`,
+            );
+        },
+    );
 
     test.each([
         ["action", channel.actions.open.command],
