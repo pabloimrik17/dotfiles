@@ -30,6 +30,8 @@ import {
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const helper = path.join(repositoryRoot, "dot_local", "bin", "executable_ghd-aoe");
 const benchmark = path.join(import.meta.dir, "benchmarks", "ghd-aoe-haiku.ts");
+const shim = path.join(repositoryRoot, "dot_local", "bin", "shims", "executable_claude");
+const firstConversation = "00000000-0000-4000-8000-000000000001";
 const fixtureCli = path.join(import.meta.dir, "fixtures", "ghd-aoe-cli.ts");
 const temporaryDirectories: string[] = [];
 setDefaultTimeout(15_000);
@@ -262,6 +264,7 @@ async function setup(overrides: Partial<FixtureState> = {}): Promise<Harness> {
         ...gitEnvironment(root),
         PATH: bin + path.delimiter + process.env.PATH,
         HOME: home,
+        CLAUDE_CONFIG_DIR: path.join(home, ".claude"),
         GHD_AOE_STATE_HOME: stateRoot,
         GHD_AOE_CLAUDE_BIN: path.join(bin, "claude"),
         GHD_AOE_CLAUDE_SHIM: path.join(home, ".local", "bin", "shims", "claude"),
@@ -298,6 +301,26 @@ async function readFixture(harness: Harness): Promise<FixtureState> {
 
 async function writeFixture(harness: Harness, fixture: FixtureState): Promise<void> {
     await writeFile(harness.fixturePath, JSON.stringify(fixture, null, 2) + "\n");
+}
+
+function transcriptPath(harness: Harness, conversation: string): string {
+    return path.join(
+        harness.env.CLAUDE_CONFIG_DIR!,
+        "projects",
+        "fixture",
+        conversation + ".jsonl",
+    );
+}
+
+async function writeTranscript(harness: Harness, conversation: string): Promise<void> {
+    const file = transcriptPath(harness, conversation);
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, "{}\n");
+}
+
+async function markerState(harness: Harness): Promise<string> {
+    const marker = path.join(harness.stateRoot, "reviews", "session-1.json");
+    return JSON.parse(await readFile(marker, "utf8")).launchState;
 }
 
 async function calls(
@@ -743,6 +766,9 @@ describe("durable identity, reuse, and recovery", () => {
         expect(
             recorded.filter((call) => call.command === "aoe" && call.args.includes("start")),
         ).toHaveLength(0);
+        expect((await readFixture(harness)).sessions[0]!.cmdOverride).toBe(
+            harness.env.GHD_AOE_CLAUDE_SHIM,
+        );
 
         const recordFiles = await readdir(path.join(harness.stateRoot, "records"));
         expect(recordFiles).toHaveLength(1);
@@ -1025,6 +1051,7 @@ describe("session revival", () => {
                 fixture.failures = scenario.failures;
                 fixture.lifecycle = scenario.lifecycle;
                 await writeFixture(harness, fixture);
+                await writeTranscript(harness, before.agent_session_id!);
                 harness.env.GHD_AOE_REVIVE_TIMEOUT_MS = "300";
 
                 const failed = await run(harness, modality);
@@ -1125,6 +1152,7 @@ describe("session revival", () => {
                     });
                     const before = { ...fixture.sessions[0]! };
                     await writeFixture(harness, fixture);
+                    await writeTranscript(harness, before.agent_session_id!);
                     await writeFile(harness.logPath, "");
                     const result = await run(harness, modality);
                     expect(result.exitCode).toBe(0);
@@ -1278,6 +1306,7 @@ describe("session revival with lagging daemon reads", () => {
                 fixture.runtime = [];
                 fixture.lifecycle = { staleReads: 2 };
                 await writeFixture(harness, fixture);
+                await writeTranscript(harness, fixture.sessions[0]!.agent_session_id!);
                 await writeFile(harness.logPath, "");
 
                 const result = await run(harness, modality);
@@ -1306,7 +1335,9 @@ describe("review lifecycle", () => {
             "--session-id",
             "00000000-0000-4000-8000-000000000001",
         ]);
-        expect(fixture.lastCommandOverride).toBe(harness.env.GHD_AOE_CLAUDE_SHIM);
+        expect(fixture.lastCommandOverride).toBe(
+            `PATH='${path.dirname(harness.env.GHD_AOE_CLAUDE_SHIM!)}:${harness.env.PATH}' claude`,
+        );
         const addCall = (await calls(harness)).find(
             (call) => call.command === "aoe" && call.args.includes("add"),
         );
@@ -1356,6 +1387,98 @@ describe("review lifecycle", () => {
         expect(retry.stderr).toContain("recorded conversation is missing");
         expect((await readFixture(harness)).starts).toBe(1);
     });
+
+    // The shim in the new pane may read the marker after F returns, and it refuses the
+    // first launch of a review marked started.
+    test("marks a review started only once its conversation has a transcript", async () => {
+        const harness = await setup();
+        expect((await run(harness, "review")).stdout).toContain("started");
+        expect(await markerState(harness)).toBe("registered");
+
+        await rm(transcriptPath(harness, firstConversation));
+        expect((await run(harness, "review")).stdout).toContain("running");
+        expect(await markerState(harness)).toBe("registered");
+
+        await writeTranscript(harness, firstConversation);
+        expect((await run(harness, "review")).stdout).toContain("running");
+        expect(await markerState(harness)).toBe("started");
+    });
+
+    test("does not start afresh a review the shim marked started", async () => {
+        const harness = await setup({ failures: { start: true } });
+        expect((await run(harness, "review")).exitCode).toBe(1);
+        expect(await markerState(harness)).toBe("registered");
+
+        const claude = path.join(harness.env.HOME!, ".local", "bin", "claude");
+        await writeFile(claude, "#!/bin/sh\n");
+        await chmod(claude, 0o755);
+        const launch = await runProcess(
+            "/bin/sh",
+            [shim, "/autonomous:review-team owner/dotfiles#123"],
+            {
+                cwd: harness.worktree,
+                env: { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
+            },
+        );
+        expect(launch.exitCode).toBe(0);
+        const fixture = await readFixture(harness);
+        fixture.failures.start = false;
+        await writeFixture(harness, fixture);
+
+        const refused = await run(harness, "review");
+        expect(refused.exitCode).toBe(1);
+        expect(refused.stderr).toContain("recorded conversation is missing");
+        expect((await readFixture(harness)).starts ?? 0).toBe(0);
+        expect(await markerState(harness)).toBe("started");
+    });
+
+    test("refuses to resume a conversation whose transcript is gone", async () => {
+        const harness = await setup();
+        expect((await run(harness, "review")).exitCode).toBe(0);
+        const fixture = await readFixture(harness);
+        fixture.runtime = [];
+        await writeFixture(harness, fixture);
+        await rm(transcriptPath(harness, firstConversation));
+        const retry = await run(harness, "review");
+        expect(retry.exitCode).toBe(1);
+        expect(retry.stdout).toBe("");
+        expect(retry.stderr).toContain("recorded conversation is missing");
+        expect((await readFixture(harness)).starts).toBe(1);
+    });
+
+    test.each(["/autonomous:review-team", "/review-team"])(
+        "never starts afresh a review registered with the shim's path and %s in two words",
+        async (command) => {
+            const harness = await setup();
+            expect((await run(harness, "review")).exitCode).toBe(0);
+            const fixture = await readFixture(harness);
+            Object.assign(fixture.sessions[0]!, {
+                cmdOverride: harness.env.GHD_AOE_CLAUDE_SHIM,
+                extraArgs: command + " owner/dotfiles#123",
+                agent_session_id: null,
+            });
+            await writeFixture(harness, fixture);
+            const markerPath = path.join(harness.stateRoot, "reviews", "session-1.json");
+            const marker = JSON.parse(await readFile(markerPath, "utf8"));
+            await writeFile(markerPath, JSON.stringify({ ...marker, launchState: "started" }));
+
+            expect((await run(harness, "review")).stdout).toContain("running");
+            expect(await markerState(harness)).toBe("started");
+
+            fixture.runtime = [];
+            await writeFixture(harness, fixture);
+            const refused = await run(harness, "review");
+            expect(refused.exitCode).toBe(1);
+            expect(refused.stderr).toContain("recorded conversation is missing");
+            expect((await readFixture(harness)).starts).toBe(1);
+
+            const fromAoE = await runProcess("/bin/sh", [shim, command, "owner/dotfiles#123"], {
+                cwd: harness.worktree,
+                env: { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
+            });
+            expect(fromAoE.exitCode).toBe(65);
+        },
+    );
 
     test("retains a registered association after startup failure", async () => {
         const harness = await setup({ failures: { start: true } });

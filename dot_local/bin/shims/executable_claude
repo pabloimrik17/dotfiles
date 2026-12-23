@@ -118,6 +118,7 @@ fi
 managed_review=false
 review_ref=""
 review_launch_state=""
+first_review_launch=false
 case "$AOE_INSTANCE_ID" in
   [A-Za-z0-9]*)
     case "$AOE_INSTANCE_ID" in
@@ -161,22 +162,30 @@ if [ "$managed_review" = true ]; then
     [ "$argument" = "--session-id" ] && has_fresh_session=true
   done
 
-  if [ "$review_launch_state" = "started" ] && [ "$has_fresh_session" = true ]; then
+  # /review-team: reviews registered before the switch still carry it; drop once none remain.
+  instruction_words=0
+  for review_command in /autonomous:review-team /review-team; do
+    if [ "${1-}" = "$review_command $review_ref" ]; then
+      instruction_words=1
+      break
+    elif [ "${1-}" = "$review_command" ] && [ "${2-}" = "$review_ref" ]; then
+      instruction_words=2
+      break
+    fi
+  done
+
+  # AoE may name no conversation at all, so the instruction alone also marks a fresh launch.
+  # Other launches pass: a claude started inside the review inherits its AOE_* variables.
+  if [ "$review_launch_state" = "started" ] && [ "$has_resume" = false ] &&
+    { [ "$has_fresh_session" = true ] || [ "$instruction_words" -gt 0 ]; }; then
     printf 'claude shim: cannot resume managed review %s; AoE supplied a fresh session\n' "$AOE_INSTANCE_ID" >&2
     exit 65
   fi
 
   if [ "$has_resume" = true ]; then
-    # /review-team: reviews registered before the switch still carry it; drop once none remain.
-    for review_command in /autonomous:review-team /review-team; do
-      if [ "${1-}" = "$review_command $review_ref" ]; then
-        shift
-        break
-      elif [ "${1-}" = "$review_command" ] && [ "${2-}" = "$review_ref" ]; then
-        shift 2
-        break
-      fi
-    done
+    shift "$instruction_words"
+  elif [ "$review_launch_state" = "registered" ] && [ "$instruction_words" -gt 0 ]; then
+    first_review_launch=true
   fi
 fi
 
@@ -186,5 +195,15 @@ fi
 if [ ! -x "$REAL_CLAUDE" ]; then
   printf 'claude shim: real claude not found at %s\n' "$REAL_CLAUDE" >&2
   exit 127
+fi
+
+# AoE can start the review again without ghd-aoe, so the first launch is recorded here.
+# A failed write must not stop it.
+if [ "$first_review_launch" = true ] &&
+  marker_update=$(mktemp "$review_marker.XXXXXX" 2>/dev/null); then
+  {
+    jq '.launchState = "started"' "$review_marker" >"$marker_update" &&
+      mv -f "$marker_update" "$review_marker"
+  } 2>/dev/null || rm -f "$marker_update"
 fi
 exec "$REAL_CLAUDE" "$@"

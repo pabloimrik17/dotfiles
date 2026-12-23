@@ -1,6 +1,16 @@
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { chmod, mkdir, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import {
+    chmod,
+    mkdir,
+    readdir,
+    readFile,
+    realpath,
+    rename,
+    rm,
+    stat,
+    writeFile,
+} from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
 
@@ -857,6 +867,20 @@ async function reviveSession(
     return session;
 }
 
+function claudeShim(env: NodeJS.ProcessEnv): string {
+    return (
+        env.GHD_AOE_CLAUDE_SHIM ||
+        path.join(env.HOME || homedir(), ".local", "bin", "shims", "claude")
+    );
+}
+
+// aoe records and resumes a conversation only when the command's program is `claude`
+// itself, so the shim is selected through PATH instead of by its own path.
+function reviewCommand(env: NodeJS.ProcessEnv): string {
+    const search = [path.dirname(claudeShim(env)), env.PATH].filter(Boolean).join(path.delimiter);
+    return `PATH='${search.replaceAll("'", "'\\''")}' claude`;
+}
+
 async function registerSession(options: {
     profile: string;
     modality: Modality;
@@ -890,9 +914,6 @@ async function registerSession(options: {
     };
     await atomicJsonWrite(options.stateFile, options.record);
 
-    const shim =
-        options.env.GHD_AOE_CLAUDE_SHIM ||
-        path.join(options.env.HOME || homedir(), ".local", "bin", "shims", "claude");
     const args = aoeArgs(
         options.profile,
         "add",
@@ -904,7 +925,7 @@ async function registerSession(options: {
         "--tool",
         "claude",
         "--cmd-override",
-        shim,
+        options.modality === "review" ? reviewCommand(options.env) : claudeShim(options.env),
     );
     if (options.modality === "review") {
         args.push("--extra-args", `'/autonomous:review-team ${options.reviewRef}'`);
@@ -971,10 +992,24 @@ async function runningSessionIds(
     );
 }
 
+async function hasTranscript(conversation: string, env: NodeJS.ProcessEnv): Promise<boolean> {
+    if (!/^[A-Za-z0-9-]+$/.test(conversation)) return false;
+    const projects = path.join(
+        env.CLAUDE_CONFIG_DIR || path.join(env.HOME || homedir(), ".claude"),
+        "projects",
+    );
+    for (const project of await readdir(projects).catch(() => [])) {
+        const transcript = path.join(projects, project, `${conversation}.jsonl`);
+        if (await stat(transcript).catch(() => undefined)) return true;
+    }
+    return false;
+}
+
 async function writeReviewMarker(
     root: string,
     profile: string,
     association: Association,
+    launchState: "registered" | "started",
 ): Promise<void> {
     await atomicJsonWrite(getReviewMarkerPath(root, association.id), {
         version: 1,
@@ -982,9 +1017,18 @@ async function writeReviewMarker(
         instanceId: association.id,
         worktree: association.worktree,
         reviewRef: association.reviewRef,
-        launchState: association.launchState ?? "registered",
+        launchState,
         conversationId: association.conversationId,
     });
+}
+
+async function reviewMarkerState(root: string, instanceId: string): Promise<string | undefined> {
+    try {
+        return JSON.parse(await readFile(getReviewMarkerPath(root, instanceId), "utf8"))
+            .launchState;
+    } catch {
+        return undefined;
+    }
 }
 
 async function pullRequestRemote(
@@ -1088,11 +1132,11 @@ async function manageReview(options: {
         options.runner,
     );
     const running = await runningSessionIds(options.profile, options.env, options.runner);
+    const recorded = detail.agent_session_id;
     const conversation =
-        typeof detail.agent_session_id === "string" && detail.agent_session_id
-            ? detail.agent_session_id
-            : undefined;
-    const wasStarted = options.association.launchState === "started";
+        recorded && (await hasTranscript(recorded, options.env)) ? recorded : undefined;
+    const markerState = await reviewMarkerState(options.stateRoot, options.association.id);
+    const wasStarted = options.association.launchState === "started" || markerState === "started";
 
     if (conversation) {
         options.association.conversationId = conversation;
@@ -1101,11 +1145,20 @@ async function manageReview(options: {
     if (running.has(options.association.id)) {
         options.association.launchState = "started";
         await atomicJsonWrite(options.stateFile, options.record);
-        await writeReviewMarker(options.stateRoot, options.profile, options.association);
+        // Without a transcript the existing marker stands: the shim of a first launch may
+        // not have read it yet, and marks the review started itself.
+        if (conversation || !markerState) {
+            await writeReviewMarker(
+                options.stateRoot,
+                options.profile,
+                options.association,
+                "started",
+            );
+        }
         return "running";
     }
     if (wasStarted && !conversation) {
-        await writeReviewMarker(options.stateRoot, options.profile, options.association);
+        await writeReviewMarker(options.stateRoot, options.profile, options.association, "started");
         throw new Error(
             `Cannot resume review ${options.association.id}: its recorded conversation is missing; refusing a fresh replacement`,
         );
@@ -1123,7 +1176,14 @@ async function manageReview(options: {
     }
 
     await atomicJsonWrite(options.stateFile, options.record);
-    await writeReviewMarker(options.stateRoot, options.profile, options.association);
+    // The shim in the new pane marks a first launch started, because it refuses a review
+    // already marked so and may read the marker only after this returns.
+    await writeReviewMarker(
+        options.stateRoot,
+        options.profile,
+        options.association,
+        conversation ? "started" : "registered",
+    );
     const result = await options.runner(
         "aoe",
         aoeArgs(options.profile, "session", "start", options.association.id),
@@ -1142,7 +1202,6 @@ async function manageReview(options: {
         options.association.conversationId = after.agent_session_id;
     }
     await atomicJsonWrite(options.stateFile, options.record);
-    await writeReviewMarker(options.stateRoot, options.profile, options.association);
     return conversation ? "resumed" : "started";
 }
 
