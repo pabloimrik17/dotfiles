@@ -246,7 +246,7 @@ describe.each(shells)("%s", (_name, shell) => {
 
     // vim runs `+<text>` as an Ex command, so `+!cmd` from a file name would execute cmd.
     test.each(["notes:!touch X", "a:12|!touch X"])(
-        "the vim fallback gets no + argument but a line number for the file %s",
+        "the vim fallback rejects the file %s instead of opening it",
         (file) => {
             const result = spawnOpen(shell, {
                 cwd: newDir("plain"),
@@ -254,11 +254,9 @@ describe.each(shells)("%s", (_name, shell) => {
                 stubs: withoutWebstorm,
                 ssh: undefined,
             });
-            const plusArgs = result.stdout
-                .toString()
-                .split("\n")
-                .filter((arg) => arg.startsWith("+"));
-            expect(plusArgs.filter((arg) => !/^\+\d+$/.test(arg))).toEqual([]);
+            expect(result.exitCode).not.toBe(0);
+            expect(result.stderr.toString()).toContain("no line number");
+            expect(result.stdout.toString()).toBe("");
         },
     );
 
