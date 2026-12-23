@@ -330,6 +330,23 @@ describe.each(shells)("%s", (_name, shell) => {
         expect(wrong).toEqual([]);
     });
 
+    test.each([
+        ["only a file with a colon in its name", ["a:b.ts"]],
+        ["no files", []],
+    ])("tv lists no match in a directory with %s", (_case, files) => {
+        const cwd = newDir("plain");
+        for (const file of files) writeFileSync(path.join(cwd, file), "hello\n");
+        const source = Bun.spawnSync([...shell, channel.source.command], {
+            cwd,
+            env: { PATH: `${path.dirname(realRg!)}:/usr/bin:/bin`, HOME: base },
+            stdin: "ignore",
+        });
+        const stdout = source.stdout.toString();
+        // tv 0.15.9 drops blank lines, but with no stdout at all it lists its own notice and stderr.
+        expect(stdout).not.toBe("");
+        expect(stdout.trim()).toBe("");
+    });
+
     const quotedNames = ["it's.md", "x';touch PWNED;'.md", "x';touch PWNED;#.md"];
 
     test.each(quotedNames)("the action passes the file name %s as data", (file) => {

@@ -5,7 +5,8 @@ requirements = ["rg", "bat"]
 
 [source]
 # A colon in a path makes `file:line:text` ambiguous, so those paths are not searched.
-command = "rg --line-number --no-heading --color=never --glob '!*:*' '.*'"
+# With empty stdout, tv lists its own notice and rg's stderr; a blank line is dropped.
+command = "rg --line-number --no-heading --color=never --glob '!*:*' '.*' || echo"
 output = "{0}"
 
 [preview]
