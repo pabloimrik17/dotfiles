@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stands in for `npx -y skills` in install-script tests. The global skills list
+# Stands in for `npx -y skills` in tests. The global skills list
 # lives in $SKILLS_STATE; installed names listed in $FAIL_ADDS fail to install,
 # and list calls from number $FAIL_LISTS_FROM on fail.
 # Like skills.sh, a skill gets one folder under ~/.agents/skills and a Claude
