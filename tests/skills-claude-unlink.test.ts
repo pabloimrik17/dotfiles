@@ -227,6 +227,25 @@ describe("update-extra removes leaked Claude Code skill links", () => {
         },
     );
 
+    test.each([
+        ["present", true],
+        ["absent", false],
+    ])("keeps links that end in .. with ~/.agents/skills %s", (_label, agentsExist) => {
+        const box = machine();
+        if (agentsExist) mkdirSync(box.agents, { recursive: true });
+        const kept = [
+            link(box, "tdd", `${box.agents}/..`),
+            link(box, "teach", "../../.agents/skills/../."),
+        ];
+        const result = updateExtra(box);
+
+        expect(result.exitCode, result.stderr).toBe(0);
+        for (const file of kept) {
+            expect(present(file), file).toBe(true);
+            expect(result.stderr).toContain(`kept ${file}`);
+        }
+    });
+
     test("keeps a skill meant for Claude Code and an unlisted one", () => {
         const box = machine();
         const meant = link(box, "tuicr", skillFolder(box.agents, "tuicr"));
