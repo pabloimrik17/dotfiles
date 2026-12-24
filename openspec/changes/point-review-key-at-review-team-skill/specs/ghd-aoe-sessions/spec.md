@@ -89,5 +89,5 @@ A newly registered review SHALL start in the background with `/autonomous:review
 #### Scenario: Stopped review registered with the old command
 
 - **WHEN** the user presses `F` for a stopped review that was registered with `/review-team owner/repo#N`
-- **THEN** its conversation resumes
-- **AND** no review instruction is submitted under either name
+- **THEN** the integration reports failed resumption, because AoE recorded no conversation for it
+- **AND** no review instruction is submitted under either name and no fresh review starts
