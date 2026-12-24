@@ -15,9 +15,9 @@ No task runs `update-extra` or `skills-claude-unlink` against the real HOME (des
 
 ## 3. Docs
 
-- [ ] 3.1 Update the `update-extra` line in `README.md` with the `update-readme` skill, and verify it names the cleanup
-- [ ] 3.2 Update the `update-extra` and flat `code-review` entries in `docs/manual.html` with the `update-manual` skill, and verify they say what is removed and kept
-- [ ] 3.3 Update the Matt Pocock row of `.agents/skills/sync-agent-config/parity.md`, and verify it names the cleanup
+- [x] 3.1 Update the `update-extra` line in `README.md` with the `update-readme` skill, and verify it names the cleanup
+- [x] 3.2 Update the `update-extra` and flat `code-review` entries in `docs/manual.html` with the `update-manual` skill, and verify they say what is removed and kept
+- [x] 3.3 Update the Matt Pocock row of `.agents/skills/sync-agent-config/parity.md`, and verify it names the cleanup
 
 ## 4. Integration
 

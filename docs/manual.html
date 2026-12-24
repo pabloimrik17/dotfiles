@@ -3059,11 +3059,16 @@
                                 <td><code>update-extra</code></td>
                                 <td>
                                     Update tools that are neither brew-managed nor self-updating: gh
-                                    extensions, you-should-use, skills.sh globals, plannotator,
-                                    Catppuccin themes, tv channels, fallow &mdash; a failing step
-                                    reports and continues; summary at the end. The single
-                                    Plannotator step uses the official non-interactive installer;
-                                    Git is installed earlier in setup
+                                    extensions, you-should-use, skills.sh globals, skills.sh Claude
+                                    links, plannotator, Catppuccin themes, tv channels, fallow
+                                    &mdash; a failing step reports and continues; summary at the
+                                    end. The single Plannotator step uses the official
+                                    non-interactive installer; Git is installed earlier in setup.
+                                    The Claude links step removes
+                                    <code>~/.claude/skills</code> links into
+                                    <code>~/.agents/skills</code> under names the installer keeps
+                                    out of Claude Code; real folders and links elsewhere are kept,
+                                    with a warning
                                 </td>
                             </tr>
                         </tbody>
@@ -4170,7 +4175,10 @@
                                 <td>
                                     Installed once no <code>code-review</code> from another source
                                     remains; the install script warns if
-                                    <code>~/.claude/skills/code-review</code> exists
+                                    <code>~/.claude/skills/code-review</code> exists.
+                                    <code>update-extra</code> removes it if it is a link into
+                                    <code>~/.agents/skills</code>; a real folder or a link elsewhere
+                                    is kept, with a warning
                                 </td>
                             </tr>
                         </tbody>
