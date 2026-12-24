@@ -64,7 +64,7 @@ Made without a human (the task is AFK):
 Made during implementation:
 
 7. The helper writes removals to stdout and warnings to stderr. Without a `~/.claude/skills` it
-   prints nothing and succeeds.
+   prints nothing and succeeds; one that exists but cannot be entered makes it fail.
 8. The review team check is proven in a temporary HOME: its `plan` skips `code-review` as shadowed
    with a leaked link and lists it again after the helper. The real HOME proves nothing alone, because
    its `code-review` link had already been removed by hand.
