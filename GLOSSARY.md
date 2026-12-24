@@ -207,5 +207,5 @@ A user skill taking the flat name of a built-in command, so the slash command ru
 _Avoid_: override, conflict
 
 **Skill channel**:
-The way an agent receives a skill: a plugin for Claude Code; skills.sh for OpenCode, Junie and Codex. Each agent gets each skill through one channel.
+The way an agent receives a skill: a plugin, skills.sh or `gh skill`. The channel is set per skill and agent: Matt Pocock's skills and TypeSafe, for example, reach Claude Code as plugins and OpenCode, Junie and Codex through skills.sh.
 _Avoid_: source, install method
