@@ -195,6 +195,38 @@ describe("update-extra removes leaked Claude Code skill links", () => {
         },
     );
 
+    test.each([
+        ["present", true],
+        ["absent", false],
+    ])(
+        "removes links spelled with a trailing / or /. with ~/.agents/skills %s",
+        (_label, agentsExist) => {
+            const box = machine();
+            const leaked = [
+                ["tdd", "/"],
+                ["teach", "//"],
+                ["wizard", "/."],
+                ["triage", "/.//"],
+            ].map(([name, ending]) => {
+                if (agentsExist) skillFolder(box.agents, name!);
+                return link(box, name!, `../../.agents/skills/${name}${ending}`);
+            });
+            const kept = [
+                link(box, "research", "../../mine/skills/research/.//"),
+                link(box, "handoff", `${box.agents}/.`),
+                link(box, "prototype", `${box.agents}//`),
+            ];
+            const result = updateExtra(box);
+
+            expect(result.exitCode, result.stderr).toBe(0);
+            for (const file of leaked) expect(present(file), file).toBe(false);
+            for (const file of kept) {
+                expect(present(file), file).toBe(true);
+                expect(result.stderr).toContain(`kept ${file}`);
+            }
+        },
+    );
+
     test("keeps a skill meant for Claude Code and an unlisted one", () => {
         const box = machine();
         const meant = link(box, "tuicr", skillFolder(box.agents, "tuicr"));

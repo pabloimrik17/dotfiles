@@ -50,7 +50,14 @@ links_into_shared() {
         /*) ;;
         *) target="$claude_physical/$target" ;;
     esac
-    target="${target%/}"
+    while :; do
+        case "$target" in
+            */) target="${target%/}" ;;
+            */.) target="${target%/.}" ;;
+            */..) return 1 ;;
+            *) break ;;
+        esac
+    done
     parent="${target%/*}"
     if [ -n "$shared_physical" ]; then
         [ "$(physical "$parent")" = "$shared_physical" ]
