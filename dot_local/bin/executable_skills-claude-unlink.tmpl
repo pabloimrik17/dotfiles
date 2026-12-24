@@ -54,6 +54,7 @@ links_into_shared() {
         case "$target" in
             */) target="${target%/}" ;;
             */.) target="${target%/.}" ;;
+            # Names a parent directory, never a skill; ${target%/*} would misjudge it.
             */..) return 1 ;;
             *) break ;;
         esac
@@ -62,6 +63,8 @@ links_into_shared() {
     if [ -n "$shared_physical" ]; then
         [ "$(physical "$parent")" = "$shared_physical" ]
     else
+        # No $shared_dir to cd into, so compare text. Relative targets start from the
+        # physical $claude_dir; absolute ones may spell $HOME as written.
         parent="$(normalize "$parent")"
         [ "$parent" = "$shared_dir" ] || [ "$parent" = "$home_physical/.agents/skills" ]
     fi
