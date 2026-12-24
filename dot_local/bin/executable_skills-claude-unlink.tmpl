@@ -38,7 +38,7 @@ normalize() {
 }
 
 [ -d "$claude_dir" ] || exit 0
-claude_physical="$(physical "$claude_dir")" || exit 1
+claude_physical="$(physical "$claude_dir")" || { echo "skills-claude-unlink: cannot enter $claude_dir" >&2; exit 1; }
 shared_physical="$(physical "$shared_dir")"
 # Removing here would take the skill from the other agents.
 [ "$claude_physical" != "$shared_physical" ] || exit 0
