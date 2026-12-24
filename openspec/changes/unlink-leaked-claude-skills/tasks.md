@@ -4,14 +4,14 @@ No task runs `update-extra` or `skills-claude-unlink` against the real HOME (des
 
 ## 1. Test first
 
-- [ ] 1.1 Give `tests/fixtures/skills-npx-stub.sh` an `update` command that creates relative links under `~/.claude/skills` for the skills a test names, and verify `bun test tests/install-script.test.ts` still passes
-- [ ] 1.2 Add `tests/skills-claude-unlink.test.ts`: render the helper, run the real skills steps and `_update_extra_step` from `dot_zshrc.tmpl` under `/bin/zsh -f` in a temporary HOME. Cover a leaked, an absolute and a dangling link, a real folder, a foreign link, a skill meant for Claude Code, a shared skills directory, a failed removal and a failed skills step. Verify it fails for the missing helper
+- [x] 1.1 Give `tests/fixtures/skills-npx-stub.sh` an `update` command that creates relative links under `~/.claude/skills` for the skills a test names, and verify `bun test tests/install-script.test.ts` still passes
+- [x] 1.2 Add `tests/skills-claude-unlink.test.ts`: render the helper, run the real skills steps and `_update_extra_step` from `dot_zshrc.tmpl` under `/bin/zsh -f` in a temporary HOME. Cover a leaked, an absolute and a dangling link, a real folder, a foreign link, a skill meant for Claude Code, a shared skills directory, a failed removal and a failed skills step. Verify it fails for the missing helper
 
 ## 2. Cleanup
 
-- [ ] 2.1 Add `dot_local/bin/executable_skills-claude-unlink.tmpl` as design.md decisions 1, 2, 3 and 5 describe, and verify the scenarios of task 1.2 that exercise it pass
-- [ ] 2.2 Add the step to `update-extra` right after the skills.sh step, and verify the whole new test file and `tests/claude-swap.test.ts` and `tests/agent-device.test.ts` pass
-- [ ] 2.3 Add a test that the rendered names equal the `skills add` calls the installer harness logs without `claude-code`, and verify it fails when one installer line is made unmatchable
+- [x] 2.1 Add `dot_local/bin/executable_skills-claude-unlink.tmpl` as design.md decisions 1, 2, 3 and 5 describe, and verify the scenarios of task 1.2 that exercise it pass
+- [x] 2.2 Add the step to `update-extra` right after the skills.sh step, and verify the whole new test file and `tests/claude-swap.test.ts` and `tests/agent-device.test.ts` pass
+- [x] 2.3 Add a test that the rendered names equal the `skills add` calls the installer harness logs without `claude-code`, and verify it fails when one installer line is made unmatchable
 
 ## 3. Docs
 
