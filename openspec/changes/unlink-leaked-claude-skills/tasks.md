@@ -21,8 +21,8 @@ No task runs `update-extra` or `skills-claude-unlink` against the real HOME (des
 
 ## 4. Integration
 
-- [ ] 4.1 Verify `bun test`, `bun run lint:oxfmt` and `openspec validate unlink-leaked-claude-skills --strict` pass
-- [ ] 4.2 Verify the review team's `plan` does not list `code-review` under `skipped` as shadowed
+- [x] 4.1 Verify `bun test`, `bun run lint:oxfmt` and `openspec validate unlink-leaked-claude-skills --strict` pass
+- [x] 4.2 Verify the review team's `plan` does not list `code-review` under `skipped` as shadowed
 
 ## Workflow follow-up
 

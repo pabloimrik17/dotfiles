@@ -61,6 +61,14 @@ Made without a human (the task is AFK):
 5. The user's wish to see the list before a real removal binds the agent stages: none of them runs the helper or `update-extra` against the real HOME, and the list is shown to the user in the task. No confirmation prompt is added, since the definition asks for no manual step.
 6. "`openspec validate --strict` passes" covers this change and the two specs it touches, so decision 7 fixes the warning already on `main`.
 
+Made during implementation:
+
+7. The helper writes removals to stdout and warnings to stderr. Without a `~/.claude/skills` it
+   prints nothing and succeeds.
+8. The review team check is proven in a temporary HOME: its `plan` skips `code-review` as shadowed
+   with a leaked link and lists it again after the helper. The real HOME proves nothing alone, because
+   its `code-review` link had already been removed by hand.
+
 ## Risks / Trade-offs
 
 - [The installer's line shape changes and the list shrinks silently] → the comparison test of decision 2.
