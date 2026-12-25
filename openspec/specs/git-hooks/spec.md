@@ -82,7 +82,7 @@ The commit-msg hook SHALL execute commitlint to validate the commit message.
 
 ### Requirement: Hooks use bunx
 
-Hook scripts SHALL use `bunx` to invoke JavaScript tools, consistent with Bun as the project runtime. The pre-commit and pre-push hooks SHALL check every lock platform with `mise lock --check`, run `mise install` in locked mode and invoke the path returned by `mise which gitleaks`. A failed check, install or lookup SHALL stop the hook before the scan. Other pinned binaries SHALL run through `mise x --`.
+Hook scripts SHALL use `bunx` to invoke JavaScript tools. The pre-commit and pre-push hooks SHALL run `mise install` in locked mode, then `mise lock --check` over every lock platform, and invoke the path returned by `mise which gitleaks`. A failed install, check or lookup SHALL stop the hook before the scan. The pre-push hook SHALL run osv-scanner from the path `mise which osv-scanner` returns; tools lint-staged starts SHALL run through `mise x --`.
 
 #### Scenario: Hook invocation uses bunx
 
@@ -92,12 +92,17 @@ Hook scripts SHALL use `bunx` to invoke JavaScript tools, consistent with Bun as
 #### Scenario: Pinned binary runs through mise
 
 - **WHEN** `.husky/pre-commit` and `.husky/pre-push` are inspected
-- **THEN** both run the Gitleaks binary returned by `mise which gitleaks` after the lock check and install
-- **AND** `.husky/pre-push` runs osv-scanner as `mise x -- osv-scanner`
+- **THEN** both run the Gitleaks binary returned by `mise which gitleaks` after the install and the lock check
+- **AND** `.husky/pre-push` runs the osv-scanner binary returned by `mise which osv-scanner`
+
+#### Scenario: Clone that mise does not trust yet
+
+- **WHEN** a developer commits or pushes from a fresh clone without having run `mise trust`
+- **THEN** the hook installs the tools, checks `mise.lock` and runs Gitleaks
 
 ### Requirement: Pre-push reports advisories on lockfile changes
 
-After the Secret scan, the pre-push hook SHALL scan `bun.lock` with `mise x -- osv-scanner scan source -L bun.lock --config osv-scanner.toml` only when `git diff origin/main...HEAD` shows a change to `bun.lock`. Findings and scanner errors of osv-scanner SHALL NOT stop the push. mise SHALL be required for every push, whether or not this scan runs.
+After the Secret scan, the pre-push hook SHALL scan `bun.lock` with the pinned osv-scanner and `osv-scanner.toml` only when `git diff origin/main...HEAD` shows a change to `bun.lock`. Findings, scanner errors and a failed lookup of osv-scanner SHALL NOT stop the push. mise SHALL be required for every push, whether or not this scan runs.
 
 #### Scenario: Lockfile unchanged
 
@@ -113,17 +118,17 @@ After the Secret scan, the pre-push hook SHALL scan `bun.lock` with `mise x -- o
 #### Scenario: Lockfile changed with findings
 
 - **WHEN** the branch changes `bun.lock` and the osv-scanner scan reports advisories or exits with an error
-- **THEN** the hook prints the findings and a line saying CI decides, and the push continues
+- **THEN** the hook prints the scanner's output and a line saying the push continues, and the push continues
 
 #### Scenario: No origin/main
 
 - **WHEN** `origin/main` does not exist locally
-- **THEN** the hook prints that the comparison failed and the manual scan command, and the push continues
+- **THEN** the hook prints that the comparison failed and osv-scanner is skipped, and the push continues
 
 #### Scenario: mise missing
 
 - **WHEN** `mise` is not on PATH, whether or not the branch changes `bun.lock`
-- **THEN** the hook prints one line naming `brew install mise` and the push fails
+- **THEN** the hook prints one line with the mise install page and the push fails
 
 #### Scenario: Same-named binary on PATH
 
@@ -181,12 +186,12 @@ The pre-commit and pre-push hooks SHALL fail with a single line telling the deve
 #### Scenario: Commit without mise
 
 - **WHEN** a developer without mise commits
-- **THEN** the commit is blocked with a one-line hint naming `brew install mise`
+- **THEN** the commit is blocked with a one-line hint linking the mise install page
 
 #### Scenario: Push without mise
 
 - **WHEN** a developer without mise pushes
-- **THEN** the push is blocked with a one-line hint naming `brew install mise`
+- **THEN** the push is blocked with a one-line hint linking the mise install page
 
 #### Scenario: Agent workflow commits
 

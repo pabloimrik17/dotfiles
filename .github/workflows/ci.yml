@@ -38,6 +38,7 @@ jobs:
 
     main:
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         # security-events: SARIF upload by the CVE gate.
         permissions:
             contents: read
@@ -48,10 +49,6 @@ jobs:
               with:
                   fetch-depth: 0
                   persist-credentials: false
-
-            - name: Require mise.lock
-              run: |
-                  test -f mise.lock || { echo "::error::mise.lock is missing, so the pinned tools cannot be installed locked."; exit 1; }
 
             - name: Cache mise downloads
               uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
