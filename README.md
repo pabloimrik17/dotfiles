@@ -309,7 +309,7 @@ brew install mise
 
 Without mise, the pre-commit and pre-push hooks stop with the install hint.
 
-`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks check every lock platform with `mise lock --check`, run `mise install` in locked mode and resolve Gitleaks with `mise which gitleaks`. An installation or lookup failure blocks the commit or push. CI installs all pinned tools and caches only downloads keyed by OS, architecture and the hash of `mise.lock`.
+`mise.toml` pins gitleaks, osv-scanner, zizmor, actionlint and shellcheck to exact versions, and `mise.lock` holds their download URLs and checksums for Linux x64, macOS ARM64 and macOS x64. Bun stays pinned in `.bun-version`. The hooks run `mise install` in locked mode, check every lock platform with `mise lock --check` and resolve Gitleaks with `mise which gitleaks`. A failed install, check or lookup blocks the commit or push. CI installs all pinned tools and caches only downloads keyed by OS, architecture and the hash of `mise.lock`.
 
 ### Secret scan
 
@@ -324,7 +324,7 @@ The Secret scan does not read a merge commit with three or more parents: git pri
 To scan by hand:
 
 ```sh
-mise lock --check && mise install && gitleaks_bin="$(mise which gitleaks)" &&
+mise install && mise lock --check && gitleaks_bin="$(mise which gitleaks)" &&
     "$gitleaks_bin" git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD"
 ```
 
@@ -361,9 +361,8 @@ After the Secret scan, the pre-push hook scans `bun.lock` with osv-scanner only 
 To scan by hand:
 
 ```sh
-mise install || exit 1
-scanner="$(mise which osv-scanner)" || exit 1
-"$scanner" scan source -L bun.lock --config osv-scanner.toml
+mise install && scanner="$(mise which osv-scanner)" &&
+    "$scanner" scan source -L bun.lock --config osv-scanner.toml
 ```
 
 Exit 0 means no advisories remain after the acceptances in `osv-scanner.toml`. Exit 1 means advisories were found, not necessarily blocking ones: CI blocks at CVSS 7.0 or more, or when a finding is unscored and not all of its advisories are LOW or MODERATE. Any other code is a scan error.

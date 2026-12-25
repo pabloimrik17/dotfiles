@@ -1,6 +1,7 @@
 command -v mise >/dev/null 2>&1 || { echo "pre-push: install mise (https://mise.jdx.dev/getting-started.html) to run the git hooks"; exit 1; }
-mise lock --check || exit 1
+# Install first: it trusts mise.toml on a fresh clone, which mise lock --check does not.
 mise install || exit 1
+mise lock --check || exit 1
 gitleaks_bin="$(mise which gitleaks)" || exit 1
 "$gitleaks_bin" git --redact -v --no-banner --ignore-gitleaks-allow --log-opts="--remerge-diff HEAD --not --remotes" || exit 1
 
