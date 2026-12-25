@@ -294,6 +294,24 @@ describe("update-extra removes leaked Claude Code skill links", () => {
         expect(result.stderr).toContain(box.claude);
     });
 
+    test("fails when a ~/.claude it cannot search hides the links", () => {
+        const box = machine();
+        const leaked = link(box, "tdd", skillFolder(box.agents, "tdd"));
+        const command = path.join(box.bin, "skills-claude-unlink");
+        writeExecutable(command, helper());
+        chmodSync(path.dirname(box.claude), 0o000);
+        let result: ReturnType<typeof run>;
+        try {
+            result = run([command], { HOME: box.home });
+        } finally {
+            chmodSync(path.dirname(box.claude), 0o755);
+        }
+
+        expect(result.exitCode, result.stderr).toBe(1);
+        expect(result.stderr).toContain(`skills-claude-unlink: cannot enter ${box.claude}`);
+        expect(present(leaked)).toBe(true);
+    });
+
     test("reports a failed removal after trying the other names and running the other steps", () => {
         const box = machine();
         const stuck = link(box, "tdd", skillFolder(box.agents, "tdd"));
