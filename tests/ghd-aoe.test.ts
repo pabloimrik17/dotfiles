@@ -897,6 +897,58 @@ describe("durable identity, reuse, and recovery", () => {
         ).toHaveLength(0);
     });
 
+    test("never starts afresh a stopped review registered before ghd-aoe", async () => {
+        const harness = await setup();
+        const fixture = await readFixture(harness);
+        fixture.sessions.push({
+            id: "session-1",
+            title: "review owner/dotfiles#123",
+            path: harness.worktree,
+            group: "Legacy group",
+            profile: "main",
+            agent_session_id: null,
+        });
+        await writeFixture(harness, fixture);
+        const result = await run(harness, "review");
+        expect(result).toMatchObject({ exitCode: 1, stdout: "" });
+        expect(result.stderr).toContain("Cannot resume review");
+        expect(
+            (await calls(harness)).filter(
+                (call) =>
+                    call.command === "aoe" &&
+                    (call.args.includes("start") || call.args.includes("add")),
+            ),
+        ).toHaveLength(0);
+        expect((await readFixture(harness)).starts).toBe(fixture.starts);
+        expect(await markerState(harness)).toBe("started");
+    });
+
+    test("leaves a running review registered before ghd-aoe alone", async () => {
+        const harness = await setup();
+        const fixture = await readFixture(harness);
+        fixture.sessions.push({
+            id: "session-1",
+            title: "review owner/dotfiles#123",
+            path: harness.worktree,
+            group: "Legacy group",
+            profile: "main",
+            agent_session_id: null,
+        });
+        fixture.runtime.push({ session: "session-1", state: "running" });
+        await writeFixture(harness, fixture);
+        const result = await run(harness, "review");
+        expect(result.exitCode).toBe(0);
+        expect(result.stdout).toContain("running");
+        expect(
+            (await calls(harness)).filter(
+                (call) =>
+                    call.command === "aoe" &&
+                    (call.args.includes("start") || call.args.includes("add")),
+            ),
+        ).toHaveLength(0);
+        expect((await readFixture(harness)).starts).toBe(fixture.starts);
+    });
+
     test("refuses ambiguous legacy recovery", async () => {
         const harness = await setup();
         const fixture = await readFixture(harness);

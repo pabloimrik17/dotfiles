@@ -797,7 +797,8 @@ async function recoverAssociation(
             id: legacy[0]!.id,
             modality,
             worktree,
-            launchState: "registered",
+            // The old F key registered with `aoe add -l`, so its review has already launched.
+            launchState: modality === "review" ? "started" : "registered",
         };
         record.associations[modality] = association;
         return association;
