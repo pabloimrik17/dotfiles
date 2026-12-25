@@ -260,6 +260,31 @@ describe("update-extra removes leaked Claude Code skill links", () => {
         }
     });
 
+    test("keeps a link whose .. follows a symlink with ~/.agents/skills absent", () => {
+        const box = machine();
+        mkdirSync(path.join(box.home, "x", "y"), { recursive: true });
+        symlinkSync(path.join(box.home, "x", "y"), path.join(box.home, "b"));
+        skillFolder(path.join(box.home, "x", ".agents", "skills"), "tdd");
+        // Not path.join, which would collapse the .. before the link exists.
+        const own = link(box, "tdd", `${box.home}/b/../.agents/skills/tdd`);
+        const result = updateExtra(box);
+
+        expect(result.exitCode, result.stderr).toBe(0);
+        expect(present(own), result.stdout).toBe(true);
+        expect(result.stderr).toContain(`kept ${own}`);
+    });
+
+    test("keeps a link whose .. follows a dangling symlink with ~/.agents/skills absent", () => {
+        const box = machine();
+        symlinkSync(path.join(box.home, "x", "y"), path.join(box.home, "b"));
+        const own = link(box, "tdd", `${box.home}/b/../.agents/skills/tdd`);
+        const result = updateExtra(box);
+
+        expect(result.exitCode, result.stderr).toBe(0);
+        expect(present(own), result.stdout).toBe(true);
+        expect(result.stderr).toContain(`kept ${own}`);
+    });
+
     test("keeps a skill meant for Claude Code and an unlisted one", () => {
         const box = machine();
         const meant = link(box, "tuicr", skillFolder(box.agents, "tuicr"));

@@ -24,12 +24,21 @@ physical() { (cd -P -- "$1" 2>/dev/null && pwd -P); }
 
 # Collapses . and .. in an absolute path that may not exist.
 normalize() {
-    local part out="" IFS=/
+    local part real out="" IFS=/
     set -f
     for part in $1; do
         case "$part" in
             "" | .) ;;
-            ..) out="${out%/*}" ;;
+            ..)
+                if [ -n "$out" ]; then
+                    if real="$(physical "$out")"; then
+                        out="$real"
+                    elif [ -L "$out" ]; then
+                        return 1
+                    fi
+                fi
+                out="${out%/*}"
+                ;;
             *) out="$out/$part" ;;
         esac
     done
@@ -72,7 +81,7 @@ links_into_shared() {
     else
         # No $shared_dir to cd into, so compare text. Relative targets start from the
         # physical $claude_dir; absolute ones may spell $HOME as written.
-        parent="$(normalize "$parent")"
+        parent="$(normalize "$parent")" || return 1
         [ "$parent" = "$shared_dir" ] || [ "$parent" = "$home_physical/.agents/skills" ]
     fi
 }
