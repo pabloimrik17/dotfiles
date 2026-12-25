@@ -44,7 +44,11 @@ cannot_enter() { echo "skills-claude-unlink: cannot enter $claude_dir" >&2; exit
 claude_physical="$(physical "$claude_dir")" || cannot_enter
 shared_physical="$(physical "$shared_dir")"
 # Removing here would take the skill from the other agents.
-[ "$claude_physical" != "$shared_physical" ] || exit 0
+if [ -n "$shared_physical" ]; then
+    case "$claude_physical/" in
+        "$shared_physical"/*) exit 0 ;;
+    esac
+fi
 home_physical="$(physical "$HOME")"
 
 links_into_shared() {

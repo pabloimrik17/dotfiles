@@ -136,6 +136,20 @@ describe("update-extra removes leaked Claude Code skill links", () => {
         );
     });
 
+    test("removes nothing when ~/.claude/skills resolves below the shared directory", () => {
+        const box = machine();
+        const tdd = skillFolder(box.agents, "tdd");
+        skillFolder(box.agents, "code-review");
+        const nested = path.join(tdd, "code-review");
+        symlinkSync("../code-review", nested);
+        mkdirSync(path.dirname(box.claude));
+        symlinkSync(tdd, box.claude);
+        const result = updateExtra(box);
+
+        expect(result.exitCode, result.stderr).toBe(0);
+        expect(present(nested), result.stdout).toBe(true);
+    });
+
     test("removes relative and absolute links left by earlier updates", () => {
         const box = machine();
         const tdd = skillFolder(box.agents, "tdd");
