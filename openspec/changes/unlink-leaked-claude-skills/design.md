@@ -30,7 +30,7 @@ A test compares the rendered list with the `skills add` calls the installer harn
 
 ### 3. What counts as a link into `~/.agents/skills`
 
-For each name, only a symlink (`-L`) is a candidate. Its target is read with `readlink`; a relative target is taken from the physical directory of `~/.claude/skills`. It is removed when the target's parent is `~/.agents/skills`: compared as physical paths when the directory exists, textually when it does not. So relative, absolute and dangling links are all covered.
+For each name, only a symlink (`-L`) is a candidate. Its target is read with `readlink`; a relative target is taken from the physical directory of `~/.claude/skills`. It is removed when the target's last component is the name, which is how skills.sh links a skill, and its parent is `~/.agents/skills`: compared as physical paths when the directory exists, textually when it does not, after resolving any symlink that a `..` follows. So relative, absolute and dangling links are all covered.
 
 If `~/.claude/skills` itself resolves to `~/.agents/skills`, the helper removes nothing: deleting there would take the skill from the other agents.
 
@@ -72,7 +72,8 @@ Made during implementation:
 ## Risks / Trade-offs
 
 - [The installer's line shape changes and the list shrinks silently] → the comparison test of decision 2.
-- [A user links their own skill from `~/.agents/skills` into Claude Code under a listed name] → it is removed; the plugin still provides the skill, and the line printed shows what went.
+- [A user links their own skill from `~/.agents/skills` into Claude Code under a listed name] → it is kept when its folder has another name; a folder of the same name cannot be told from a leaked link, so it is removed and printed.
+- [A listed name holds another source's skill, such as CodeRabbit's `code-review` when its rename fails at install] → it is removed. Accepted by the user on 2026-12-25.
 - [A shell opened before `chezmoi apply` still has the old function] → the step appears in the next shell.
 
 ## Migration Plan

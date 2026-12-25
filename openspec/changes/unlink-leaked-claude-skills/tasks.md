@@ -26,5 +26,5 @@ No task runs `update-extra` or `skills-claude-unlink` against the real HOME (des
 
 ## Workflow follow-up
 
-- On each machine, after the merge: `chezmoi update`, then `update-extra` in a new shell, and check that no listed skill is left in `~/.claude/skills`.
+- On each machine, after the merge: `chezmoi update`, then `update-extra` in a new shell, and check that no listed name in `~/.claude/skills` is still a link to `~/.agents/skills/<name>`.
 - Archive the change after review.

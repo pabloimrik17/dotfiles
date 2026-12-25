@@ -285,6 +285,20 @@ describe("update-extra removes leaked Claude Code skill links", () => {
         expect(result.stderr).toContain(`kept ${own}`);
     });
 
+    test.each([true, false])(
+        "keeps a link to a differently named shared folder (shared folder present: %p)",
+        (present_) => {
+            const box = machine();
+            if (present_) skillFolder(box.agents, "my-research");
+            const own = link(box, "research", "../../.agents/skills/my-research");
+            const result = updateExtra(box);
+
+            expect(result.exitCode, result.stderr).toBe(0);
+            expect(present(own), result.stdout).toBe(true);
+            expect(result.stderr).toContain(`kept ${own}`);
+        },
+    );
+
     test("keeps a skill meant for Claude Code and an unlisted one", () => {
         const box = machine();
         const meant = link(box, "tuicr", skillFolder(box.agents, "tuicr"));

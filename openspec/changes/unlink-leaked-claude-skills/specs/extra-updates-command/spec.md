@@ -4,11 +4,11 @@
 
 ### Requirement: Leaked Claude Code skill links are removed
 
-The cleanup step SHALL remove `~/.claude/skills/<name>` for each listed skill name when it is a symlink into `~/.agents/skills`, and SHALL print each removal. It SHALL NOT change anything under `~/.agents/skills` or any entry whose name is not listed.
+The cleanup step SHALL remove `~/.claude/skills/<name>` for each listed skill name when it is a symlink to `~/.agents/skills/<name>`, and SHALL print each removal. It SHALL NOT change anything under `~/.agents/skills` or any entry whose name is not listed.
 
 #### Scenario: A skills update leaks a link
 
-- **WHEN** the skills.sh globals step creates `~/.claude/skills/code-review` as a link into `~/.agents/skills`
+- **WHEN** the skills.sh globals step creates `~/.claude/skills/code-review` as a link to `~/.agents/skills/code-review`
 - **THEN** after `update-extra` that link does not exist, its removal is printed, and `~/.agents/skills/code-review` is unchanged
 
 #### Scenario: Links left by earlier updates
@@ -33,7 +33,7 @@ The cleanup step SHALL remove `~/.claude/skills/<name>` for each listed skill na
 
 ### Requirement: The cleanup keeps what skills.sh did not link
 
-An entry under a listed name that is not a symlink into `~/.agents/skills` SHALL be kept, and the step SHALL warn naming its path. Keeping it SHALL NOT make the step fail.
+An entry under a listed name that is not a symlink to `~/.agents/skills/<name>` SHALL be kept, and the step SHALL warn naming its path. Keeping it SHALL NOT make the step fail.
 
 #### Scenario: User's own folder
 
@@ -43,6 +43,11 @@ An entry under a listed name that is not a symlink into `~/.agents/skills` SHALL
 #### Scenario: Link pointing elsewhere
 
 - **WHEN** `~/.claude/skills/tdd` is a symlink to a folder outside `~/.agents/skills`
+- **THEN** the link is kept and the step warns naming it
+
+#### Scenario: Link to a differently named shared folder
+
+- **WHEN** `~/.claude/skills/research` is a symlink to `~/.agents/skills/my-research`
 - **THEN** the link is kept and the step warns naming it
 
 ### Requirement: The cleanup list comes from the installer

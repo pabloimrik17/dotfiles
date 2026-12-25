@@ -16,7 +16,7 @@ Every managed `mattpocock/skills` standalone installation SHALL explicitly targe
 
 - **WHEN** verification finds a selected Matt Pocock standalone skill already exposed to Claude Code outside the managed configuration
 - **THEN** verification reports the stale exposure without deleting it automatically
-- **AND** the next `update-extra` run removes it when it is a symlink into `~/.agents/skills`, as `extra-updates-command` defines
+- **AND** the next `update-extra` run removes it when it is a symlink to `~/.agents/skills/<name>`, as `extra-updates-command` defines
 
 ### Requirement: Standalone skills use the existing global update path
 

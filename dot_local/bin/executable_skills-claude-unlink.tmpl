@@ -61,7 +61,7 @@ fi
 home_physical="$(physical "$HOME")"
 
 links_into_shared() {
-    local target="$1" parent
+    local target="$1" name="$2" parent
     case "$target" in
         /*) ;;
         *) target="$claude_physical/$target" ;;
@@ -75,6 +75,8 @@ links_into_shared() {
             *) break ;;
         esac
     done
+    # skills.sh names a link after its folder, so any other link is the user's own.
+    [ "${target##*/}" = "$name" ] || return 1
     parent="${target%/*}"
     if [ -n "$shared_physical" ]; then
         [ "$(physical "$parent")" = "$shared_physical" ]
@@ -90,7 +92,7 @@ status=0
 for name in ${names[@]+"${names[@]}"}; do
     entry="$claude_dir/$name"
     [ -e "$entry" ] || [ -L "$entry" ] || continue
-    if [ -L "$entry" ] && target="$(readlink "$entry")" && links_into_shared "$target"; then
+    if [ -L "$entry" ] && target="$(readlink "$entry")" && links_into_shared "$target" "$name"; then
         if rm -f -- "$entry"; then
             echo "skills-claude-unlink: removed $entry -> $target"
         else
@@ -98,7 +100,7 @@ for name in ${names[@]+"${names[@]}"}; do
             status=1
         fi
     else
-        echo "skills-claude-unlink: kept $entry: not a link into $shared_dir" >&2
+        echo "skills-claude-unlink: kept $entry: not a link to $shared_dir/$name" >&2
     fi
 done
 exit "$status"
