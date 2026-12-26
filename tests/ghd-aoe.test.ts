@@ -2047,6 +2047,45 @@ describe("review subject", () => {
         expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
     });
 
+    test("fetches the pull request from the remote on its host when two hosts share its name", async () => {
+        const harness = await setup();
+        const ssh = path.join(harness.bin, "ssh-fixture");
+        await writeFile(ssh, `#!/bin/sh\ncd "$GHD_AOE_TEST_HOSTS/\${1#*@}" && eval "$2"\n`);
+        await chmod(ssh, 0o755);
+        Object.assign(harness.env, {
+            GH_HOST: "git.example",
+            GHD_AOE_TEST_HOSTS: harness.root,
+            GIT_ALLOW_PROTOCOL: "file:ssh",
+            GIT_SSH: ssh,
+            GIT_SSH_VARIANT: "simple",
+        });
+        delete harness.env.GIT_SSH_COMMAND;
+        const { author, repo } = harness;
+        const hosted = path.join(harness.root, "git.example", "owner", "dotfiles.git");
+        await git(harness, harness.root, "clone", "-q", "--bare", harness.remote, hosted);
+        // SSH URLs, because git remote -v would print the insteadOf path of an HTTPS one.
+        await git(
+            harness,
+            repo,
+            "remote",
+            "set-url",
+            "origin",
+            "git@github.com:owner/dotfiles.git",
+        );
+        await git(harness, repo, "remote", "add", "upstream", "git@git.example:owner/dotfiles.git");
+        const opened = await git(harness, author, "rev-parse", "HEAD");
+        await advancePullRequest(harness);
+        await git(harness, author, "reset", "-q", "--hard", opened);
+        const head = await commitFile(harness, author, "pushed-to-git-example.txt");
+        await git(harness, author, "push", "-q", hosted, "HEAD:refs/pull/123/head");
+
+        await launchReview(harness, () => worktreeHead(harness));
+        const files = await git(harness, harness.worktree, "ls-files");
+        expect(files.split("\n")).toContain("pushed-to-git-example.txt");
+        expect(files.split("\n")).not.toContain("pushed-later.txt");
+        expect(await worktreeHead(harness)).toBe(head);
+    });
+
     // Worktrunk fetches only the pull request's branch, so origin/main can be older than the
     // main that branch already contains.
     test("refreshes the base branch before starting a review", async () => {

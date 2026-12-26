@@ -1074,7 +1074,10 @@ async function pullRequestRemote(
         timeoutMs: DEFAULT_COMMAND_TIMEOUT_MS,
     });
     if (result.exitCode !== 0) throw commandFailure("Unable to list Git remotes", result);
-    const target = repositoryParts(repository).slice(-2).join("/").toLowerCase();
+    const parts = repositoryParts(repository);
+    const target = parts.slice(-2).join("/").toLowerCase();
+    const targetHost = parts.at(-3)?.toLowerCase();
+    let sameName: string | undefined;
     for (const line of result.stdout.split(/\r?\n/)) {
         const [, name, url] = line.match(/^(.+?)\t(.+) \(fetch\)/) ?? [];
         const slug = url
@@ -1083,9 +1086,12 @@ async function pullRequestRemote(
             .split(/[/:]/)
             .slice(-2)
             .join("/");
-        if (name && slug?.toLowerCase() === target) return name;
+        if (!name || slug?.toLowerCase() !== target) continue;
+        const host = url?.match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^@/]*@)?([^/:]+)/i)?.[1];
+        if (targetHost && host?.toLowerCase() === targetHost) return name;
+        sameName ??= name;
     }
-    return "origin";
+    return sameName ?? "origin";
 }
 
 async function refreshReviewSubject(
