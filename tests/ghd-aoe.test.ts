@@ -35,6 +35,11 @@ const firstConversation = "00000000-0000-4000-8000-000000000001";
 const fixtureCli = path.join(import.meta.dir, "fixtures", "ghd-aoe-cli.ts");
 const temporaryDirectories: string[] = [];
 setDefaultTimeout(15_000);
+// Inherited GIT_DIR and its relatives would point the suite's Git commands at the caller's
+// repository. Scrubbed here because runIntegration merges process.env into every env it is given.
+for (const key of Object.keys(process.env)) {
+    if (key.startsWith("GIT_")) delete process.env[key];
+}
 
 interface FixtureSession {
     id: string;
@@ -408,6 +413,45 @@ async function runFixtureCommand(
 }
 
 describe("CLI contract and isolated handoff", () => {
+    test("keeps its repositories apart from one named by inherited Git variables", async () => {
+        const victim = await setup();
+        const gitDir = path.join(victim.repo, ".git");
+        const snapshot = async () => ({
+            config: await readFile(path.join(gitDir, "config"), "utf8"),
+            head: await readFile(path.join(gitDir, "HEAD"), "utf8"),
+            refs: await git(victim, victim.repo, "for-each-ref"),
+            index: await git(victim, victim.repo, "ls-files", "--stage"),
+        });
+        const before = await snapshot();
+
+        const child = Bun.spawn(
+            [
+                process.execPath,
+                "test",
+                import.meta.path,
+                "-t",
+                "recovers one exact legacy session|fast-forwards a stale worktree before",
+            ],
+            {
+                cwd: repositoryRoot,
+                env: {
+                    ...process.env,
+                    GIT_DIR: gitDir,
+                    GIT_INDEX_FILE: path.join(gitDir, "index"),
+                },
+                stdout: "pipe",
+                stderr: "pipe",
+            },
+        );
+        const [exitCode, output] = await Promise.all([
+            child.exited,
+            new Response(child.stderr).text(),
+        ]);
+
+        expect(await snapshot()).toEqual(before);
+        expect(exitCode, output).toBe(0);
+    });
+
     test("validates repository, PR, and mode", () => {
         expect(() =>
             parseCliArgs([
