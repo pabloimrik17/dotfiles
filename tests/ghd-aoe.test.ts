@@ -1532,6 +1532,125 @@ describe("review lifecycle", () => {
         },
     );
 
+    describe("when the pull request's branch moves between the clone and a worktree", () => {
+        const branch = "feature/login-redirect";
+        const checkOutIn = async (harness: Harness, place: "clone" | "worktree") => {
+            const [from, to] =
+                place === "clone"
+                    ? [harness.worktree, harness.repo]
+                    : [harness.repo, harness.worktree];
+            await git(harness, from, "checkout", "-q", "--detach");
+            await git(harness, to, "checkout", "-q", branch);
+            await writeFixture(harness, { ...(await readFixture(harness)), worktree: to });
+        };
+        const stopReview = async (harness: Harness) =>
+            await writeFixture(harness, { ...(await readFixture(harness)), runtime: [] });
+        const aoeCalls = async (harness: Harness, operation: "add" | "start") =>
+            (await calls(harness)).filter(
+                (call) => call.command === "aoe" && call.args.includes(operation),
+            );
+
+        test.each([
+            ["clone", "worktree"],
+            ["worktree", "clone"],
+        ] as const)("resumes a review stopped in the %s from the %s", async (first, then) => {
+            const harness = await setup();
+            await checkOutIn(harness, first);
+            expect((await run(harness, "review")).stdout).toContain("started");
+            await stopReview(harness);
+            await checkOutIn(harness, then);
+
+            await run(harness, "review");
+            expect(await aoeCalls(harness, "add")).toHaveLength(1);
+            const started = (await aoeCalls(harness, "start")).map((call) => call.args.at(-1));
+            expect(started).toEqual(["session-1", "session-1"]);
+
+            const claude = path.join(harness.env.HOME!, ".local", "bin", "claude");
+            await writeFile(claude, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n");
+            await chmod(claude, 0o755);
+            const { lastLaunchArgs, sessions } = await readFixture(harness);
+            const launch = await runProcess("/bin/sh", [shim, ...lastLaunchArgs!], {
+                cwd: sessions[0]!.path,
+                env: { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
+            });
+            expect(launch.stdout.trim().split("\n")).toEqual(["--resume", firstConversation]);
+        });
+
+        test.each([
+            ["clone", "worktree"],
+            ["worktree", "clone"],
+        ] as const)(
+            "refuses a review started with the old command in the %s from the %s",
+            async (first, then) => {
+                const harness = await setup();
+                await checkOutIn(harness, first);
+                expect((await run(harness, "review")).stdout).toContain("started");
+                const fixture = await readFixture(harness);
+                Object.assign(fixture.sessions[0]!, {
+                    cmdOverride: harness.env.GHD_AOE_CLAUDE_SHIM,
+                    extraArgs: "/review-team owner/dotfiles#123",
+                    agent_session_id: null,
+                });
+                await writeFixture(harness, fixture);
+                await stopReview(harness);
+                await checkOutIn(harness, then);
+
+                const refused = await run(harness, "review");
+                expect(await aoeCalls(harness, "add")).toHaveLength(1);
+                expect(await aoeCalls(harness, "start")).toHaveLength(1);
+                expect(refused).toMatchObject({ exitCode: 1, stdout: "" });
+                expect(refused.stderr.trim()).not.toBe("");
+            },
+        );
+
+        test("leaves a running review alone", async () => {
+            const harness = await setup();
+            expect((await run(harness, "review")).stdout).toContain("started");
+            await checkOutIn(harness, "clone");
+
+            expect((await run(harness, "review")).stdout).toContain("running");
+            expect(await aoeCalls(harness, "add")).toHaveLength(1);
+            expect(await aoeCalls(harness, "start")).toHaveLength(1);
+        });
+
+        test("does not start afresh a review started from AoE", async () => {
+            const harness = await setup({ failures: { start: true } });
+            expect((await run(harness, "review")).exitCode).toBe(1);
+            const claude = path.join(harness.env.HOME!, ".local", "bin", "claude");
+            await writeFile(claude, "#!/bin/sh\n");
+            await chmod(claude, 0o755);
+            await runProcess("/bin/sh", [shim, "/autonomous:review-team owner/dotfiles#123"], {
+                cwd: harness.worktree,
+                env: { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
+            });
+            expect(await markerState(harness)).toBe("started");
+            await writeFixture(harness, { ...(await readFixture(harness)), failures: {} });
+            await checkOutIn(harness, "clone");
+
+            const refused = await run(harness, "review");
+            expect(refused.exitCode).toBe(1);
+            expect(refused.stderr).toContain("recorded conversation is missing");
+            expect(await aoeCalls(harness, "add")).toHaveLength(1);
+        });
+
+        test("reports AoE's failure when the review's worktree was removed", async () => {
+            const harness = await setup();
+            expect((await run(harness, "review")).stdout).toContain("started");
+            await stopReview(harness);
+            await checkOutIn(harness, "clone");
+            await git(harness, harness.repo, "worktree", "remove", "--force", harness.worktree);
+            await writeFixture(harness, {
+                ...(await readFixture(harness)),
+                failures: { start: true },
+            });
+
+            const failed = await run(harness, "review");
+            expect(failed).toMatchObject({ exitCode: 1, stdout: "" });
+            expect(failed.stderr).toContain("AoE review launch failed");
+            expect(await aoeCalls(harness, "add")).toHaveLength(1);
+        });
+    });
+
     test("retains a registered association after startup failure", async () => {
         const harness = await setup({ failures: { start: true } });
         const failed = await run(harness, "review");

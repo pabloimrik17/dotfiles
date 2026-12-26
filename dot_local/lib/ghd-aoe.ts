@@ -758,12 +758,17 @@ async function recoverAssociation(
     sessions: AoESession[],
     worktree: string,
     legacyTitle: string,
+    stateRoot: string,
 ): Promise<Association | undefined> {
     const current = record.associations[modality];
     if (current) {
         const byId = sessions.find((session) => session.id === current.id);
-        if (byId && (await canonicalComparablePath(byId.path)) === worktree) {
-            current.worktree = worktree;
+        const sessionPath = byId && (await canonicalComparablePath(byId.path));
+        if (
+            sessionPath &&
+            (sessionPath === worktree || (await reviewWasStarted(stateRoot, current)))
+        ) {
+            current.worktree = sessionPath;
             return current;
         }
         delete record.associations[modality];
@@ -1032,6 +1037,14 @@ async function reviewMarkerState(root: string, instanceId: string): Promise<stri
     }
 }
 
+async function reviewWasStarted(root: string, association: Association): Promise<boolean> {
+    return (
+        association.modality === "review" &&
+        (association.launchState === "started" ||
+            (await reviewMarkerState(root, association.id)) === "started")
+    );
+}
+
 async function pullRequestRemote(
     worktree: string,
     repository: string,
@@ -1246,6 +1259,7 @@ export async function runIntegration(
             sessions,
             worktree,
             `${legacyPrefix} ${reviewReference(repository, cli.prNumber)}`,
+            root,
         );
         let created = false;
 
