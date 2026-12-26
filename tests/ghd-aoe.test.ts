@@ -450,6 +450,7 @@ describe("CLI contract and isolated handoff", () => {
 
         expect(await snapshot()).toEqual(before);
         expect(exitCode, output).toBe(0);
+        expect(output).toMatch(/\b2 pass\b/);
     });
 
     test("validates repository, PR, and mode", () => {
