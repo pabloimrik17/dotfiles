@@ -1,0 +1,106 @@
+#!/bin/bash
+# `skills update` can link into ~/.claude/skills a skill the installer keeps out
+# of Claude Code. This removes those links.
+set -u
+
+{{/* Matches only install_skill lines that pass an agents argument; without one,
+     a skill goes to every agent. */ -}}
+{{- $installer := include "run_onchange_install-packages.sh.tmpl" -}}
+{{- $lines := regexFindAll `(?m)^[ \t]*install_skill "[^"\n]*" "[^"\n]*" "[^"\n]*"(?: "[^"\n]*")?` $installer -1 -}}
+names=(
+{{- range $lines }}
+{{- $fields := splitList "\"" . }}
+{{- $agents := index $fields 5 }}
+{{- if and $agents (not (has "claude-code" (splitList " " $agents))) }}
+    {{ if gt (len $fields) 7 }}{{ index $fields 7 | squote }}{{ else }}{{ index $fields 3 | squote }}{{ end }}
+{{- end }}
+{{- end }}
+)
+
+claude_dir="$HOME/.claude/skills"
+shared_dir="$HOME/.agents/skills"
+
+physical() { (cd -P -- "$1" 2>/dev/null && pwd -P); }
+
+# Collapses . and .. in an absolute path that may not exist.
+normalize() {
+    local part real out="" IFS=/
+    set -f
+    for part in $1; do
+        case "$part" in
+            "" | .) ;;
+            ..)
+                if [ -n "$out" ]; then
+                    if real="$(physical "$out")"; then
+                        out="$real"
+                    elif [ -L "$out" ]; then
+                        return 1
+                    fi
+                fi
+                out="${out%/*}"
+                ;;
+            *) out="$out/$part" ;;
+        esac
+    done
+    set +f
+    printf '%s\n' "$out"
+}
+
+cannot_enter() { echo "skills-claude-unlink: cannot enter $claude_dir" >&2; exit 1; }
+
+[ ! -d "$HOME/.claude" ] || [ -x "$HOME/.claude" ] || cannot_enter
+[ -d "$claude_dir" ] || exit 0
+claude_physical="$(physical "$claude_dir")" || cannot_enter
+shared_physical="$(physical "$shared_dir")"
+# Removing here would take the skill from the other agents.
+if [ -n "$shared_physical" ]; then
+    case "$claude_physical/" in
+        "$shared_physical"/*) exit 0 ;;
+    esac
+fi
+home_physical="$(physical "$HOME")"
+
+links_into_shared() {
+    local target="$1" name="$2" parent
+    case "$target" in
+        /*) ;;
+        *) target="$claude_physical/$target" ;;
+    esac
+    while :; do
+        case "$target" in
+            */) target="${target%/}" ;;
+            */.) target="${target%/.}" ;;
+            # Names a parent directory, never a skill; ${target%/*} would misjudge it.
+            */..) return 1 ;;
+            *) break ;;
+        esac
+    done
+    # skills.sh names a link after its folder, so any other link is the user's own.
+    [ "${target##*/}" = "$name" ] || return 1
+    parent="${target%/*}"
+    if [ -n "$shared_physical" ]; then
+        [ "$(physical "$parent")" = "$shared_physical" ]
+    else
+        # No $shared_dir to cd into, so compare text. Relative targets start from the
+        # physical $claude_dir; absolute ones may spell $HOME as written.
+        parent="$(normalize "$parent")" || return 1
+        [ "$parent" = "$shared_dir" ] || [ "$parent" = "$home_physical/.agents/skills" ]
+    fi
+}
+
+status=0
+for name in ${names[@]+"${names[@]}"}; do
+    entry="$claude_dir/$name"
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    if [ -L "$entry" ] && target="$(readlink "$entry")" && links_into_shared "$target" "$name"; then
+        if rm -f -- "$entry"; then
+            echo "skills-claude-unlink: removed $entry -> $target"
+        else
+            echo "skills-claude-unlink: could not remove $entry" >&2
+            status=1
+        fi
+    else
+        echo "skills-claude-unlink: kept $entry: not a link to $shared_dir/$name" >&2
+    fi
+done
+exit "$status"

@@ -414,6 +414,7 @@ update-extra() {
   _update_extra_step "gh extensions" gh extension upgrade --all
   _update_extra_step "you-should-use" git -C "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/you-should-use" pull --ff-only
   _update_extra_step "skills.sh globals" npx -y skills update -g -y
+  _update_extra_step "skills.sh Claude links" skills-claude-unlink
   _update_extra_step "plannotator" _update_extra_plannotator
   _update_extra_step "Catppuccin themes" _update_extra_catppuccin
   _update_extra_step "television channels" tv update-channels

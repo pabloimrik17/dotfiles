@@ -49,6 +49,7 @@ Every managed `mattpocock/skills` standalone installation SHALL explicitly targe
 
 - **WHEN** verification finds a selected Matt Pocock standalone skill already exposed to Claude Code outside the managed configuration
 - **THEN** verification reports the stale exposure without deleting it automatically
+- **AND** the next `update-extra` run removes it when it is a symlink to `~/.agents/skills/<name>`, as `extra-updates-command` defines
 
 ### Requirement: Flat code-review stays out of Claude Code
 
@@ -97,7 +98,8 @@ The managed Matt Pocock standalone skills SHALL remain registered with skills.sh
 #### Scenario: Update configuration is inspected
 
 - **WHEN** this capability is implemented
-- **THEN** no additional Matt-specific `update-extra` step or Renovate version pin is added
+- **THEN** no additional Matt-specific `update-extra` update step or Renovate version pin is added
+- **AND** the Claude Code link cleanup, which covers every skill the installer keeps out of Claude Code, is not such a step
 
 ### Requirement: Manual fallback preserves selection and scope
 

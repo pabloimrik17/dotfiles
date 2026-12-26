@@ -1,9 +1,11 @@
 #!/bin/bash
-# Stands in for `npx -y skills` in install-script tests. The global skills list
+# Stands in for `npx -y skills` in tests. The global skills list
 # lives in $SKILLS_STATE; installed names listed in $FAIL_ADDS fail to install,
 # and list calls from number $FAIL_LISTS_FROM on fail.
 # Like skills.sh, a skill gets one folder under ~/.agents/skills and a Claude
 # Code link under ~/.claude/skills when Claude Code is among its agents.
+# `update` links the names in $SKILLS_LEAK whatever their agents, then exits
+# with status ${FAIL_UPDATE:-0}.
 printf '%s\n' "$*" >>"$NPX_LOG"
 [ "$1" = "-y" ] && shift
 [ "$1" = "skills" ] && shift
@@ -57,5 +59,13 @@ case "$command" in
     remove)
         update --arg n "$1" '[.[] | select(.name != $n)]'
         rm -rf "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"
+        ;;
+    update)
+        mkdir -p "$HOME/.claude/skills"
+        for name in $SKILLS_LEAK; do
+            mkdir -p "$HOME/.agents/skills/$name"
+            ln -sfn "../../.agents/skills/$name" "$HOME/.claude/skills/$name"
+        done
+        exit "${FAIL_UPDATE:-0}"
         ;;
 esac
