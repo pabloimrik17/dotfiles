@@ -1498,6 +1498,42 @@ describe("review lifecycle", () => {
         expect((await readFixture(harness)).starts).toBe(1);
     });
 
+    test("refuses a review first started from AoE after F failed, once its transcript is gone", async () => {
+        const harness = await setup();
+        await commitFile(harness, harness.author, "pushed-later.txt");
+        await pushPullRequest(harness);
+        await commitFile(harness, harness.worktree, "unpushed.txt");
+        expect((await run(harness, "review")).exitCode).toBe(1);
+        expect((await readFixture(harness)).starts ?? 0).toBe(0);
+
+        await runFixtureCommand(harness, "aoe", [
+            "--profile",
+            "main",
+            "session",
+            "start",
+            "session-1",
+        ]);
+        const fixture = await readFixture(harness);
+        expect(fixture.starts).toBe(1);
+        await writeFixture(harness, { ...fixture, runtime: [], lastLaunchArgs: undefined });
+        await rm(transcriptPath(harness, firstConversation));
+        await git(harness, harness.worktree, "fetch", "-q", "origin");
+        await git(
+            harness,
+            harness.worktree,
+            "reset",
+            "-q",
+            "--hard",
+            "origin/feature/login-redirect",
+        );
+
+        const refused = await run(harness, "review");
+        const { starts, lastLaunchArgs } = await readFixture(harness);
+        expect({ starts, lastLaunchArgs }).toEqual({ starts: 1, lastLaunchArgs: undefined });
+        expect(refused).toMatchObject({ exitCode: 1, stdout: "" });
+        expect(refused.stderr.trim()).not.toBe("");
+    });
+
     test.each(["/autonomous:review-team", "/review-team"])(
         "never starts afresh a review registered with the shim's path and %s in two words",
         async (command) => {

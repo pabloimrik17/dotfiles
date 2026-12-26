@@ -1160,7 +1160,12 @@ async function manageReview(options: {
     const conversation =
         recorded && (await hasTranscript(recorded, options.env)) ? recorded : undefined;
     const markerState = await reviewMarkerState(options.stateRoot, options.association.id);
-    const wasStarted = options.association.launchState === "started" || markerState === "started";
+    // F writes the marker before it starts a review, so a conversation without one was
+    // started from AoE.
+    const wasStarted =
+        options.association.launchState === "started" ||
+        markerState === "started" ||
+        Boolean(recorded && !markerState);
 
     if (conversation) {
         options.association.conversationId = conversation;
