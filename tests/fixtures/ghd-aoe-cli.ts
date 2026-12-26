@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 interface FixtureSession {
@@ -23,10 +23,12 @@ interface FixtureSession {
 interface Fixture {
     profile?: string;
     worktree: string;
+    plugins?: Array<{ id: string; scope: string; enabled: boolean; projectPath?: string }>;
     metadata?: {
         title: string;
         body: string;
         headRefName: string;
+        baseRefName?: string;
         url?: string;
     };
     groups?: Array<{ name: string; path: string; session_count?: number; children?: unknown[] }>;
@@ -67,6 +69,30 @@ const args = process.argv.slice(3);
 const fixturePath = process.env.GHD_AOE_FIXTURE;
 if (!fixturePath) throw new Error("GHD_AOE_FIXTURE is required");
 
+// aoe splits --extra-args like a shell.
+const splitShellWords = (input: string): string[] =>
+    (input.match(/(?:[^\s'"]|'[^']*'|"[^"]*")+/g) ?? []).map((word) =>
+        word.replace(/'([^']*)'|"([^"]*)"/g, (_, single, double) => single ?? double),
+    );
+
+// aoe 1.26 records a conversation only when the command's program is `claude` itself
+// and the launch has at most one positional argument.
+const recordsConversation = (session: FixtureSession): boolean => {
+    const program = splitShellWords(session.cmdOverride ?? "claude").find(
+        (word) => !/^[A-Za-z_]\w*=/.test(word),
+    );
+    const positionals = splitShellWords(session.extraArgs ?? "").filter(
+        (word) => !word.startsWith("-"),
+    );
+    return program === "claude" && positionals.length <= 1;
+};
+
+const writeTranscript = (conversation: string): void => {
+    const project = path.join(process.env.CLAUDE_CONFIG_DIR!, "projects", "fixture");
+    mkdirSync(project, { recursive: true });
+    writeFileSync(path.join(project, conversation + ".jsonl"), "{}\n");
+};
+
 const readFixture = async (): Promise<Fixture> =>
     JSON.parse(await Bun.file(fixturePath).text()) as Fixture;
 const writeFixture = async (fixture: Fixture): Promise<void> => {
@@ -104,6 +130,20 @@ if (command === "gh") {
 
 if (command === "claude") {
     const fixture = await readFixture();
+    if (args[0] === "plugin") {
+        if (args.join(" ") !== "plugin list --json") {
+            console.error("Unsupported claude fixture invocation: " + args.join(" "));
+            process.exit(41);
+        }
+        console.log(
+            JSON.stringify(
+                fixture.plugins ?? [
+                    { id: "autonomous@daily-agentic-task-force", scope: "user", enabled: true },
+                ],
+            ),
+        );
+        process.exit(0);
+    }
     const inference = fixture.inference ?? {};
     if (inference.delayMs) {
         await Bun.sleep(inference.delayMs);
@@ -286,16 +326,23 @@ if (commandArgs[0] === "session" && commandArgs[1] === "start") {
         console.error("fixture cannot start hidden session");
         process.exit(40);
     }
+    const recorded = recordsConversation(session);
+    if (session.agent_session_id && !recorded) {
+        console.error("wrapper execution contract is missing");
+        process.exit(42);
+    }
     const resume = Boolean(session.agent_session_id);
     const conversation = session.agent_session_id || "00000000-0000-4000-8000-000000000001";
     fixture.lastLaunchArgs = [
-        ...(session.extraArgs?.split(" ") ?? []),
-        resume ? "--resume" : "--session-id",
-        conversation,
+        ...splitShellWords(session.extraArgs ?? ""),
+        ...(recorded ? [resume ? "--resume" : "--session-id", conversation] : []),
     ];
     fixture.lastCommandOverride = session.cmdOverride;
     fixture.starts = (fixture.starts ?? 0) + 1;
-    session.agent_session_id = conversation;
+    if (recorded) {
+        session.agent_session_id = conversation;
+        if (!resume) writeTranscript(conversation);
+    }
     if (!fixture.runtime.some((row) => row.session === id)) {
         fixture.runtime.push({ session: id, state: "running" });
     }
