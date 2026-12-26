@@ -1603,6 +1603,155 @@ describe("review lifecycle", () => {
             },
         );
 
+        test.each([
+            ["clone", "worktree"],
+            ["worktree", "clone"],
+        ] as const)(
+            "refuses a review from before ghd-aoe stopped in the %s from the %s",
+            async (first, then) => {
+                const harness = await setup();
+                await checkOutIn(harness, first);
+                const fixture = await readFixture(harness);
+                fixture.sessions.push({
+                    id: "legacy-1",
+                    title: "review owner/dotfiles#123",
+                    path: fixture.worktree,
+                    group: "reviews/owner/dotfiles",
+                    profile: "main",
+                    extraArgs: "/review-team owner/dotfiles#123",
+                    agent_session_id: null,
+                });
+                await writeFixture(harness, fixture);
+                await checkOutIn(harness, then);
+
+                const refused = await run(harness, "review");
+                expect(await aoeCalls(harness, "add")).toHaveLength(0);
+                expect(await aoeCalls(harness, "start")).toHaveLength(0);
+                expect(refused).toMatchObject({ exitCode: 1, stdout: "" });
+                expect(refused.stderr.trim()).not.toBe("");
+            },
+        );
+
+        test.each([
+            ["clone", "worktree"],
+            ["worktree", "clone"],
+        ] as const)(
+            "resumes a review first started from AoE after F failed, stopped in the %s, from the %s",
+            async (first, then) => {
+                const harness = await setup();
+                await checkOutIn(harness, first);
+                const place = (await readFixture(harness)).worktree;
+                await commitFile(harness, harness.author, "pushed-later.txt");
+                await pushPullRequest(harness);
+                await commitFile(harness, place, "unpushed.txt");
+                expect((await run(harness, "review")).exitCode).toBe(1);
+                expect(await aoeCalls(harness, "add")).toHaveLength(1);
+                expect(await aoeCalls(harness, "start")).toHaveLength(0);
+
+                const claude = path.join(harness.env.HOME!, ".local", "bin", "claude");
+                await writeFile(claude, "#!/bin/sh\nprintf '%s\\n' \"$@\"\n");
+                await chmod(claude, 0o755);
+                const launch = async () => {
+                    const { lastLaunchArgs, sessions } = await readFixture(harness);
+                    const launched = await runProcess("/bin/sh", [shim, ...lastLaunchArgs!], {
+                        cwd: sessions[0]!.path,
+                        env: { ...harness.env, AOE_PROFILE: "main", AOE_INSTANCE_ID: "session-1" },
+                    });
+                    return launched.stdout.trim().split("\n");
+                };
+                await runFixtureCommand(harness, "aoe", [
+                    "--profile",
+                    "main",
+                    "session",
+                    "start",
+                    "session-1",
+                ]);
+                expect(await launch()).toEqual([
+                    "/autonomous:review-team owner/dotfiles#123",
+                    "--session-id",
+                    firstConversation,
+                ]);
+                await stopReview(harness);
+                await git(harness, place, "fetch", "-q", "origin");
+                await git(harness, place, "reset", "-q", "--hard", "origin/feature/login-redirect");
+                await checkOutIn(harness, then);
+
+                await run(harness, "review");
+                expect(await aoeCalls(harness, "add")).toHaveLength(1);
+                const started = (await aoeCalls(harness, "start")).map((call) => call.args.at(-1));
+                expect(started).toEqual(["session-1", "session-1"]);
+                expect(await launch()).toEqual(["--resume", firstConversation]);
+            },
+        );
+
+        test("prefers the current worktree among reviews from before ghd-aoe", async () => {
+            const harness = await setup();
+            const fixture = await readFixture(harness);
+            for (const [id, place] of [
+                ["legacy-1", harness.root],
+                ["legacy-2", harness.worktree],
+                ["legacy-3", harness.root],
+            ] as const) {
+                fixture.sessions.push({
+                    id,
+                    title: "review owner/dotfiles#123",
+                    path: place,
+                    group: "reviews/owner/dotfiles",
+                    profile: "main",
+                    agent_session_id: null,
+                });
+            }
+            fixture.runtime.push({ session: "legacy-2", state: "running" });
+            await writeFixture(harness, fixture);
+            expect((await run(harness, "review")).stdout).toContain("legacy-2\trunning");
+        });
+
+        test("refuses several reviews from before ghd-aoe in other worktrees", async () => {
+            const harness = await setup();
+            const fixture = await readFixture(harness);
+            for (const id of ["legacy-1", "legacy-2"]) {
+                fixture.sessions.push({
+                    id,
+                    title: "review owner/dotfiles#123",
+                    path: harness.repo,
+                    group: "reviews/owner/dotfiles",
+                    profile: "main",
+                    agent_session_id: null,
+                });
+            }
+            await writeFixture(harness, fixture);
+            const refused = await run(harness, "review");
+            expect(refused.exitCode).toBe(1);
+            expect(refused.stderr).toContain("ambiguous");
+            expect(await aoeCalls(harness, "add")).toHaveLength(0);
+        });
+
+        test.each(["running", "recorded without a transcript", "never started"])(
+            "with no marker, handles a registered review that is %s",
+            async (state) => {
+                const harness = await setup({ failures: { start: true } });
+                expect((await run(harness, "review")).exitCode).toBe(1);
+                await rm(path.join(harness.stateRoot, "reviews", "session-1.json"));
+                const fixture = await readFixture(harness);
+                fixture.failures = {};
+                if (state === "running") {
+                    fixture.runtime.push({ session: "session-1", state: "running" });
+                } else if (state !== "never started") {
+                    fixture.sessions[0]!.agent_session_id = firstConversation;
+                }
+                await writeFixture(harness, fixture);
+                await checkOutIn(harness, "clone");
+
+                const result = await run(harness, "review");
+                expect(await aoeCalls(harness, "add")).toHaveLength(
+                    state === "never started" ? 2 : 1,
+                );
+                if (state === "running") expect(result.stdout).toContain("session-1\trunning");
+                else if (state === "never started") expect(result.stdout).toContain("started");
+                else expect(result.stderr).toContain("recorded conversation is missing");
+            },
+        );
+
         test("leaves a running review alone", async () => {
             const harness = await setup();
             expect((await run(harness, "review")).stdout).toContain("started");

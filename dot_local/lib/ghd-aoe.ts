@@ -758,16 +758,15 @@ async function recoverAssociation(
     sessions: AoESession[],
     worktree: string,
     legacyTitle: string,
-    stateRoot: string,
+    wasStarted: (association: Association) => Promise<boolean>,
 ): Promise<Association | undefined> {
     const current = record.associations[modality];
     if (current) {
         const byId = sessions.find((session) => session.id === current.id);
         const sessionPath = byId && (await canonicalComparablePath(byId.path));
-        if (
-            sessionPath &&
-            (sessionPath === worktree || (await reviewWasStarted(stateRoot, current)))
-        ) {
+        const moved = sessionPath !== worktree;
+        if (sessionPath && (!moved || (await wasStarted(current)))) {
+            if (moved) current.launchState = "started";
             current.worktree = sessionPath;
             return current;
         }
@@ -795,13 +794,16 @@ async function recoverAssociation(
         }
     }
 
-    const legacy = atWorktree.filter((session) => session.title === legacyTitle);
+    let legacy = atWorktree.filter((session) => session.title === legacyTitle);
+    if (legacy.length === 0 && modality === "review") {
+        legacy = sessions.filter((session) => session.title === legacyTitle);
+    }
     if (legacy.length > 1) throw new Error("Legacy AoE session recovery is ambiguous");
     if (legacy.length === 1) {
         const association: Association = {
             id: legacy[0]!.id,
             modality,
-            worktree,
+            worktree: await canonicalComparablePath(legacy[0]!.path),
             // The old F key registered with `aoe add -l`, so its review has already launched.
             launchState: modality === "review" ? "started" : "registered",
         };
@@ -1037,11 +1039,19 @@ async function reviewMarkerState(root: string, instanceId: string): Promise<stri
     }
 }
 
-async function reviewWasStarted(root: string, association: Association): Promise<boolean> {
+async function reviewWasStarted(
+    root: string,
+    profile: string,
+    association: Association,
+    env: NodeJS.ProcessEnv,
+    runner: ProcessRunner,
+): Promise<boolean> {
+    if (association.modality !== "review") return false;
     return (
-        association.modality === "review" &&
-        (association.launchState === "started" ||
-            (await reviewMarkerState(root, association.id)) === "started")
+        association.launchState === "started" ||
+        (await reviewMarkerState(root, association.id)) === "started" ||
+        Boolean((await showSession(profile, association.id, env, runner)).agent_session_id) ||
+        (await runningSessionIds(profile, env, runner)).has(association.id)
     );
 }
 
@@ -1259,7 +1269,7 @@ export async function runIntegration(
             sessions,
             worktree,
             `${legacyPrefix} ${reviewReference(repository, cli.prNumber)}`,
-            root,
+            (review) => reviewWasStarted(root, profile, review, env, runner),
         );
         let created = false;
 
