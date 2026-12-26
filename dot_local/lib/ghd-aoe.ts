@@ -528,6 +528,14 @@ function aoeArgs(profile: string, ...args: string[]): string[] {
     return ["--profile", profile, ...args];
 }
 
+function shellQuote(value: string): string {
+    return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+function shellWord(value: string): string {
+    return /^[A-Za-z0-9_./:@-]+$/.test(value) ? value : shellQuote(value);
+}
+
 async function listSessions(
     profile: string,
     env: NodeJS.ProcessEnv,
@@ -886,7 +894,7 @@ function claudeShim(env: NodeJS.ProcessEnv): string {
 // itself, so the shim is selected through PATH instead of by its own path.
 function reviewCommand(env: NodeJS.ProcessEnv): string {
     const search = [path.dirname(claudeShim(env)), env.PATH].filter(Boolean).join(path.delimiter);
-    return `PATH='${search.replaceAll("'", "'\\''")}' claude`;
+    return `PATH=${shellQuote(search)} claude`;
 }
 
 async function registerSession(options: {
@@ -1188,8 +1196,9 @@ async function manageReview(options: {
     }
     if (wasStarted && !conversation) {
         await writeReviewMarker(options.stateRoot, options.profile, options.association, "started");
+        const purge = aoeArgs(options.profile, "remove", "--purge", options.association.id);
         throw new Error(
-            `Cannot resume review ${options.association.id}: its recorded conversation is missing; refusing a fresh replacement`,
+            `Cannot resume review ${options.association.id}: its recorded conversation is missing; refusing a fresh replacement; to start a new review, purge the session and press F again: aoe ${purge.map(shellWord).join(" ")}`,
         );
     }
     if (!conversation) {

@@ -1484,6 +1484,22 @@ describe("review lifecycle", () => {
         expect((await readFixture(harness)).starts).toBe(1);
     });
 
+    test("names the purge command when it refuses a review whose conversation is gone", async () => {
+        const harness = await setup();
+        const profile = ["--profile", "work"];
+        expect((await run(harness, "review", profile)).exitCode).toBe(0);
+        const fixture = await readFixture(harness);
+        fixture.runtime = [];
+        fixture.sessions[0]!.agent_session_id = null;
+        await writeFixture(harness, fixture);
+        const refused = await run(harness, "review", profile);
+        expect(refused).toMatchObject({ exitCode: 1, stdout: "" });
+        expect(refused.stderr).toMatch(
+            /\baoe --profile work remove (--purge session-1|session-1 --purge)\b/,
+        );
+        expect((await readFixture(harness)).starts).toBe(1);
+    });
+
     // The shim in the new pane may read the marker after F returns, and it refuses the
     // first launch of a review marked started.
     test("marks a review started only once its conversation has a transcript", async () => {
