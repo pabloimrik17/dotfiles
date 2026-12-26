@@ -238,7 +238,7 @@ Google setup is one-time-ever: create your own Cloud project with the Sheets API
 
 ```sh
 # Edit the plaintext on disk
-$EDITOR ~/.ticker.yaml
+${=EDITOR} ~/.ticker.yaml
 
 # Re-encrypt the source-tree artifact
 chezmoi re-add --encrypt ~/.ticker.yaml

@@ -803,8 +803,8 @@
                                 <td><code>tv rg-edit</code></td>
                                 <td>
                                     rg across the tree, bat preview with the match line highlighted;
-                                    <kbd>Enter</kbd> opens <code>$EDITOR</code> at
-                                    <code>file:line</code>
+                                    <kbd>Enter</kbd> opens the file at the line in WebStorm, in the
+                                    project of its git worktree; vim over SSH or without WebStorm
                                 </td>
                             </tr>
                             <tr>
@@ -824,7 +824,8 @@
                     <div class="flow-only">
                         <strong>Flow: Find text in code and open</strong><br />
                         <code>tv rg-edit</code> &rarr; type the pattern &rarr; browse matches with
-                        bat preview &rarr; <kbd>Enter</kbd> opens <code>$EDITOR</code> at the line
+                        bat preview &rarr; <kbd>Enter</kbd> opens the file at the line in WebStorm
+                        (vim over SSH or without WebStorm)
                     </div>
                 </div>
             </details>
@@ -2351,7 +2352,13 @@
                             </tr>
                             <tr>
                                 <td><code>zshconfig</code></td>
-                                <td>Open <code>~/.zshrc</code> in VS Code</td>
+                                <td>Open <code>~/.zshrc</code> in the default editor</td>
+                            </tr>
+                            <tr>
+                                <td><code>$EDITOR</code> / <code>$VISUAL</code></td>
+                                <td>
+                                    <code>vim</code>. Git follows them (no <code>core.editor</code>)
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -2724,7 +2731,7 @@
                     </table>
                     <div class="flow-only">
                         <strong>Flow: Update encrypted positions</strong><br />
-                        <code>$EDITOR ~/.ticker.yaml</code> &rarr;
+                        <code>${=EDITOR} ~/.ticker.yaml</code> &rarr;
                         <code>chezmoi re-add --encrypt ~/.ticker.yaml</code> &rarr;
                         <code>chezmoi git add encrypted_private_dot_ticker.yaml.age</code> &rarr;
                         commit

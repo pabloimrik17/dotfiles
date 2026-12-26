@@ -85,8 +85,8 @@ source $ZSH/oh-my-zsh.sh
 {{ template "nvm-default-node" . }}
 
 # User configuration
-export EDITOR="code --wait"
-export VISUAL="code --wait"
+export EDITOR="vim"
+export VISUAL="vim"
 export OPENCODE_EXPERIMENTAL_LSP_TOOL=true
 export OPENCODE_ENABLE_EXA=true
 export OPENCODE_EXPERIMENTAL_OXFMT=true
@@ -311,7 +311,7 @@ alias rgl="rg --files-with-matches"  # Only show matching files
 
 # Other useful
 alias reload="source ~/.zshrc"
-alias zshconfig="code ~/.zshrc"
+alias zshconfig='${=EDITOR} ~/.zshrc'
 
 # Navigation
 alias ..="cd .."
