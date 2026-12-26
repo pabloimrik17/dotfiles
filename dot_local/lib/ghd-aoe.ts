@@ -54,6 +54,7 @@ interface PullRequestMetadata {
     title: string;
     body: string;
     headRefName: string;
+    baseRefName?: string;
     url?: string;
 }
 
@@ -497,7 +498,7 @@ async function fetchMetadata(
             "--repo",
             repository,
             "--json",
-            "title,body,headRefName,url",
+            "title,body,headRefName,baseRefName,url",
         ],
         { cwd: repoPath, env, timeoutMs: DEFAULT_COMMAND_TIMEOUT_MS },
     );
@@ -516,6 +517,7 @@ async function fetchMetadata(
             title: parsed.title,
             body: typeof parsed.body === "string" ? parsed.body : "",
             headRefName: typeof parsed.headRefName === "string" ? parsed.headRefName : "",
+            baseRefName: typeof parsed.baseRefName === "string" ? parsed.baseRefName : undefined,
             url: typeof parsed.url === "string" ? parsed.url : undefined,
         };
     } catch {
@@ -1068,7 +1070,7 @@ async function pullRequestRemote(
     repository: string,
     env: NodeJS.ProcessEnv,
     runner: ProcessRunner,
-): Promise<string> {
+): Promise<{ remote: string; originMatches: boolean }> {
     const result = await runner("git", ["-C", worktree, "remote", "-v"], {
         env,
         timeoutMs: DEFAULT_COMMAND_TIMEOUT_MS,
@@ -1078,7 +1080,9 @@ async function pullRequestRemote(
     const target = parts.slice(-2).join("/").toLowerCase();
     const targetHost = parts.at(-3)?.toLowerCase();
     let sameName: string | undefined;
-    for (const line of result.stdout.split(/\r?\n/)) {
+    const isOrigin = (line: string) => Number(line.startsWith("origin\t"));
+    const lines = result.stdout.split(/\r?\n/).sort((a, b) => isOrigin(b) - isOrigin(a));
+    for (const line of lines) {
         const [, name, url] = line.match(/^(.+?)\t(.+) \(fetch\)/) ?? [];
         const slug = url
             ?.replace(/\/$/, "")
@@ -1088,15 +1092,18 @@ async function pullRequestRemote(
             .join("/");
         if (!name || slug?.toLowerCase() !== target) continue;
         const host = url?.match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^@/]*@)?([^/:]+)/i)?.[1];
-        if (targetHost && host?.toLowerCase() === targetHost) return name;
         sameName ??= name;
+        if (targetHost && host?.toLowerCase() === targetHost) {
+            return { remote: name, originMatches: sameName === "origin" };
+        }
     }
-    return sameName ?? "origin";
+    return { remote: sameName ?? "origin", originMatches: sameName === "origin" };
 }
 
 async function refreshReviewSubject(
     worktree: string,
     identity: StateRecord["identity"],
+    baseRefName: string | undefined,
     env: NodeJS.ProcessEnv,
     runner: ProcessRunner,
 ): Promise<void> {
@@ -1105,12 +1112,28 @@ async function refreshReviewSubject(
             env,
             timeoutMs: WORKTREE_COMMAND_TIMEOUT_MS,
         });
-    const base = await git("fetch", "origin");
-    if (base.exitCode !== 0) {
-        throw commandFailure("Unable to refresh the base branch from origin", base);
-    }
-    const remote = await pullRequestRemote(worktree, identity.repository, env, runner);
+    const { remote, originMatches } = await pullRequestRemote(
+        worktree,
+        identity.repository,
+        env,
+        runner,
+    );
     const label = `pull request #${identity.prNumber}`;
+    // An origin that names the repository on another host can be an SSH alias of the same one.
+    const baseRemote = !baseRefName && originMatches ? "origin" : remote;
+    const baseArgs = ["fetch", baseRemote];
+    if (baseRemote !== "origin") {
+        if (!baseRefName) {
+            throw new Error(`Unable to read the base branch of ${label} from GitHub`);
+        }
+        // The review team takes its base from origin/<base>, whichever remote hosts the pull
+        // request; a fork's own branch can lack commits the pull request already contains.
+        baseArgs.push(`+refs/heads/${baseRefName}:refs/remotes/origin/${baseRefName}`);
+    }
+    const base = await git(...baseArgs);
+    if (base.exitCode !== 0) {
+        throw commandFailure(`Unable to refresh the base branch from ${baseRemote}`, base);
+    }
     const fetched = await git("fetch", remote, `refs/pull/${identity.prNumber}/head`);
     if (fetched.exitCode !== 0) {
         throw commandFailure(`Unable to fetch ${label} from ${remote}`, fetched);
@@ -1160,6 +1183,7 @@ async function manageReview(options: {
     stateFile: string;
     record: StateRecord;
     stateRoot: string;
+    baseRefName?: string;
     env: NodeJS.ProcessEnv;
     runner: ProcessRunner;
 }): Promise<"running" | "started" | "resumed"> {
@@ -1214,6 +1238,7 @@ async function manageReview(options: {
         await refreshReviewSubject(
             options.association.worktree,
             options.record.identity,
+            options.baseRefName,
             options.env,
             options.runner,
         );
@@ -1364,6 +1389,7 @@ export async function runIntegration(
             stateFile,
             record,
             stateRoot: root,
+            baseRefName: metadata?.baseRefName,
             env,
             runner,
         });

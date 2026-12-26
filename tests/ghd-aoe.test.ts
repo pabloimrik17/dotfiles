@@ -10,6 +10,7 @@ import {
     realpath,
     rm,
     stat,
+    symlink,
     writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -2047,19 +2048,127 @@ describe("review subject", () => {
         expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
     });
 
-    test("fetches the pull request from the remote on its host when two hosts share its name", async () => {
+    // Not the default branch, so only the pull request names it.
+    const mergeNewerRelease = async (harness: Harness): Promise<string> => {
+        const { author } = harness;
+        await git(harness, author, "checkout", "-qb", "release", "main");
+        const base = await commitFile(harness, author, "merged-by-others.txt");
+        await git(harness, author, "push", "-q", "origin", "release");
+        await git(harness, author, "checkout", "-q", "feature/login-redirect");
+        await git(harness, author, "merge", "-q", "--no-edit", "release");
+        await pushPullRequest(harness);
+        const fixture = await readFixture(harness);
+        fixture.metadata!.baseRefName = "release";
+        await writeFixture(harness, fixture);
+        return base;
+    };
+    const originRelease = (harness: Harness) =>
+        git(harness, harness.worktree, "rev-parse", "refs/remotes/origin/release");
+
+    test("takes the base from the pull request's repository when origin is a fork", async () => {
         const harness = await setup();
+        await git(harness, harness.author, "push", "-q", "origin", "main:refs/heads/release");
+        const fork = path.join(harness.root, "github.com", "contributor", "dotfiles.git");
+        await git(harness, harness.root, "clone", "-q", "--bare", harness.remote, fork);
+        await git(harness, harness.repo, "remote", "rename", "origin", "upstream");
+        await git(
+            harness,
+            harness.repo,
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/contributor/dotfiles.git",
+        );
+        const base = await mergeNewerRelease(harness);
+        expect(await launchReview(harness, () => originRelease(harness))).toBe(base);
+    });
+
+    test("starts a review in a clone with no origin remote", async () => {
+        const harness = await setup();
+        await git(harness, harness.repo, "remote", "rename", "origin", "upstream");
+        const base = await mergeNewerRelease(harness);
+        expect(await launchReview(harness, () => originRelease(harness))).toBe(base);
+    });
+
+    test("stops when the base cannot be read or fetched from a remote other than origin", async () => {
+        const harness = await setup();
+        await git(harness, harness.repo, "remote", "rename", "origin", "upstream");
+        const fixture = await readFixture(harness);
+        const cases = [
+            { base: undefined, diagnostic: "Unable to read the base branch" },
+            { base: "deleted", diagnostic: "Unable to refresh the base branch from upstream" },
+        ];
+        for (const { base, diagnostic } of cases) {
+            fixture.metadata!.baseRefName = base;
+            await writeFixture(harness, {
+                ...(await readFixture(harness)),
+                metadata: fixture.metadata,
+            });
+            const result = await run(harness, "review");
+            expect(result.exitCode).toBe(1);
+            expect(result.stderr).toContain(diagnostic);
+            expect((await readFixture(harness)).starts ?? 0).toBe(0);
+        }
+    });
+
+    test("does not need the base's name when origin and another remote both host the pull request", async () => {
+        const harness = await setup();
+        await git(
+            harness,
+            harness.repo,
+            "remote",
+            "add",
+            "github",
+            "https://github.com/owner/dotfiles.git",
+        );
+        const fixture = await readFixture(harness);
+        delete fixture.metadata!.baseRefName;
+        await writeFixture(harness, fixture);
+        const head = await advancePullRequest(harness);
+        expect(await launchReview(harness, () => worktreeHead(harness))).toBe(head);
+    });
+
+    const serveOverSsh = async (harness: Harness): Promise<void> => {
         const ssh = path.join(harness.bin, "ssh-fixture");
         await writeFile(ssh, `#!/bin/sh\ncd "$GHD_AOE_TEST_HOSTS/\${1#*@}" && eval "$2"\n`);
         await chmod(ssh, 0o755);
         Object.assign(harness.env, {
-            GH_HOST: "git.example",
             GHD_AOE_TEST_HOSTS: harness.root,
             GIT_ALLOW_PROTOCOL: "file:ssh",
             GIT_SSH: ssh,
             GIT_SSH_VARIANT: "simple",
         });
         delete harness.env.GIT_SSH_COMMAND;
+    };
+
+    test("does not need the base's name when origin hosts the pull request through an SSH host alias", async () => {
+        const harness = await setup({ failures: { gh: true } });
+        await serveOverSsh(harness);
+        const { author, repo, root } = harness;
+        await symlink("github.com", path.join(root, "github-alias"));
+        await git(
+            harness,
+            repo,
+            "remote",
+            "set-url",
+            "origin",
+            "git@github-alias:owner/dotfiles.git",
+        );
+        await git(harness, repo, "remote", "add", "github", "git@github.com:owner/dotfiles.git");
+        await git(harness, author, "checkout", "-q", "main");
+        const base = await commitFile(harness, author, "merged-by-others.txt");
+        await git(harness, author, "push", "-q", "origin", "main");
+        expect(
+            await launchReview(harness, () =>
+                git(harness, harness.worktree, "rev-parse", "refs/remotes/origin/main"),
+            ),
+        ).toBe(base);
+    });
+
+    test("fetches the pull request from the remote on its host when two hosts share its name", async () => {
+        const harness = await setup();
+        await serveOverSsh(harness);
+        harness.env.GH_HOST = "git.example";
         const { author, repo } = harness;
         const hosted = path.join(harness.root, "git.example", "owner", "dotfiles.git");
         await git(harness, harness.root, "clone", "-q", "--bare", harness.remote, hosted);
