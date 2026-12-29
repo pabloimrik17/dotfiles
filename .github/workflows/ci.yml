@@ -113,8 +113,16 @@ jobs:
             - name: 🔍 Check formatting
               run: bun run lint:oxfmt
 
-            - name: 🔍 Validate OpenSpec change proposals
-              run: bunx @fission-ai/openspec@2.4.2 validate --changes --strict --no-interactive
+            - name: 🔍 Validate OpenSpec specs and changes
+              run: |
+                  set -o pipefail
+                  bunx --bun @fission-ai/openspec@2.4.2 validate --all --strict --json --no-interactive \
+                      | jq -r '
+                          (.items[] | select(.valid == false)
+                              | "✗ \(.type)/\(.id)",
+                                (.issues[] | "    \(.level) \(.path): \(.message)")),
+                          "Totals: \(.summary.totals.passed) passed, \(.summary.totals.failed) failed (\(.summary.totals.items) items)"
+                      '
 
             # PRs are gated by fallow.yml (audit, new-only ratchet); this catches
             # dead code landing on main via direct pushes
