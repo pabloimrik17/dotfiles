@@ -7,23 +7,7 @@ Install the llmfit CLI — the terminal tool that scores which LLM models fit th
 
 ### Requirement: llmfit is installed from the upstream Homebrew tap
 
-The install script `run_onchange_install-packages.sh.tmpl` SHALL install llmfit from the `AlexsJones/llmfit` tap, not from `homebrew/core`. Two coordinated entries are required under the `{{ if eq .chezmoi.os "darwin" }}` branch:
-
-- `BREW_TAPS` SHALL contain `AlexsJones/llmfit`, so the tap is registered by the existing tap loop before the `BREW_PACKAGES` pre-scan runs.
-- `BREW_PACKAGES` SHALL contain the fully-qualified formula name `AlexsJones/llmfit/llmfit` and SHALL NOT contain the bare name `llmfit`.
-
-The qualified name is normative, not stylistic, for two independent reasons. First, `brew install llmfit` resolves to the `homebrew/core` formula, which declares `rust` as a build dependency and publishes no `x86_64` macOS bottle, so on an Intel host it compiles from source on install and on every upgrade. Second, Homebrew 6 refuses to resolve a *bare* name into a non-official tap at all (`Refusing to load formula … from untrusted tap`); only the fully-qualified reference is exempt. The tap formula downloads the prebuilt release tarball for the running OS/arch, pinned by `sha256`, and installs a single binary with no build or runtime dependencies.
-
-#### Scenario: Tap loop runs before the pre-scan
-
-- **WHEN** the brew packages group runs on a macOS host
-- **THEN** `brew tap AlexsJones/llmfit` has been executed before any `brew install` invocation of the group
-
-#### Scenario: Package listed under its fully-qualified name
-
-- **WHEN** the install script is loaded on a macOS host
-- **THEN** the `BREW_PACKAGES` array contains `AlexsJones/llmfit/llmfit`
-- **AND** it does NOT contain the bare entry `llmfit`
+The install script `run_onchange_install-packages.sh.tmpl` SHALL install llmfit from the `AlexsJones/llmfit` tap, not from `homebrew/core`. The tap formula downloads the prebuilt release tarball for the running OS/arch, pinned by `sha256`, and installs a single binary with no build or runtime dependencies.
 
 #### Scenario: Fresh install pulls a prebuilt binary
 
@@ -34,6 +18,28 @@ The qualified name is normative, not stylistic, for two independent reasons. Fir
 
 - **WHEN** the dotfiles source tree is inspected after this change is applied
 - **THEN** no script, template or documented automated step installs the `homebrew/core` `llmfit` formula
+
+### Requirement: llmfit has a tap entry and a package entry
+
+Two coordinated entries are required under the `{{ if eq .chezmoi.os "darwin" }}` branch:
+
+- `BREW_TAPS` SHALL contain `AlexsJones/llmfit`, so the tap is registered by the existing tap loop before the `BREW_PACKAGES` pre-scan runs.
+- `BREW_PACKAGES` SHALL contain the fully-qualified formula name `AlexsJones/llmfit/llmfit` and SHALL NOT contain the bare name `llmfit`.
+
+#### Scenario: Tap loop runs before the pre-scan
+
+- **WHEN** the brew packages group runs on a macOS host
+- **THEN** `brew tap AlexsJones/llmfit` has been executed before any `brew install` invocation of the group
+
+### Requirement: The qualified llmfit name is normative
+
+The qualified name SHALL be normative, not stylistic, for two independent reasons. First, `brew install llmfit` resolves to the `homebrew/core` formula, which declares `rust` as a build dependency and publishes no `x86_64` macOS bottle, so on an Intel host it compiles from source on install and on every upgrade. Second, Homebrew 6 refuses to resolve a *bare* name into a non-official tap at all (`Refusing to load formula … from untrusted tap`); only the fully-qualified reference is exempt.
+
+#### Scenario: Package listed under its fully-qualified name
+
+- **WHEN** the install script is loaded on a macOS host
+- **THEN** the `BREW_PACKAGES` array contains `AlexsJones/llmfit/llmfit`
+- **AND** it does NOT contain the bare entry `llmfit`
 
 ### Requirement: pkg_bin maps the qualified formula to the llmfit binary
 
@@ -53,13 +59,6 @@ The `pkg_bin()` function SHALL contain a dedicated `case` arm returning `llmfit`
 
 llmfit SHALL be installed with the same handling applied to every other entry in `BREW_PACKAGES`: a `command -v` skip check before installing, and a non-fatal error path.
 
-Homebrew 6 gates non-official taps behind `brew trust`. The tap loop SHALL trust `AlexsJones/llmfit`
-before registering it, as it does every `BREW_TAPS` entry (see `cli-tool-expansion`), so
-`brew tap AlexsJones/llmfit` passes its post-tap audit on a fresh host and `brew outdated` reports
-the formula. This replaces the earlier contract, which relied on `brew install
-AlexsJones/llmfit/llmfit` registering the tap as a side effect and declined to add a `brew trust`
-step.
-
 #### Scenario: Idempotent re-run
 
 - **WHEN** the brew packages group's install loop runs on a host where `command -v llmfit` already succeeds
@@ -78,6 +77,10 @@ step.
   `Failed to tap AlexsJones/llmfit`, increments the error counter, and the script continues to the
   pre-scan and install loop
 
+### Requirement: The llmfit tap is trusted before it is registered
+
+The tap loop SHALL trust `AlexsJones/llmfit` before registering it, as it does every `BREW_TAPS` entry (see `cli-tool-expansion`), so `brew tap AlexsJones/llmfit` passes its post-tap audit on a fresh host and `brew outdated` reports the formula. Homebrew 6 gates non-official taps behind `brew trust`. Trusting the tap replaces the earlier contract, which relied on `brew install AlexsJones/llmfit/llmfit` registering the tap as a side effect and declined to add a `brew trust` step.
+
 #### Scenario: Untrusted tap does not block the install
 
 - **WHEN** the brew group runs on a Homebrew 6 host where `AlexsJones/llmfit` is neither trusted nor registered
@@ -91,19 +94,39 @@ step.
 
 The install script SHALL NOT uninstall, unlink, relink or otherwise rewrite an `llmfit` already present on the host, including one installed from `homebrew/core`. Because the group's skip check is `command -v llmfit`, such a host is left exactly as it is and the tap formula is not installed there. The version freeze still pins it (see `brew-version-pins`); a pin changes no installed file.
 
-Switching an existing core install over to the tap SHALL be left to the user as a one-time step. The freeze pass SHALL print it as a warning while the freeze record does not list the package, naming three commands in order: `brew unpin llmfit`, `brew uninstall llmfit`, then `brew install AlexsJones/llmfit/llmfit`. The unpin comes first because brew refuses to uninstall a pinned formula. The switch is worth making because the core formula builds from source where no bottle is published for the host's OS/arch. The "Manual Installation Required" section carries no llmfit entry: the reference host has migrated, and a line printed on every run is noise on hosts that have too.
-
 #### Scenario: Host already carrying the core formula
 
 - **WHEN** the brew packages group runs on a host where `llmfit` from `homebrew/core` is installed and linked
 - **THEN** the group reports llmfit as already installed and performs no install, uninstall, unlink or relink
 - **AND** no formula conflict or link collision is produced
 
+### Requirement: Switching llmfit to the tap is a user step
+
+Switching an existing llmfit core install over to the tap SHALL be left to the user as a one-time step. The switch is worth making because the core formula builds from source where no bottle is published for the host's OS/arch.
+
+#### Scenario: The user has not switched yet
+
+- **WHEN** the install script runs on a host that still has the core formula
+- **THEN** it does not switch that install over to the tap
+
+### Requirement: The freeze pass prints the switch commands for llmfit
+
+The freeze pass SHALL print the switch to the llmfit tap as a warning while the freeze record does not list the package, naming three commands in order: `brew unpin llmfit`, `brew uninstall llmfit`, then `brew install AlexsJones/llmfit/llmfit`. The unpin comes first because brew refuses to uninstall a pinned formula.
+
 #### Scenario: Migration is documented, not performed
 
 - **WHEN** the freeze pass runs on a host where `llmfit` from `homebrew/core` is installed and the freeze record does not list it
 - **THEN** it pins `llmfit` and prints one warning with the switch command `brew unpin llmfit && brew uninstall llmfit && brew install AlexsJones/llmfit/llmfit`
 - **AND** it runs none of those three commands itself
+
+### Requirement: The manual section has no llmfit entry
+
+The "Manual Installation Required" section SHALL carry no llmfit entry: the reference host has migrated, and a line printed on every run is noise on hosts that have too.
+
+#### Scenario: The manual section is printed
+
+- **WHEN** the install script prints its "Manual Installation Required" section
+- **THEN** no line of it names llmfit
 
 ### Requirement: Closing summary line lists llmfit
 
@@ -127,7 +150,7 @@ The `{{ else -}}` (non-macOS) branch SHALL include `llmfit` in its CLI-tools lis
 
 ### Requirement: No chezmoi-managed configuration is shipped for llmfit
 
-The dotfiles source tree SHALL NOT contain a chezmoi-managed llmfit configuration file: no `dot_config/llmfit/`, no `custom_models.json`, no encrypted variant. No template SHALL export `LLMFIT_CUSTOM_MODELS` or `OLLAMA_CONTEXT_LENGTH` on llmfit's behalf. Hardware detection is automatic, and llmfit's optional inputs — a `custom_models.json` under `~/Library/Application Support/llmfit/`, `LLMFIT_CUSTOM_MODELS`, and `OLLAMA_CONTEXT_LENGTH` — are user-owned and machine-specific, so a repo that provisions machines generically has nothing to ship.
+The dotfiles source tree SHALL NOT contain a chezmoi-managed llmfit configuration file: no `dot_config/llmfit/`, no `custom_models.json`, no encrypted variant. No template SHALL export `LLMFIT_CUSTOM_MODELS` or `OLLAMA_CONTEXT_LENGTH` on llmfit's behalf.
 
 #### Scenario: Source tree has no llmfit config
 
@@ -139,16 +162,27 @@ The dotfiles source tree SHALL NOT contain a chezmoi-managed llmfit configuratio
 - **WHEN** `chezmoi apply` runs and a new interactive shell starts
 - **THEN** neither `LLMFIT_CUSTOM_MODELS` nor `OLLAMA_CONTEXT_LENGTH` is set by any deployed file
 
+### Requirement: The optional llmfit inputs stay user-owned
+
+Hardware detection is automatic, and llmfit's optional inputs — a `custom_models.json` under `~/Library/Application Support/llmfit/`, `LLMFIT_CUSTOM_MODELS`, and `OLLAMA_CONTEXT_LENGTH` — SHALL stay user-owned and machine-specific, so a repo that provisions machines generically has nothing to ship.
+
+#### Scenario: A user adds custom models
+
+- **WHEN** a user creates a `custom_models.json` for llmfit and `chezmoi apply` runs
+- **THEN** chezmoi neither manages nor changes that file
+
 ### Requirement: llmfit is invoked only on demand, never automatically
 
 The dotfiles SHALL NOT invoke `llmfit` from any script, alias, chezmoi `run_*` script, git hook, agent hook or shell startup file. This covers the whole surface, but matters most for the subcommands with side effects: `download` (multi-gigabyte GGUF pulls), `run` and `serve` (start inference processes), `bench` (saturates the machine) and `update` (refreshes the catalog from HuggingFace).
-
-`update-extra` SHALL NOT gain an llmfit step. Its remit is tools brew does not own; the binary is brew-managed via the tap, and a catalog refresh is a deliberate user action rather than routine maintenance.
 
 #### Scenario: No automated llmfit invocation
 
 - **WHEN** the dotfiles source tree is searched for `llmfit` used as a command invocation
 - **THEN** zero matches are found outside the install script's package lists, summary and manual-instruction strings, and the documentation
+
+### Requirement: update-extra has no llmfit step
+
+`update-extra` SHALL NOT gain an llmfit step. Its remit is tools brew does not own; the binary is brew-managed via the tap, and a catalog refresh is a deliberate user action rather than routine maintenance.
 
 #### Scenario: update-extra leaves llmfit alone
 

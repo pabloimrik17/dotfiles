@@ -7,15 +7,7 @@ Produce `~/.claude/settings.json` by merging chezmoi-managed keys into the live 
 
 ### Requirement: Settings are merged, not replaced
 
-The chezmoi source SHALL produce `~/.claude/settings.json` by overlaying a defined set of managed keys onto the live on-disk file, rather than emitting the whole file from a template. Keys present in the live file that are not in the managed set SHALL be preserved with their values intact.
-
-Three independent writers touch this file: chezmoi, Claude Code (via `/config` and its own settings writes) and Agent of Empires (via its hook installer). Whole-file templating loses the other two writers' keys on every apply.
-
-#### Scenario: Unmanaged key written by Claude Code survives apply
-
-- **WHEN** Claude Code has written a top-level key that the managed set does not include (for example `theme` or `skipWorkflowUsageWarning`)
-- **AND** `chezmoi apply` runs
-- **THEN** that key SHALL still be present in `~/.claude/settings.json` with its original value
+The chezmoi source SHALL produce `~/.claude/settings.json` by overlaying a defined set of managed keys onto the live on-disk file, rather than emitting the whole file from a template. Three independent writers touch this file: chezmoi, Claude Code (via `/config` and its own settings writes) and Agent of Empires (via its hook installer). Whole-file templating loses the other two writers' keys on every apply.
 
 #### Scenario: Managed key is enforced over a divergent live value
 
@@ -28,13 +20,19 @@ Three independent writers touch this file: chezmoi, Claude Code (via `/config` a
 - **WHEN** every managed key already holds its managed value and `chezmoi diff` runs again
 - **THEN** no changes SHALL be reported, including after Claude Code or AoE has rewritten only their own keys
 
+### Requirement: Unmanaged settings survive the merge
+
+Keys present in the live `~/.claude/settings.json` that are not in the managed set SHALL be preserved with their values intact.
+
+#### Scenario: Unmanaged key written by Claude Code survives apply
+
+- **WHEN** Claude Code has written a top-level key that the managed set does not include (for example `theme` or `skipWorkflowUsageWarning`)
+- **AND** `chezmoi apply` runs
+- **THEN** that key SHALL still be present in `~/.claude/settings.json` with its original value
+
 ### Requirement: The merge never emits an empty or invalid file
 
-The merge SHALL never replace `~/.claude/settings.json` with empty or malformed content. If the merge engine is unavailable, the process SHALL emit the unmodified live file instead — and where there is no live file to emit, a valid empty JSON object. If the merge engine exits non-zero, or produces no output or output that is not valid JSON, the process SHALL exit non-zero with nothing on standard output and name the target on standard error (`managed-step-failure-visibility`).
-
-This is a hard requirement rather than a nicety: chezmoi writes a modify-script's standard output to the target verbatim, and a script that exits zero having written nothing causes chezmoi to REMOVE the target — losing the user's entire Claude Code configuration. A script that exits non-zero is the safe case: chezmoi leaves the target untouched and reports the status. The requirement therefore binds on the zero-exit path.
-
-Passing the live file through is only a fallback where a live file exists. On a machine that has none, the modify-script's standard input is empty, so echoing it back is not a no-op — it *is* the zero-byte case the paragraph above forbids, reached silently on a zero exit with nothing on stderr.
+The merge SHALL never replace `~/.claude/settings.json` with empty or malformed content. This is a hard requirement rather than a nicety: chezmoi writes a modify-script's standard output to the target verbatim, and a script that exits zero having written nothing causes chezmoi to REMOVE the target — losing the user's entire Claude Code configuration.
 
 #### Scenario: Merge engine is not installed
 
@@ -44,12 +42,9 @@ Passing the live file through is only a fallback where a live file exists. On a 
 - **THEN** `~/.claude/settings.json` SHALL be left byte-identical to its previous contents
 - **AND** the apply SHALL NOT fail
 
-#### Scenario: A fallback path has no live file to pass through
+### Requirement: A failed merge exits non-zero
 
-- **WHEN** the fallback path is taken because the merge engine is absent from `PATH`
-- **AND** no `~/.claude/settings.json` exists, so there is nothing to pass through
-- **THEN** the process SHALL emit a valid empty JSON object rather than zero bytes
-- **AND** the managed keys SHALL land on the next apply, once the merge engine is available
+If the merge engine exits non-zero, or produces no output or output that is not valid JSON, the process SHALL exit non-zero with nothing on standard output and name the target on standard error (`managed-step-failure-visibility`). A script that exits non-zero is the safe case: chezmoi leaves the target untouched and reports the status. The requirement therefore binds on the zero-exit path.
 
 #### Scenario: Merge engine exits non-zero
 
@@ -62,6 +57,17 @@ Passing the live file through is only a fallback where a live file exists. On a 
 - **WHEN** the merge engine exits zero but its output is empty or does not parse as JSON
 - **THEN** the process SHALL exit non-zero with nothing on standard output rather than writing that output
 - **AND** standard error SHALL name `~/.claude/settings.json` as the file that was not merged
+
+### Requirement: A missing merge engine passes the live file through
+
+If the merge engine is unavailable, the process SHALL emit the unmodified live file instead — and where there is no live file to emit, a valid empty JSON object. Passing the live file through is only a fallback where a live file exists. On a machine that has none, the modify-script's standard input is empty, so echoing it back is not a no-op — it *is* the zero-byte case this spec forbids, reached silently on a zero exit with nothing on stderr.
+
+#### Scenario: A fallback path has no live file to pass through
+
+- **WHEN** the fallback path is taken because the merge engine is absent from `PATH`
+- **AND** no `~/.claude/settings.json` exists, so there is nothing to pass through
+- **THEN** the process SHALL emit a valid empty JSON object rather than zero bytes
+- **AND** the managed keys SHALL land on the next apply, once the merge engine is available
 
 ### Requirement: Fresh machines produce a valid baseline
 

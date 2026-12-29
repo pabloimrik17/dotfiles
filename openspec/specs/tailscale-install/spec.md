@@ -8,7 +8,7 @@ Install the Tailscale macOS app via the dotfiles' brew casks group on macOS host
 
 ### Requirement: Tailscale is installed via the brew casks group
 
-The install script `run_onchange_install-packages.sh.tmpl` SHALL include `tailscale-app` in the `ALL_CASKS` array under the `{{ if eq .chezmoi.os "darwin" }}` branch. `tailscale-app` SHALL be installed via the existing cask pre-scan / picker flow used by every other cask in the array, relying on the same `is_cask_installed` idempotency check. No `BREW_TAPS` entry is required (cask is in `homebrew/cask`). No chezmoi-managed configuration files SHALL be added for Tailscale; the user signs in via Tailscale's own UI on first launch.
+The install script `run_onchange_install-packages.sh.tmpl` SHALL include `tailscale-app` in the `ALL_CASKS` array under the `{{ if eq .chezmoi.os "darwin" }}` branch. `tailscale-app` SHALL be installed via the existing cask pre-scan / picker flow used by every other cask in the array, relying on the same `is_cask_installed` idempotency check. No `BREW_TAPS` entry is required (cask is in `homebrew/cask`).
 
 #### Scenario: tailscale-app listed in ALL_CASKS
 
@@ -29,6 +29,15 @@ The install script `run_onchange_install-packages.sh.tmpl` SHALL include `tailsc
 
 - **WHEN** `brew install --cask tailscale-app` fails (e.g., kernel-extension approval pending, network error)
 - **THEN** the script increments the error counter, logs `Failed to install cask tailscale-app`, and continues with the remaining casks
+
+### Requirement: Tailscale has no managed configuration
+
+No chezmoi-managed configuration files SHALL be added for Tailscale; the user signs in via Tailscale's own UI on first launch.
+
+#### Scenario: First launch
+
+- **WHEN** the user launches Tailscale for the first time
+- **THEN** they sign in through its own UI, and no chezmoi-managed file configures it
 
 ### Requirement: No chezmoi-managed configuration is shipped for Tailscale
 

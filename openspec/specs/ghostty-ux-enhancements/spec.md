@@ -111,17 +111,21 @@ The Ghostty config SHALL include differentiated working directory inheritance:
 - `split-inherit-working-directory = true` — new splits inherit the current surface's working directory
 - `window-inherit-working-directory = false` — new windows start at the default working directory (`$HOME`)
 
-This replaces the previous "all inherit = true" policy with a split-only inheritance model. Tabs and windows default to `$HOME` for fresh context; splits inherit for contextual side-by-side work.
-
-#### Scenario: New tab starts at home
-
-- **WHEN** the user is in `~/projects/myapp` and opens a new tab with Cmd+T
-- **THEN** the new tab starts at `$HOME`
+This replaces the previous "all inherit = true" policy with a split-only inheritance model.
 
 #### Scenario: New split inherits directory
 
 - **WHEN** the user is in `~/projects/myapp` and creates a split
 - **THEN** the new split starts in `~/projects/myapp`
+
+### Requirement: Tabs and windows start at home
+
+Tabs and windows SHALL default to `$HOME` for fresh context; splits inherit for contextual side-by-side work.
+
+#### Scenario: New tab starts at home
+
+- **WHEN** the user is in `~/projects/myapp` and opens a new tab with Cmd+T
+- **THEN** the new tab starts at `$HOME`
 
 #### Scenario: New window starts at home
 

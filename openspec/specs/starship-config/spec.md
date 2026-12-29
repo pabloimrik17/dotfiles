@@ -58,9 +58,7 @@ The `[directory]` section SHALL set `truncation_symbol = "…/"`. The path SHALL
 
 ### Requirement: Git status with split index/worktree counts and stash indicator
 
-The `[git_status]` section SHALL display commit counts for ahead (`⇡${count}`) and behind (`⇣${count}`), full divergence info (`⇕⇡${ahead_count}⇣${behind_count}`), and a stash indicator (`≡`).
-
-The status SHALL render index changes (staged) and worktree changes (unstaged) as separate visual groups via the `index_added`, `index_modified`, `index_deleted`, `worktree_added`, `worktree_modified`, and `worktree_deleted` variables. Index variables SHALL render with green styling and worktree variables SHALL render with red styling. Untracked files SHALL render via the `untracked` variable. The legacy single-symbol `$all_status` form SHALL NOT be used.
+The `[git_status]` section SHALL display commit counts for ahead (`⇡${count}`) and behind (`⇣${count}`), full divergence info (`⇕⇡${ahead_count}⇣${behind_count}`), and a stash indicator (`≡`). The legacy single-symbol `$all_status` form SHALL NOT be used.
 
 #### Scenario: Ahead by N commits
 
@@ -81,6 +79,10 @@ The status SHALL render index changes (staged) and worktree changes (unstaged) a
 
 - **WHEN** the git stash has entries
 - **THEN** the git status shows `≡`
+
+### Requirement: Index and worktree changes are separate groups
+
+The git status SHALL render index changes (staged) and worktree changes (unstaged) as separate visual groups via the `index_added`, `index_modified`, `index_deleted`, `worktree_added`, `worktree_modified`, and `worktree_deleted` variables. Index variables SHALL render with green styling and worktree variables SHALL render with red styling. Untracked files SHALL render via the `untracked` variable.
 
 #### Scenario: Only staged changes
 

@@ -80,17 +80,21 @@ The dotfiles SHALL NOT open the interactive AoE TUI from chezmoi install/apply s
 
 ### Requirement: AoE launches claude under the project Node version
 
-AoE-launched claude sessions SHALL pick up the project's Node version through the `claude-node-launch` shim. Because AoE runs the agent in a sandbox with an environment passthrough allowlist (not the user's interactive shell), the AoE config managed by chezmoi SHALL include `NVM_DIR` in its sandbox `environment` passthrough so the shim can resolve the version from the filesystem (`$NVM_DIR/versions/node/`) without needing the `nvm` shell function. AoE SHALL invoke `claude` such that the PATH shim intercepts it — either by preserving the shim's PATH ordering inside the sandbox, or via an agent-command override pointing at the shim if AoE supports one.
-
-#### Scenario: NVM_DIR is in the AoE sandbox environment passthrough
-
-- **WHEN** the AoE `config.toml` is rendered by chezmoi
-- **THEN** the sandbox `environment` passthrough list names `NVM_DIR` (in addition to the existing `CLAUDE_CONFIG_DIR`, `EDITOR`, `TERM`, `COLORTERM`)
+AoE-launched claude sessions SHALL pick up the project's Node version through the `claude-node-launch` shim. AoE SHALL invoke `claude` such that the PATH shim intercepts it — either by preserving the shim's PATH ordering inside the sandbox, or via an agent-command override pointing at the shim if AoE supports one.
 
 #### Scenario: AoE-launched claude uses the project Node
 
 - **WHEN** a worktree pinned to a non-default Node version (via `.nvmrc`) is launched as an AoE session
 - **THEN** the claude process started by AoE, and its subprocesses, resolve the project's pinned Node version rather than the nvm default
+
+### Requirement: The AoE sandbox passes NVM_DIR through
+
+Because AoE runs the agent in a sandbox with an environment passthrough allowlist (not the user's interactive shell), the AoE config managed by chezmoi SHALL include `NVM_DIR` in its sandbox `environment` passthrough so the shim can resolve the version from the filesystem (`$NVM_DIR/versions/node/`) without needing the `nvm` shell function.
+
+#### Scenario: NVM_DIR is in the AoE sandbox environment passthrough
+
+- **WHEN** the AoE `config.toml` is rendered by chezmoi
+- **THEN** the sandbox `environment` passthrough list names `NVM_DIR` (in addition to the existing `CLAUDE_CONFIG_DIR`, `EDITOR`, `TERM`, `COLORTERM`)
 
 ### Requirement: AoE forces tmux clipboard passthrough
 
@@ -103,19 +107,16 @@ The AoE config (`~/.config/agent-of-empires/config.toml`, chezmoi-managed) SHALL
 
 ### Requirement: AoE notifies on session error
 
-The AoE config `[status_hooks]` table SHALL include an `on_error` command that invokes
-`terminal-notifier` with a distinct sound, so an errored/crashed session is notified differently from
-`on_waiting` and `on_idle`.
-
-Distinctness SHALL be verifiable, not merely asserted. The previous scenario checked only that an
-`on_error` key exists and mentions `terminal-notifier`, which passes unchanged if both hooks collapse
-to the same sound or to the default tone — the requirement could be violated without any scenario
-noticing.
+The AoE config `[status_hooks]` table SHALL include an `on_error` command that invokes `terminal-notifier` with a distinct sound, so an errored/crashed session is notified differently from `on_waiting` and `on_idle`.
 
 #### Scenario: on_error hook present
 
 - **WHEN** the AoE config is rendered by chezmoi
 - **THEN** `[status_hooks]` contains an `on_error` key whose value invokes `terminal-notifier`
+
+### Requirement: The AoE error sound is verifiably different
+
+The distinctness of the error notification SHALL be verifiable, not merely asserted. The previous scenario checked only that an `on_error` key exists and mentions `terminal-notifier`, which passes unchanged if both hooks collapse to the same sound or to the default tone — the requirement could be violated without any scenario noticing.
 
 #### Scenario: Error and waiting sounds are different
 
@@ -127,18 +128,11 @@ noticing.
 
 The chezmoi management of `~/.config/agent-of-empires/config.toml` SHALL preserve AoE's runtime writeback tables (`[web]`, `[logging]`, and default-expanded keys) rather than clobbering them on `chezmoi apply`, while still enforcing the deliberately-managed keys (`[theme]`, `[session]`, `[acp]`, `[worktree]`, `[tmux]`, `[updates]`, `[status_hooks]`, `[sandbox]`, `[sound]`, `[tools.lazygit]`, `[tools.tuicr]`). The chezmoi target file SHALL remain mode `0600`.
 
-Two corrections to the previous wording. `[cockpit]` no longer exists — AoE renamed it to `[acp]` in 1.11.0, which is before this repo's baseline, so the table named in the old requirement has been absent for three releases while `[acp]` was already being managed. And `[app_state]` is no longer part of this file at all: AoE 1.13.0 moved it to a sibling `state.toml`, which is unmanaged and left alone.
-
 #### Scenario: Apply does not drop AoE runtime state
 
 - **WHEN** AoE has written runtime tables (for example `[web]`) into the live config and the user runs `chezmoi apply`
 - **THEN** those runtime tables remain present in `~/.config/agent-of-empires/config.toml`
 - **AND** the deliberately-managed keys reflect the chezmoi-managed values
-
-#### Scenario: Session state file is not managed
-
-- **WHEN** AoE maintains `state.toml` alongside the config
-- **THEN** chezmoi SHALL neither create, modify nor remove that file
 
 #### Scenario: Re-apply is quiet (no churn)
 
@@ -149,6 +143,15 @@ Two corrections to the previous wording. `[cockpit]` no longer exists — AoE re
 
 - **WHEN** chezmoi materializes the config
 - **THEN** `~/.config/agent-of-empires/config.toml` has permissions `0600` or stricter
+
+### Requirement: AoE session state is not managed
+
+chezmoi SHALL neither create, modify nor remove AoE's `state.toml`. Two corrections to the previous wording. `[cockpit]` no longer exists — AoE renamed it to `[acp]` in 1.11.0, which is before this repo's baseline, so the table named in the old requirement has been absent for three releases while `[acp]` was already being managed. And `[app_state]` is no longer part of this file at all: AoE 1.13.0 moved it to a sibling `state.toml`, which is unmanaged and left alone.
+
+#### Scenario: Session state file is not managed
+
+- **WHEN** AoE maintains `state.toml` alongside the config
+- **THEN** chezmoi SHALL neither create, modify nor remove that file
 
 ### Requirement: AoE uses a Catppuccin Mocha theme
 
@@ -205,7 +208,7 @@ The AoE config SHALL define a `[tools.lazygit]` tool-session bound to `Alt+g` (l
 
 ### Requirement: AoE configuration is chezmoi-managed at `~/.config/agent-of-empires/config.toml`
 
-The dotfiles source tree SHALL contain `dot_config/private_agent-of-empires/modify_private_config.toml`, which targets `~/.config/agent-of-empires/config.toml` (AoE ≥1.10.1 reads `$XDG_CONFIG_HOME/agent-of-empires/` on macOS when that directory exists, preferring it over the legacy `~/.agent-of-empires/`). The file SHALL be applied unconditionally on `chezmoi apply` (no per-host gating). No `~/.agent-of-empires/` directory SHALL remain after migration (its presence alongside the XDG dir would strand legacy state).
+The dotfiles source tree SHALL contain `dot_config/private_agent-of-empires/modify_private_config.toml`, which targets `~/.config/agent-of-empires/config.toml` (AoE ≥1.10.1 reads `$XDG_CONFIG_HOME/agent-of-empires/` on macOS when that directory exists, preferring it over the legacy `~/.agent-of-empires/`). The file SHALL be applied unconditionally on `chezmoi apply` (no per-host gating).
 
 #### Scenario: Config file present after chezmoi apply
 
@@ -217,16 +220,20 @@ The dotfiles source tree SHALL contain `dot_config/private_agent-of-empires/modi
 - **WHEN** `chezmoi apply` materializes the file
 - **THEN** the resulting `~/.config/agent-of-empires/config.toml` SHALL have permissions `0600` or stricter
 
-#### Scenario: Legacy dir absent after migration
-
-- **WHEN** the migration has run on a host that previously used `~/.agent-of-empires/`
-- **THEN** `~/.agent-of-empires/` no longer exists and aoe reads (and writes runtime state to) `~/.config/agent-of-empires/`
-
 #### Scenario: AoE reads the managed file
 
 - **WHEN** the user runs `aoe settings explain <key>` for a `MANAGED` key whose value differs from AoE's schema default
 - **THEN** AoE reports the dotfiles value with `source: user value`, confirming the managed path is the one it reads
 - **AND** for a `MANAGED` key whose value matches the schema default, AoE reports `source: schema default`, which does not by itself mean the managed file is unread
+
+### Requirement: The legacy AoE directory is gone after migration
+
+No `~/.agent-of-empires/` directory SHALL remain after migration (its presence alongside the XDG dir would strand legacy state).
+
+#### Scenario: Legacy dir absent after migration
+
+- **WHEN** the migration has run on a host that previously used `~/.agent-of-empires/`
+- **THEN** `~/.agent-of-empires/` no longer exists and aoe reads (and writes runtime state to) `~/.config/agent-of-empires/`
 
 ### Requirement: AoE XDG config path is verified at first install
 
@@ -267,11 +274,7 @@ A discarded AoE session stays in the trash, transcript and worktree included, un
 
 ### Requirement: The config merge runs isolated from the invoking directory
 
-The mechanism that merges managed keys into the AoE config SHALL resolve its own runtime dependencies without reference to any project rooted at the current working directory.
-
-`chezmoi apply` inherits the directory it was invoked from. Without isolation the merge engine walks upward looking for a project to attach to, with two observed consequences: from a directory whose project cannot be resolved, the merge exits non-zero without applying the managed keys; and from a directory whose project does resolve, the engine writes environment and lockfile artifacts into that unrelated repository.
-
-This is a pre-existing defect, not a consequence of any version in this upgrade.
+The mechanism that merges managed keys into the AoE config SHALL resolve its own runtime dependencies without reference to any project rooted at the current working directory. `chezmoi apply` inherits the directory it was invoked from. The missing isolation is a pre-existing defect, not a consequence of any version in this upgrade.
 
 #### Scenario: Apply from inside an unrelated project
 
@@ -285,20 +288,18 @@ This is a pre-existing defect, not a consequence of any version in this upgrade.
 - **THEN** the merge SHALL exit non-zero with nothing on standard output instead of passing the live config through
 - **AND** a diagnostic SHALL reach standard error rather than being suppressed
 
+### Requirement: The config merge ignores projects around the invoking directory
+
+The merge engine SHALL run isolated from any project around the invoking directory. Without isolation the merge engine walks upward looking for a project to attach to, with two observed consequences: from a directory whose project cannot be resolved, the merge exits non-zero without applying the managed keys; and from a directory whose project does resolve, the engine writes environment and lockfile artifacts into that unrelated repository.
+
+#### Scenario: The surrounding project cannot be resolved
+
+- **WHEN** `chezmoi apply` is run from a directory whose project cannot be resolved
+- **THEN** the managed AoE keys SHALL still be applied
+
 ### Requirement: AoE notifications replace rather than accumulate
 
-Every `terminal-notifier` invocation in the AoE `[status_hooks]` table SHALL pass a group identifier,
-so a new notification for a session replaces that session's previous one instead of stacking beside
-it. Without a group identifier each state transition leaves a separate notification behind, and AoE
-supervises a fleet of sessions, so the pile grows with every transition.
-
-The group identifier SHALL be the per-session id AoE exports to hooks (`$AOE_SESSION_ID`), not the
-session title, which AoE does not require to be unique, so a transition in one session does not
-replace the notification for a different session.
-
-On `terminal-notifier` 3.x the group identifier is the notification's request identifier: a new
-post removes the delivered notification with the same identifier, and a post without one never
-replaces anything.
+Every `terminal-notifier` invocation in the AoE `[status_hooks]` table SHALL pass a group identifier, so a new notification for a session replaces that session's previous one instead of stacking beside it. Without a group identifier each state transition leaves a separate notification behind, and AoE supervises a fleet of sessions, so the pile grows with every transition.
 
 #### Scenario: Every notifying hook passes a group
 
@@ -310,6 +311,10 @@ replaces anything.
 - **WHEN** one AoE session transitions state twice
 - **THEN** the second notification replaces the first rather than appearing alongside it
 
+### Requirement: The notification group is the AoE session id
+
+The group identifier SHALL be the per-session id AoE exports to hooks (`$AOE_SESSION_ID`), not the session title, which AoE does not require to be unique, so a transition in one session does not replace the notification for a different session. On `terminal-notifier` 3.x the group identifier is the notification's request identifier: a new post removes the delivered notification with the same identifier, and a post without one never replaces anything.
+
 #### Scenario: Different sessions do not collide
 
 - **WHEN** two AoE sessions, even two with the same title, transition state
@@ -318,8 +323,6 @@ replaces anything.
 ### Requirement: AoE exposes a tuicr tool-session in the picker
 
 The AoE config SHALL define a `[tools.tuicr]` tool-session with `command = "tuicr"` and **no** `hotkey`, so tuicr appears in the `;` tool picker scoped to the selected session's worktree — the natural place to read a diff an agent just wrote. The `;` picker lists every configured tool, so a hotkey is not required for the tool to be reachable; omitting it also avoids claiming another `Alt+<key>` binding.
-
-The command SHALL be bare `tuicr`, not `tuicr -w`, matching `[tools.lazygit]`'s bare `lazygit`: tuicr's own selector already covers both the working tree and a commit range, so the config does not pre-commit to one.
 
 #### Scenario: tuicr tool-session defined
 
@@ -337,6 +340,15 @@ The command SHALL be bare `tuicr`, not `tuicr -w`, matching `[tools.lazygit]`'s 
 
 - **WHEN** the AoE config is inspected for hotkey collisions against ghostty, tmux, and AoE built-ins
 - **THEN** the tuicr tool-session contributes no binding to check
+
+### Requirement: The tuicr tool-session runs bare tuicr
+
+The `[tools.tuicr]` command SHALL be bare `tuicr`, not `tuicr -w`, matching `[tools.lazygit]`'s bare `lazygit`: tuicr's own selector already covers both the working tree and a commit range, so the config does not pre-commit to one.
+
+#### Scenario: The command has no flags
+
+- **WHEN** the AoE config is rendered by chezmoi
+- **THEN** the `[tools.tuicr]` command is `tuicr`, without `-w`
 
 ### Requirement: AoE config manages only values that differ from AoE's defaults
 

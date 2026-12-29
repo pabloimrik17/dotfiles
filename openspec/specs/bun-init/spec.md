@@ -78,7 +78,7 @@ Repository-local `bunfig.toml` SHALL set `[install].minimumReleaseAge` to `86400
 
 ### Requirement: Dependency lifecycle trust is explicit
 
-`package.json` SHALL declare only dependencies whose installation lifecycle scripts are required for repository tooling in `trustedDependencies`, using an empty array when none are needed. When the list is empty, `bun.lock` SHALL record `"trustedDependencies": []` as well. The project-level Husky prepare script SHALL remain enabled. Trust SHALL be verified with the pinned Bun version and a clean frozen-lockfile installation that confirms dependency lifecycle scripts remain blocked while the root `prepare` script remains enabled.
+`package.json` SHALL declare only dependencies whose installation lifecycle scripts are required for repository tooling in `trustedDependencies`, using an empty array when none are needed. When the list is empty, `bun.lock` SHALL record `"trustedDependencies": []` as well.
 
 #### Scenario: No dependency install scripts are required
 
@@ -90,3 +90,13 @@ Repository-local `bunfig.toml` SHALL set `[install].minimumReleaseAge` to `86400
 
 - **WHEN** a required tool cannot work without its dependency installation script
 - **THEN** only the justified dependency is trusted and the reason is recorded
+
+### Requirement: Dependency trust is verified with a clean install
+
+The project-level Husky prepare script SHALL remain enabled. Dependency trust SHALL be verified with the pinned Bun version and a clean frozen-lockfile installation that confirms dependency lifecycle scripts remain blocked while the root `prepare` script remains enabled.
+
+#### Scenario: A clean frozen-lockfile installation
+
+- **WHEN** a clean frozen-lockfile installation runs with the pinned Bun version
+- **THEN** dependency lifecycle scripts remain blocked
+- **AND** the root `prepare` script remains enabled

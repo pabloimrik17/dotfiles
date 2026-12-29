@@ -8,7 +8,7 @@ Provision the upstream tuicr agent skill (`agavra/tuicr`) globally via `skills.s
 
 ### Requirement: tuicr skill is installed globally via skills.sh
 
-The install script (`run_onchange_install-packages.sh.tmpl`) SHALL install the `tuicr` skill from the `agavra/tuicr` repository during the existing agent-skills installation group, reusing the group's shared `install_skill <repo> <name> <agents>` helper and its error handling. The executed command MUST include the `-g` global flag, MUST explicitly target the agents `claude-code`, `opencode`, `junie`, and `codex`, and MUST be placed inside the group's confirmation-gated block so it shares the single user prompt with the other global skills.
+The install script (`run_onchange_install-packages.sh.tmpl`) SHALL install the `tuicr` skill from the `agavra/tuicr` repository during the existing agent-skills installation group, reusing the group's shared `install_skill <repo> <name> <agents>` helper and its error handling.
 
 #### Scenario: First run on clean machine with npx available and user confirms
 
@@ -17,18 +17,22 @@ The install script (`run_onchange_install-packages.sh.tmpl`) SHALL install the `
 - **AND** the skill payload is staged at `~/.agents/skills/tuicr/`
 - **AND** no prompt or additional confirmation is requested beyond the group-level one
 
-#### Scenario: User declines the agent-skills group
-
-- **WHEN** the user declines the confirmation prompt that gates the agent-skills group
-- **THEN** the tuicr skill is not installed
-- **AND** no `npx -y skills add agavra/tuicr …` command is executed
-
 #### Scenario: npx is not available
 
 - **WHEN** `npx` is not found on the system during script execution
 - **THEN** the tuicr install is skipped together with the rest of the agent-skills group
 - **AND** a warning is logged
 - **AND** the script continues to subsequent groups
+
+### Requirement: The tuicr skill install is global and names its agents
+
+The executed tuicr command MUST include the `-g` global flag, MUST explicitly target the agents `claude-code`, `opencode`, `junie`, and `codex`, and MUST be placed inside the group's confirmation-gated block so it shares the single user prompt with the other global skills.
+
+#### Scenario: User declines the agent-skills group
+
+- **WHEN** the user declines the confirmation prompt that gates the agent-skills group
+- **THEN** the tuicr skill is not installed
+- **AND** no `npx -y skills add agavra/tuicr …` command is executed
 
 ### Requirement: tuicr skill is available to Claude Code, OpenCode, Junie, and Codex
 
@@ -97,13 +101,17 @@ The tuicr install step SHALL NOT modify any file managed by chezmoi — notably 
 
 ### Requirement: The skill reads reviews, and writes only in a user-requested agent review
 
-The installed skill SHALL be the agent-side half of the review loop: it discovers sessions with `tuicr review list` (selecting the row with `"active": true`) and reads the human's feedback with `tuicr review comments`. Writes follow upstream's workflow split: in a user-led review the agent never runs `tuicr review add`; in an agent review the user asked for, it may add findings under an explicit `--username`, and asks first when the workflow or session is ambiguous. The skill is unpinned, so this gate is upstream's, not enforced locally. Unattended agent-authored comments are out of scope for this capability.
+The installed skill SHALL be the agent-side half of the review loop: it discovers sessions with `tuicr review list` (selecting the row with `"active": true`) and reads the human's feedback with `tuicr review comments`.
 
 #### Scenario: Agent reads a live review without being told the CLI shape
 
 - **WHEN** a tuicr session is open and the user asks an agent to read the review
 - **THEN** the agent invokes the skill, resolves the session slug from `tuicr review list`, and reports the comments
 - **AND** it does not require the CLI invocation to be dictated by hand
+
+### Requirement: Agent writes follow the upstream workflow
+
+Agent writes SHALL follow upstream's workflow split: in a user-led review the agent never runs `tuicr review add`; in an agent review the user asked for, it may add findings under an explicit `--username`, and asks first when the workflow or session is ambiguous. The skill is unpinned, so this gate is upstream's, not enforced locally. Unattended agent-authored comments are out of scope for this capability.
 
 #### Scenario: Agent-authored comments follow the workflow gate
 
@@ -114,13 +122,17 @@ The installed skill SHALL be the agent-side half of the review loop: it discover
 
 ### Requirement: The skill's comment-type vocabulary tolerates the curated ids
 
-The skill's documented legend (`issue`, `suggestion`, `note`, `praise`) SHALL NOT constrain the ids configured in `tuicr-config`. `tuicr review comments` emits the configured `comment_type` string verbatim and never the `definition`, so ids outside the legend — `question` and `nit` — reach the agent as plain English rather than as an error. The same tolerance covers writes: since tuicr 0.30 the skill leaves `--type` out (stored as `none`) unless the config defines the type, and an unconfigured id such as `note` is still accepted as a custom type — hardcoded fallback color, outside the Tab cycle — with a non-blocking stderr warning. No config change is required.
+The skill's documented legend (`issue`, `suggestion`, `note`, `praise`) SHALL NOT constrain the ids configured in `tuicr-config`. `tuicr review comments` emits the configured `comment_type` string verbatim and never the `definition`, so ids outside the legend — `question` and `nit` — reach the agent as plain English rather than as an error. No config change is required.
 
 #### Scenario: Unmapped ids degrade to plain English
 
 - **WHEN** an agent reads comments typed `question` or `nit`
 - **THEN** `comment_type` carries those ids verbatim
 - **AND** neither the CLI nor the skill errors on an id outside its documented legend
+
+### Requirement: Agent writes accept unconfigured types
+
+The tolerance of ids outside the legend SHALL also cover writes: since tuicr 0.30 the skill leaves `--type` out (stored as `none`) unless the config defines the type, and an unconfigured id such as `note` is still accepted as a custom type — hardcoded fallback color, outside the Tab cycle — with a non-blocking stderr warning.
 
 #### Scenario: Agent-written note comments are accepted unconfigured
 

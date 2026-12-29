@@ -6,7 +6,7 @@ Define the account, quota, security, and operator-control contract for global Cl
 
 ### Requirement: Account enrollment follows the immutable machine type
 
-The guided setup SHALL use native claude-swap account aliases. A personal machine SHALL contain the required `personal`, `work` and `work2`, SHALL permit the optional `personal2`, and SHALL finish its first enrollment with `personal` active. Its completeness SHALL depend only on the required aliases, never on which account is active. A work machine SHALL contain only the required `work` and `work2`, SHALL count as complete only while one of them is the current Claude login, and SHALL finish its first enrollment with `work` active. The guide SHALL warn not to run `/logout` before capturing the current account.
+The guided setup SHALL use native claude-swap account aliases. A personal machine SHALL contain the required `personal`, `work` and `work2`, SHALL permit the optional `personal2`, and SHALL finish its first enrollment with `personal` active. A work machine SHALL contain only the required `work` and `work2`, SHALL count as complete only while one of them is the current Claude login, and SHALL finish its first enrollment with `work` active.
 
 #### Scenario: Personal machine completes enrollment
 
@@ -26,10 +26,15 @@ The guided setup SHALL use native claude-swap account aliases. A personal machin
 - **THEN** it reports the machine as non-compliant and explains how to remove the account explicitly
 - **AND** it does not delete or silently disable the credential
 
-#### Scenario: Capturing the next account
+#### Scenario: Work machine with an unmanaged login
 
-- **WHEN** the guide asks the user to authenticate another Claude subscription
-- **THEN** it explicitly warns that `/logout` can revoke the refresh token being preserved
+- **WHEN** a work machine has `work` and `work2` enrolled and the current Claude login is neither
+- **THEN** `claude-swap-setup --check` reports the setup incomplete
+- **AND** the guided setup switches to `work` without capturing anything or adding `--auto-switch`
+
+### Requirement: Completeness depends on the required aliases
+
+The completeness of a personal machine SHALL depend only on the required aliases, never on which account is active.
 
 #### Scenario: Setup check with another account active
 
@@ -37,17 +42,20 @@ The guided setup SHALL use native claude-swap account aliases. A personal machin
 - **THEN** `claude-swap-setup --check` reports the setup complete
 - **AND** no command switches the active account
 
-#### Scenario: Work machine with an unmanaged login
-
-- **WHEN** a work machine has `work` and `work2` enrolled and the current Claude login is neither
-- **THEN** `claude-swap-setup --check` reports the setup incomplete
-- **AND** the guided setup switches to `work` without capturing anything or adding `--auto-switch`
-
 #### Scenario: Existing machine lacks work2
 
 - **WHEN** a personal or work machine enrolled before `work2` existed has every other required account
 - **THEN** `claude-swap-setup --check` reports the setup incomplete
 - **AND** the guided setup captures only `work2` and leaves the other accounts unchanged
+
+### Requirement: The guide warns about /logout
+
+The guide SHALL warn not to run `/logout` before capturing the current account.
+
+#### Scenario: Capturing the next account
+
+- **WHEN** the guide asks the user to authenticate another Claude subscription
+- **THEN** it explicitly warns that `/logout` can revoke the refresh token being preserved
 
 ### Requirement: Public autoswitch policy is declarative
 
@@ -98,7 +106,7 @@ If no account is below its lines, the system SHALL expose the upstream blocked s
 
 ### Requirement: Manual choice and restart preserve the active identity
 
-Manual switches SHALL change the global default identity, not launch an isolated `cswap run` session. While autoswitch is on, a manual choice SHALL hold only until the engine prefers another account: a usable higher tier, or within a tier a usable account whose weekly window resets sooner. To keep the choice, the user SHALL pause Auto-switch in the menu. Restarting the menu or Mac, or re-running setup, SHALL preserve the current active identity and persisted anti-flap state rather than forcing the first-enrollment default. The exceptions are a run that completes an incomplete setup, which ends on the first-enrollment default, and an unmanaged login on a work machine, which setup replaces with `work`.
+Manual switches SHALL change the global default identity, not launch an isolated `cswap run` session. Restarting the menu or Mac, or re-running setup, SHALL preserve the current active identity and persisted anti-flap state rather than forcing the first-enrollment default. The exceptions are a run that completes an incomplete setup, which ends on the first-enrollment default, and an unmanaged login on a work machine, which setup replaces with `work`.
 
 #### Scenario: User switches globally to work
 
@@ -111,6 +119,10 @@ Manual switches SHALL change the global default identity, not launch an isolated
 - **WHEN** a personal Mac restarts with `work` active below its lines, `personal2` not usable, and `work`'s weekly window resetting before `work2`'s
 - **THEN** the menu resumes with `work` active
 - **AND** recovery of `personal` alone does not force a switch
+
+### Requirement: Autoswitch can override a manual choice
+
+While autoswitch is on, a manual choice SHALL hold only until the engine prefers another account: a usable higher tier, or within a tier a usable account whose weekly window resets sooner. To keep the choice, the user SHALL pause Auto-switch in the menu.
 
 #### Scenario: Manual lower-tier choice while autoswitch is on
 

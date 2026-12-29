@@ -8,7 +8,7 @@ Skill and matching `/docs:manual` command that detect drift between dotfiles con
 
 ### Requirement: Skill auto-triggers on config file changes
 
-The system SHALL provide a skill named `update-manual` whose body lives at `.agents/skills/update-manual/SKILL.md` and is exposed to each agent per the `repo-skill-canonical-layout` capability, whose description triggers auto-invocation when an agent detects changes to dotfiles configuration files including zshrc, gitconfig, ghostty config, starship.toml, atuin config, fzf config, tmux.conf, .mcp.json, Claude Code settings, Codex installation or user configuration, OpenCode config, Junie user configuration, brew install script, or gh extension configs.
+The system SHALL provide a skill named `update-manual` whose body lives at `.agents/skills/update-manual/SKILL.md` and is exposed to each agent per the `repo-skill-canonical-layout` capability, whose description triggers auto-invocation when an agent detects changes to dotfiles configuration files.
 
 #### Scenario: Alias added to zshrc
 
@@ -39,6 +39,11 @@ The system SHALL provide a skill named `update-manual` whose body lives at `.age
 
 - **WHEN** changes are made only to files unrelated to configuration (e.g., openspec artifacts, CI workflows, package.json)
 - **THEN** the skill does NOT activate
+
+#### Scenario: The files that trigger the skill
+
+- **WHEN** an agent detects changes to zshrc, gitconfig, ghostty config, starship.toml, atuin config, fzf config, tmux.conf, .mcp.json, Claude Code settings, Codex installation or user configuration, OpenCode config, Junie user configuration, brew install script, or gh extension configs
+- **THEN** the description of the skill triggers its auto-invocation
 
 ### Requirement: Command provides manual invocation
 

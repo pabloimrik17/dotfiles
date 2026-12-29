@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change improve-setup-dx. Update Purpose after archive.
+Lets the user choose which pending casks and Mac App Store apps to install, with direct prompts when few are pending and an fzf multi-select picker when there are more.
 
 ## Requirements
 

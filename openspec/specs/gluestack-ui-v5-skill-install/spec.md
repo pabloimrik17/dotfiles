@@ -7,7 +7,7 @@ Provision the official gluestack-ui v5 agent skill (`gluestack/agent-skills` →
 
 ### Requirement: gluestack-ui-v5 skill is installed globally via skills.sh
 
-The install script (`run_onchange_install-packages.sh.tmpl`) SHALL install the `gluestack-ui-v5` skill from the `gluestack/agent-skills` repository during the existing agent-skills installation group, reusing the group's shared install helper and its error handling. The executed command MUST include the `-g` global flag, MUST explicitly target the agents `claude-code`, `opencode`, `junie`, and `codex`, and MUST be placed inside the group's confirmation-gated block so it shares the single user prompt with the other global skills.
+The install script (`run_onchange_install-packages.sh.tmpl`) SHALL install the `gluestack-ui-v5` skill from the `gluestack/agent-skills` repository during the existing agent-skills installation group, reusing the group's shared install helper and its error handling.
 
 #### Scenario: First run on clean machine with npx available and user confirms
 
@@ -16,18 +16,22 @@ The install script (`run_onchange_install-packages.sh.tmpl`) SHALL install the `
 - **AND** the skill payload is staged at `~/.agents/skills/gluestack-ui-v5/`
 - **AND** no prompt or additional confirmation is requested beyond the group-level one
 
-#### Scenario: User declines the agent-skills group
-
-- **WHEN** the user declines the confirmation prompt that gates the agent-skills group
-- **THEN** the gluestack-ui-v5 skill is not installed
-- **AND** no `npx -y skills add gluestack/agent-skills …` command is executed
-
 #### Scenario: npx is not available
 
 - **WHEN** `npx` is not found on the system during script execution
 - **THEN** the gluestack-ui-v5 install is skipped together with the rest of the agent-skills group
 - **AND** a warning is logged
 - **AND** the script continues to subsequent groups
+
+### Requirement: The gluestack install is global and names its agents
+
+The executed gluestack command MUST include the `-g` global flag, MUST explicitly target the agents `claude-code`, `opencode`, `junie`, and `codex`, and MUST be placed inside the group's confirmation-gated block so it shares the single user prompt with the other global skills.
+
+#### Scenario: User declines the agent-skills group
+
+- **WHEN** the user declines the confirmation prompt that gates the agent-skills group
+- **THEN** the gluestack-ui-v5 skill is not installed
+- **AND** no `npx -y skills add gluestack/agent-skills …` command is executed
 
 ### Requirement: gluestack-ui-v5 skill is available to Claude Code, OpenCode, Junie, and Codex
 
@@ -50,7 +54,7 @@ The install step SHALL make the `gluestack-ui-v5` skill discoverable by all four
 
 ### Requirement: gluestack-ui-v5 install is idempotent via the shared skills-list cache
 
-The gluestack-ui-v5 install step SHALL consult the same `npx -y skills list -g --json` result that the agent-skills group already caches, and SHALL skip invocation only when `gluestack-ui-v5` is present in that output AND every requested agent target is already covered by that entry's `agents` list. When any requested target is missing, the step SHALL proceed with `skills add` so the declared coverage is reconciled rather than left drifted. Because `skills list --json` reports agents by display name while `--agent` takes slugs, the check MUST map slugs to display names (`claude-code` → `Claude Code`, `opencode` → `OpenCode`, `junie` → `Junie`, `codex` → `Codex`).
+The gluestack-ui-v5 install step SHALL consult the same `npx -y skills list -g --json` result that the agent-skills group already caches, and SHALL skip invocation only when `gluestack-ui-v5` is present in that output AND every requested agent target is already covered by that entry's `agents` list. When any requested target is missing, the step SHALL proceed with `skills add` so the declared coverage is reconciled rather than left drifted.
 
 #### Scenario: gluestack-ui-v5 already installed with full agent coverage
 
@@ -64,12 +68,6 @@ The gluestack-ui-v5 install step SHALL consult the same `npx -y skills list -g -
 - **THEN** the skip is NOT taken and `npx -y skills add gluestack/agent-skills --skill gluestack-ui-v5 -g -y --agent claude-code opencode junie codex` is executed
 - **AND** the requested coverage is reconciled instead of remaining incomplete across reruns
 
-#### Scenario: jq is unavailable for agent-coverage inspection
-
-- **WHEN** `jq` is not available on PATH, so the cached entry's `agents` list cannot be inspected
-- **THEN** the step falls back to a name-only presence check
-- **AND** a skill already present by name is skipped, matching the group's prior behavior
-
 #### Scenario: skills invoked without explicit agent targets are unaffected
 
 - **WHEN** an `install_skill` call passes no agent list, as the other skills in the group do
@@ -81,6 +79,16 @@ The gluestack-ui-v5 install step SHALL consult the same `npx -y skills list -g -
 - **WHEN** the `npx -y skills list -g --json` cache query fails (e.g., network or runtime error)
 - **THEN** the group proceeds without the skip-check, consistent with other skills in the same group
 - **AND** the gluestack-ui-v5 install is attempted; if it fails because the skill is already installed, the error counter is incremented and the script continues
+
+### Requirement: Agent slugs are mapped to display names
+
+Because `skills list --json` reports agents by display name while `--agent` takes slugs, the coverage check MUST map slugs to display names (`claude-code` → `Claude Code`, `opencode` → `OpenCode`, `junie` → `Junie`, `codex` → `Codex`).
+
+#### Scenario: jq is unavailable for agent-coverage inspection
+
+- **WHEN** `jq` is not available on PATH, so the cached entry's `agents` list cannot be inspected
+- **THEN** the step falls back to a name-only presence check
+- **AND** a skill already present by name is skipped, matching the group's prior behavior
 
 ### Requirement: gluestack-ui-v5 install failures do not abort the script
 

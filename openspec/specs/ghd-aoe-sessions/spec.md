@@ -8,7 +8,7 @@ Create and reuse AoE sessions for GitHub pull requests with project-based groupi
 
 ### Requirement: Session identity is independent of its display name
 
-The integration SHALL identify a PR by AoE profile, full repository identity and PR number, and SHALL distinguish normal and review modalities within that identity. Repeating a modality SHALL reuse its existing AoE session ID and preserve its title and conversation. The two modalities SHALL have independent session IDs and conversations even when sharing a worktree. A selected session reported as trashed or archived SHALL be restored to live state through AoE's CLI before reporting normal-mode success or handling the review lifecycle, preserving its current title, group and conversation. When lifecycle state is absent, the integration SHALL retain its existing reuse behavior without issuing restoration commands.
+The integration SHALL identify a PR by AoE profile, full repository identity and PR number, and SHALL distinguish normal and review modalities within that identity. Repeating a modality SHALL reuse its existing AoE session ID and preserve its title and conversation. The two modalities SHALL have independent session IDs and conversations even when sharing a worktree.
 
 #### Scenario: Repeated normal shortcut
 
@@ -26,6 +26,10 @@ The integration SHALL identify a PR by AoE profile, full repository identity and
 
 - **WHEN** another PR, repository or AoE profile has a session with the same display title
 - **THEN** that session is not reused for the selected PR
+
+### Requirement: A hidden session is restored before it is reused
+
+A selected session reported as trashed or archived SHALL be restored to live state through AoE's CLI before reporting normal-mode success or handling the review lifecycle, preserving its current title, group and conversation. When lifecycle state is absent, the integration SHALL retain its existing reuse behavior without issuing restoration commands.
 
 #### Scenario: Reuse a trashed normal session
 
@@ -122,8 +126,6 @@ New base titles SHALL be in English and contain at most four words, with three o
 
 The integration SHALL stop waiting for inference at ten seconds, including Claude CLI startup, and SHALL continue through deterministic fallback on timeout, unavailable authentication, model failure or unusable output. It SHALL NOT retry inference within that invocation. GitHub metadata retrieval and Worktrunk preparation SHALL be outside this inference budget and SHALL have their failures reported distinctly.
 
-Fallback grouping SHALL select a unique existing group whose name clearly matches the repository after case and separator normalization; otherwise it SHALL humanize the repository name. The fallback base title SHALL take up to four usable words from the PR title after removing a Conventional Commits prefix, or use `Pull request N` when no usable English title is available. It SHALL use the generic English fallback rather than requiring another model request to translate an unusable source title.
-
 #### Scenario: Inference exceeds its budget
 
 - **WHEN** Haiku has not returned a usable response within ten seconds
@@ -135,10 +137,18 @@ Fallback grouping SHALL select a unique existing group whose name clearly matche
 - **WHEN** the output cannot be parsed and validated, or the Claude CLI cannot complete inference
 - **THEN** a brief diagnostic is shown and the session is still registered or started with fallback metadata
 
+### Requirement: Fallback grouping reuses a matching group
+
+Fallback grouping SHALL select a unique existing group whose name clearly matches the repository after case and separator normalization; otherwise it SHALL humanize the repository name.
+
 #### Scenario: Repository matches an existing group without inference
 
 - **WHEN** fallback is needed for `owner/daily-agentic-task-force` and a unique `Daily agentic task force` group exists
 - **THEN** that existing group is reused
+
+### Requirement: The fallback title comes from the PR title
+
+The fallback base title SHALL take up to four usable words from the PR title after removing a Conventional Commits prefix, or use `Pull request N` when no usable English title is available. The fallback SHALL use the generic English fallback rather than requiring another model request to translate an unusable source title.
 
 #### Scenario: PR metadata is unavailable
 
@@ -154,7 +164,7 @@ Fallback grouping SHALL select a unique existing group whose name clearly matche
 
 ### Requirement: External associations survive reuse and concurrent invocations
 
-PR/session associations SHALL persist across helper invocations without directly editing AoE's internal session database. Session lifecycle changes SHALL use AoE's CLI. Stored session IDs SHALL be checked against the selected profile before reuse. Concurrent invocations for one PR SHALL converge on one naming choice and at most one session per modality. An interrupted creation SHALL be recoverable without adopting an unrelated session. Restoration SHALL apply to any unambiguously selected session, including pending and legacy recovery, without changing candidate selection or ambiguity rules.
+PR/session associations SHALL persist across helper invocations without directly editing AoE's internal session database. Session lifecycle changes SHALL use AoE's CLI. Stored session IDs SHALL be checked against the selected profile before reuse. Concurrent invocations for one PR SHALL converge on one naming choice and at most one session per modality. An interrupted creation SHALL be recoverable without adopting an unrelated session.
 
 #### Scenario: Simultaneous invocations
 
@@ -178,6 +188,10 @@ PR/session associations SHALL persist across helper invocations without directly
 
 - **WHEN** multiple existing sessions satisfy the same recovery identity
 - **THEN** the integration reports the ambiguity without starting an arbitrary session or registering another duplicate
+
+### Requirement: Restoration applies to any selected session
+
+Session restoration SHALL apply to any unambiguously selected session, including pending and legacy recovery, without changing candidate selection or ambiguity rules.
 
 #### Scenario: Recover a hidden session after interrupted registration
 
@@ -220,13 +234,17 @@ A newly registered review SHALL start in the background with `/review-team owner
 
 ### Requirement: Metadata and model output remain data
 
-PR text, generated names, group names and filesystem paths SHALL be passed to external commands as data, without evaluating them as shell code. The integration SHALL not embed the PR's free-text title or description into gh-dash's rendered command. Worktrunk or AoE failures SHALL be reported without claiming that the requested session was successfully created, queued or resumed. A restoration failure SHALL stop the invocation with a nonzero exit status and no success output, preserve the association for retry, and prevent review launch or replacement registration during that invocation.
+PR text, generated names, group names and filesystem paths SHALL be passed to external commands as data, without evaluating them as shell code. The integration SHALL not embed the PR's free-text title or description into gh-dash's rendered command.
 
 #### Scenario: Shell syntax in PR metadata
 
 - **WHEN** a PR title contains quotes, command substitution syntax or newlines
 - **THEN** those characters do not execute commands or alter command arguments
 - **AND** the resulting session name is normalized or replaced by fallback
+
+### Requirement: A failure is never reported as success
+
+Worktrunk or AoE failures SHALL be reported without claiming that the requested session was successfully created, queued or resumed. A restoration failure SHALL stop the invocation with a nonzero exit status and no success output, preserve the association for retry, and prevent review launch or replacement registration during that invocation.
 
 #### Scenario: Worktree preparation fails
 

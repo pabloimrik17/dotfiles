@@ -86,13 +86,17 @@ Codex SHALL be classified as self-updating. The setup SHALL NOT add Codex to the
 
 ### Requirement: Manual setup guidance covers Codex lifecycle
 
-The setup's manual fallback and user documentation SHALL include the standalone install command, first-run interactive authentication, update guidance, shell completion generation, `AGENTS.md` instructions, skill discovery from `.agents/skills`, and the runtime-owned DeepWiki and Linear MCP registrations plus Linear OAuth login, status, and verification workflow. The documentation SHALL distinguish the narrowly reconciled DeepWiki and Linear entries from the rest of Codex's unmanaged preferences and runtime state.
+The setup's manual fallback and user documentation SHALL include the standalone install command, first-run interactive authentication, update guidance, shell completion generation, `AGENTS.md` instructions, skill discovery from `.agents/skills`, and the runtime-owned DeepWiki and Linear MCP registrations plus Linear OAuth login, status, and verification workflow.
 
 #### Scenario: Automated setup is unavailable
 
 - **WHEN** the setup displays manual installation guidance
 - **THEN** it includes the Codex standalone install command and directs the user to run `codex` to authenticate
 - **AND** it includes `codex mcp add linear --url https://mcp.linear.app/mcp`, notes that this command may initiate OAuth immediately, and presents `codex mcp login linear` as the explicit authentication and recovery command
+
+### Requirement: The documentation separates managed and unmanaged Codex state
+
+The documentation SHALL distinguish the narrowly reconciled DeepWiki and Linear entries from the rest of Codex's unmanaged preferences and runtime state.
 
 #### Scenario: User consults Codex documentation
 

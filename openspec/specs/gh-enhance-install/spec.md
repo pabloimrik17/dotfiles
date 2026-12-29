@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-gh-enhance. Update Purpose after archive.
+Installs gh-enhance as a `gh` extension from the install script and defines its `ghe` alias.
 
 ## Requirements
 

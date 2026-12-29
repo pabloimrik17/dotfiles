@@ -8,13 +8,17 @@ Keep agent instructions in a canonical AGENTS.md body while preserving discovery
 
 ### Requirement: Repository instructions have one maintained body
 
-The repository SHALL maintain its shared instructions in root `AGENTS.md`. Root `CLAUDE.md` SHALL NOT exist: Claude Code (2.1.277 or later) reads root `AGENTS.md` natively, so a compatibility import is no longer needed. A `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or any ancestor makes Claude Code read only the `CLAUDE.md` files. The maintained body SHALL retain the Bun command-equivalence table and omit the standalone sentence mandating Bun exclusively. Future instruction migrations SHALL preserve the reviewed instruction body.
+The repository SHALL maintain its shared instructions in root `AGENTS.md`. Root `CLAUDE.md` SHALL NOT exist: Claude Code (2.1.277 or later) reads root `AGENTS.md` natively, so a compatibility import is no longer needed. A `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working directory or any ancestor makes Claude Code read only the `CLAUDE.md` files.
 
 #### Scenario: Existing identical files
 
 - **WHEN** the repository's current identical instruction files are migrated
 - **THEN** `AGENTS.md` SHALL retain the complete instruction body and root `CLAUDE.md` SHALL be removed
 - **AND** a future edit to that body SHALL require editing only `AGENTS.md`
+
+### Requirement: The maintained body survives migrations
+
+The maintained body SHALL retain the Bun command-equivalence table and omit the standalone sentence mandating Bun exclusively. Future instruction migrations SHALL preserve the reviewed instruction body.
 
 #### Scenario: Source files diverged before implementation
 

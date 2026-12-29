@@ -1,13 +1,13 @@
 # renovate-config Specification
 
 ## Purpose
-TBD - created by archiving change renovate-best-practices. Update Purpose after archive.
+Defines how Renovate updates this repository's dependencies: the presets it extends, the hardening rules, the vulnerability alerts, the custom managers for pinned tools, and the CI validation of its configuration.
 
 ## Requirements
 
 ### Requirement: Renovate extends the best-practices baseline
 
-`renovate.json` SHALL extend `config:best-practices` as its base preset and SHALL NOT extend `config:recommended` directly. Presets transitively enabled by `config:best-practices` (such as `:dependencyDashboard`) SHALL NOT be listed explicitly in `extends`, with one deliberate exception: `:maintainLockFilesWeekly` MAY be listed explicitly for cross-repo parity with the monolab migration — it is bundled by `config:best-practices` in renovate@43, so re-listing it is idempotent and validator-clean. Presets that `config:best-practices` does NOT enable and that the repo still requires — `:semanticCommits` and `:enableVulnerabilityAlertsWithLabel(security)` — SHALL remain in `extends`.
+`renovate.json` SHALL extend `config:best-practices` as its base preset and SHALL NOT extend `config:recommended` directly. Presets that `config:best-practices` does NOT enable and that the repo still requires — `:semanticCommits` and `:enableVulnerabilityAlertsWithLabel(security)` — SHALL remain in `extends`.
 
 #### Scenario: Base preset is best-practices
 
@@ -15,15 +15,19 @@ TBD - created by archiving change renovate-best-practices. Update Purpose after 
 - **THEN** it contains `config:best-practices`
 - **AND** it does NOT contain `config:recommended`
 
-#### Scenario: Subsumed presets are not duplicated
-
-- **WHEN** `renovate.json` `extends` is inspected
-- **THEN** presets already enabled by `config:best-practices` are not listed again, except `:maintainLockFilesWeekly` which is kept explicit for cross-repo parity
-
 #### Scenario: Required non-bundled presets are preserved
 
 - **WHEN** `renovate.json` `extends` is inspected
 - **THEN** `:semanticCommits` and `:enableVulnerabilityAlertsWithLabel(security)` are present
+
+### Requirement: Presets of the baseline are not listed again
+
+Presets transitively enabled by `config:best-practices` (such as `:dependencyDashboard`) SHALL NOT be listed explicitly in `extends`, with one deliberate exception: `:maintainLockFilesWeekly` MAY be listed explicitly for cross-repo parity with the monolab migration — it is bundled by `config:best-practices` in renovate@43, so re-listing it is idempotent and validator-clean.
+
+#### Scenario: Subsumed presets are not duplicated
+
+- **WHEN** `renovate.json` `extends` is inspected
+- **THEN** presets already enabled by `config:best-practices` are not listed again, except `:maintainLockFilesWeekly` which is kept explicit for cross-repo parity
 
 ### Requirement: Renovate enables hardening presets
 
