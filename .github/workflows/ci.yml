@@ -116,7 +116,7 @@ jobs:
             - name: 🔍 Validate OpenSpec specs and changes
               run: |
                   set -o pipefail
-                  bunx --bun @fission-ai/openspec@2.4.2 validate --all --strict --json --no-interactive \
+                  bunx --minimum-release-age 1d --bun @fission-ai/openspec@2.4.2 validate --all --strict --json --no-interactive \
                       | jq -r '
                           (.items[] | select(.valid == false)
                               | "✗ \(.type)/\(.id)",
