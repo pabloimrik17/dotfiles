@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change mac-dev-setup. Update Purpose after archive.
+Installs the declared Mac App Store apps with the `mas` CLI behind one confirmation prompt, and prints the list of apps that still need a manual installation.
 
 ## Requirements
 

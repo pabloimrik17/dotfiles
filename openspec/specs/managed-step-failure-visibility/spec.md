@@ -10,18 +10,10 @@ in six unrelated places.
 
 ### Requirement: A managed step SHALL NOT report success when its effect did not occur
 
-Every step this repo manages SHALL either fail with a non-zero exit and a message naming what
-failed, or expose a check that an operator or agent can run to observe whether the effect landed —
-whether the step is a rendered config value, a merge script, an install group or a hook. Silent
-success is the prohibited outcome.
-
-This requirement exists because the same failure shape recurred independently: a status line assigned
-with an eager-expansion flag baked an empty string and went unnoticed for five months; the three
-`modify_` merge scripts passed the live file through unchanged when their merge engine errored, and
-`chezmoi apply` still exited 0; the `bd prime` session hook drops memories from injected context
-without an error when the binary's schema is skewed; the cask install group reports every entry
-installed while the package manager owns two of them; and a worktrunk `template-append` fragment
-would be discarded because neither template references the placeholder it renders into.
+Every step this repo manages SHALL either fail with a non-zero exit and a message naming what failed,
+or expose a check that an operator or agent can run to observe whether the effect landed — whether
+the step is a rendered config value, a merge script, an install group or a hook. Silent success is
+the prohibited outcome.
 
 #### Scenario: A managed merge that cannot complete fails loudly
 
@@ -39,6 +31,16 @@ would be discarded because neither template references the placeholder it render
 
 - **WHEN** this change repairs a step that was previously failing silently
 - **THEN** the repair ships with a check that would have observed the original failure
+
+#### Scenario: The failures this requirement comes from
+
+- **WHEN** a step fails the way these independent failures did
+    - a status line assigned with an eager-expansion flag baked an empty string and went unnoticed for five months
+    - the three `modify_` merge scripts passed the live file through unchanged when their merge engine errored, and `chezmoi apply` still exited 0
+    - the `bd prime` session hook drops memories from injected context without an error when the binary's schema is skewed
+    - the cask install group reports every entry installed while the package manager owns two of them
+    - a worktrunk `template-append` fragment would be discarded because neither template references the placeholder it renders into
+- **THEN** the step fails with a message, or its check shows that the effect did not occur
 
 ### Requirement: A requirement's scenarios SHALL be able to detect its own violation
 

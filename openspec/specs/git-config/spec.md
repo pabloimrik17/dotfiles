@@ -120,8 +120,6 @@ The gitconfig SHALL define exactly these aliases:
 - `branches` = `branch -a`
 - `remotes` = `remote -v`
 
-The gitconfig SHALL NOT include shorthand aliases (`st`, `co`, `ci`, `cm`, `ca`, `br`, `df`, `dc`) as these are provided by the OMZ git plugin.
-
 #### Scenario: Git lg shows graph
 
 - **WHEN** `git lg` is run in a repository with commits
@@ -142,6 +140,15 @@ The gitconfig SHALL NOT include shorthand aliases (`st`, `co`, `ci`, `cm`, `ca`,
 - **WHEN** staged changes exist and `git amend` is run
 - **THEN** the staged changes are added to the previous commit without changing its message
 
+### Requirement: The gitconfig has no shorthand aliases
+
+The gitconfig SHALL NOT include shorthand aliases (`st`, `co`, `ci`, `cm`, `ca`, `br`, `df`, `dc`) as these are provided by the OMZ git plugin.
+
+#### Scenario: Shorthand aliases are absent
+
+- **WHEN** the aliases of the gitconfig are read
+- **THEN** none of `st`, `co`, `ci`, `cm`, `ca`, `br`, `df` and `dc` is among them
+
 ### Requirement: Chezmoi-managed gitignore_global
 
 The system SHALL provide a `dot_gitignore_global` file (not a template) that chezmoi places at `~/.gitignore_global`.
@@ -153,21 +160,7 @@ The system SHALL provide a `dot_gitignore_global` file (not a template) that che
 
 ### Requirement: Comprehensive ignore patterns
 
-The gitignore_global SHALL include safety-net patterns for:
-
-- macOS artifacts (`.DS_Store`, `.AppleDouble`, `.LSOverride`, `._*`)
-- Editor/IDE files (selective `.vscode/` files, `.idea/`, `*.swp`, `*.swo`, `*~`, Sublime files)
-- Environment/secrets (`.env*`, with `!.env.example` and `!.env.template` re-included)
-- Node.js (`node_modules/`, debug logs for npm/yarn/pnpm)
-- Logs (`logs/`, `*.log`)
-- Build outputs (`dist/`, `build/`, `*.map`)
-- Testing (`coverage/`, `.nyc_output/`)
-- Temporary (`tmp/`, `temp/`)
-- Agent-local state (`**/.claude/settings.local.json`, `.claude/.worktree-base`)
-
-The gitignore_global is the **only** global ignore file in effect. Because the gitconfig sets `core.excludesFile`, the XDG default location is replaced rather than stacked, so any patterns living there are dead. Patterns must be consolidated here.
-
-`.claude/.worktree-base` is manufactured by this repo's own worktrunk `save-base` hook in every worktree that contains a `.claude/` directory, so it appears in unrelated repositories as an untracked file.
+The gitignore_global SHALL include safety-net patterns for macOS artifacts, editor/IDE files, environment/secrets, Node.js, logs, build outputs, testing, temporary files and agent-local state.
 
 #### Scenario: .vscode selective ignore
 
@@ -179,15 +172,37 @@ The gitignore_global is the **only** global ignore file in effect. Because the g
 - **WHEN** a project without its own `.gitignore` contains a `.env` file
 - **THEN** the `.env` file is excluded from `git status` and `git add`
 
-#### Scenario: Agent-generated files are ignored globally
+#### Scenario: The patterns of each group
 
-- **WHEN** a worktree created by worktrunk contains `.claude/.worktree-base` and `.claude/settings.local.json`
-- **THEN** neither appears in `git status`, without needing a per-repository `.gitignore` entry
+- **WHEN** the gitignore_global is read
+- **THEN** it holds these patterns:
+    - macOS artifacts (`.DS_Store`, `.AppleDouble`, `.LSOverride`, `._*`)
+    - Editor/IDE files (selective `.vscode/` files, `.idea/`, `*.swp`, `*.swo`, `*~`, Sublime files)
+    - Environment/secrets (`.env*`, with `!.env.example` and `!.env.template` re-included)
+    - Node.js (`node_modules/`, debug logs for npm/yarn/pnpm)
+    - Logs (`logs/`, `*.log`)
+    - Build outputs (`dist/`, `build/`, `*.map`)
+    - Testing (`coverage/`, `.nyc_output/`)
+    - Temporary (`tmp/`, `temp/`)
+    - Agent-local state (`**/.claude/settings.local.json`, `.claude/.worktree-base`)
+
+### Requirement: There is one global ignore file
+
+Global patterns SHALL be consolidated in the gitignore_global. The gitignore_global is the **only** global ignore file in effect. Because the gitconfig sets `core.excludesFile`, the XDG default location is replaced rather than stacked, so any patterns living there are dead.
 
 #### Scenario: No second global ignore file is relied upon
 
 - **WHEN** patterns are needed globally
 - **THEN** they SHALL be added to the gitignore_global, because a file at the XDG default location has no effect while `core.excludesFile` is set
+
+### Requirement: The worktrunk base file is ignored everywhere
+
+`.claude/.worktree-base` SHALL be ignored globally. It is manufactured by this repo's own worktrunk `save-base` hook in every worktree that contains a `.claude/` directory, so it appears in unrelated repositories as an untracked file.
+
+#### Scenario: Agent-generated files are ignored globally
+
+- **WHEN** a worktree created by worktrunk contains `.claude/.worktree-base` and `.claude/settings.local.json`
+- **THEN** neither appears in `git status`, without needing a per-repository `.gitignore` entry
 
 ### Requirement: Brew-installed git
 

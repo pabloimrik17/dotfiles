@@ -64,21 +64,7 @@ verified by a dry loop iteration"). The upgrade SHALL go through
 
 ### Requirement: CLI authentication guidance is printed without credentials
 
-The install script SHALL print linear-cli authentication guidance directly after the Linear MCP
-guidance, on both the macOS and the non-macOS branch. The guidance SHALL name:
-
-- `linear auth login`, which prompts for a personal API key created at
-  `https://linear.app/settings/account/security` and stores it in the system keyring: the macOS
-  Keychain, or `secret-tool` from libsecret on Linux. `~/.config/linear/credentials.toml` then holds
-  only workspace metadata.
-- `linear auth whoami` and `linear auth list` as the status checks.
-- `LINEAR_API_KEY` as the fallback when no keyring is available. It takes precedence over stored
-  credentials, so a stale exported key shadows the keyring.
-
-The guidance SHALL NOT recommend `--plaintext`, which writes the key to `credentials.toml`, or
-passing the key as a command-line argument. It SHALL NOT name `linear auth status`, which does not
-exist. The repository SHALL NOT manage `~/.config/linear/`, a project `.linear.toml`, or
-any file that holds a Linear API key.
+The install script SHALL print linear-cli authentication guidance directly after the Linear MCP guidance, on both the macOS and the non-macOS branch. The guidance SHALL name the login command, the status checks and the fallback without a keyring. The guidance SHALL NOT recommend `--plaintext`, which writes the key to `credentials.toml`, or passing the key as a command-line argument. The guidance SHALL NOT name `linear auth status`, which does not exist.
 
 #### Scenario: Guidance printed on macOS
 
@@ -96,6 +82,18 @@ any file that holds a Linear API key.
 - **WHEN** `linear auth whoami` runs on an authenticated host with the reference version installed
 - **THEN** it exits 0 and prints the workspace and user
 - **AND** the guidance names no `linear auth` subcommand that the reference version rejects
+
+#### Scenario: What the guidance names
+
+- **WHEN** the linear-cli guidance is printed
+- **THEN** it names:
+    - `linear auth login`, which prompts for a personal API key created at `https://linear.app/settings/account/security` and stores it in the system keyring: the macOS Keychain, or `secret-tool` from libsecret on Linux. `~/.config/linear/credentials.toml` then holds only workspace metadata.
+    - `linear auth whoami` and `linear auth list` as the status checks.
+    - `LINEAR_API_KEY` as the fallback when no keyring is available. It takes precedence over stored credentials, so a stale exported key shadows the keyring.
+
+### Requirement: No Linear credential is managed
+
+The repository SHALL NOT manage `~/.config/linear/`, a project `.linear.toml`, or any file that holds a Linear API key.
 
 #### Scenario: No credential enters the repository
 

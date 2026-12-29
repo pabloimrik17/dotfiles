@@ -8,7 +8,12 @@ Global MCP server configuration managed by chezmoi — defines which MCP servers
 
 ### Requirement: Global MCP servers are registered via Claude CLI in install script
 
-`run_onchange_install-packages.sh.tmpl` SHALL register the following MCP servers via `claude mcp add --scope user`, which writes to `~/.claude.json`: the first 17 rows on every machine, and the `granola` row as well on a `work` machine, 18 in all there:
+`run_onchange_install-packages.sh.tmpl` SHALL register the MCP servers of the table in the scenario "The registered servers" via `claude mcp add --scope user`, which writes to `~/.claude.json`: the first 17 rows on every machine, and the `granola` row as well on a `work` machine, 18 in all there. `dot_claude/modify_settings.json.tmpl` SHALL NOT contain an `mcpServers` key.
+
+#### Scenario: The registered servers
+
+- **WHEN** the MCP servers install group has run
+- **THEN** the servers of this table are registered, the `granola` row only on a `work` machine
 
 | Name            | Type  | Command/URL                                            |
 | --------------- | ----- | ------------------------------------------------------ |
@@ -30,8 +35,6 @@ Global MCP server configuration managed by chezmoi — defines which MCP servers
 | jetbrains       | http  | `http://localhost:64542/stream`                        |
 | ibkr            | http  | `https://api.ibkr.com/v1/api/mcp-public`               |
 | granola         | http  | `https://mcp.granola.ai/mcp` (work only)               |
-
-`dot_claude/modify_settings.json.tmpl` SHALL NOT contain an `mcpServers` key.
 
 #### Scenario: All 14 servers registered after install script runs
 
@@ -185,7 +188,7 @@ The chezmoi setup SHALL provide one enabled user-scope MCP server named `deepwik
 
 ### Requirement: Codex MCP registration preserves runtime-owned configuration
 
-The setup SHALL drive Codex through its official `codex mcp` CLI and SHALL NOT introduce a chezmoi-managed `dot_codex/config.toml`. DeepWiki SHALL be declared alongside other managed HTTP entries in `CODEX_HTTP_MCP_SERVERS` and processed through the shared `configure_codex_mcp_servers` module. Registration SHALL be idempotent, SHALL replace an existing `deepwiki` entry only when its URL differs, and SHALL treat an individual registration failure as non-fatal. The module SHALL NOT invoke `codex mcp login` or manage credentials; authentication SHALL remain a separate user action, while accounting for `codex mcp add` potentially initiating OAuth itself.
+The setup SHALL drive Codex through its official `codex mcp` CLI and SHALL NOT introduce a chezmoi-managed `dot_codex/config.toml`. DeepWiki SHALL be declared alongside other managed HTTP entries in `CODEX_HTTP_MCP_SERVERS` and processed through the shared `configure_codex_mcp_servers` module. Registration SHALL be idempotent, SHALL replace an existing `deepwiki` entry only when its URL differs, and SHALL treat an individual registration failure as non-fatal.
 
 #### Scenario: Matching Codex registration exists
 
@@ -222,6 +225,10 @@ The setup SHALL drive Codex through its official `codex mcp` CLI and SHALL NOT i
 - **THEN** the Codex MCP registration group SHALL be skipped with a warning
 - **AND** subsequent setup groups SHALL continue
 
+### Requirement: The Codex MCP module leaves authentication to the user
+
+The Codex MCP module SHALL NOT invoke `codex mcp login` or manage credentials; authentication SHALL remain a separate user action, while accounting for `codex mcp add` potentially initiating OAuth itself.
+
 #### Scenario: Authentication is outside installer responsibility
 
 - **WHEN** the shared Codex MCP registration module is inspected
@@ -231,8 +238,6 @@ The setup SHALL drive Codex through its official `codex mcp` CLI and SHALL NOT i
 ### Requirement: DeepWiki limitations and routing are documented
 
 User documentation SHALL describe DeepWiki as a provider-managed, free, unauthenticated service for already-indexed public GitHub repositories. It SHALL explain that an unindexed repository must be submitted by visiting its DeepWiki URL, that private Nazaries repositories require the separate authenticated Devin MCP and are unsupported by this entry, and that DeepWiki cannot select a branch, tag, or commit.
-
-The guidance SHALL position Context7 for published library API documentation, DeepWiki for architecture and internal-flow exploration on an already-indexed public repository, and `gh_grep` or direct WebFetch for exact source citations and revision-sensitive verification.
 
 #### Scenario: User investigates an unindexed repository
 
@@ -245,6 +250,10 @@ The guidance SHALL position Context7 for published library API documentation, De
 - **WHEN** the target repository is private
 - **THEN** the documentation SHALL state that the configured DeepWiki server cannot access it
 - **AND** it SHALL NOT direct the user to add a Devin API key to the public `deepwiki` entry
+
+### Requirement: The documentation routes each question to its source
+
+User documentation SHALL position Context7 for published library API documentation, DeepWiki for architecture and internal-flow exploration on an already-indexed public repository, and `gh_grep` or direct WebFetch for exact source citations and revision-sensitive verification.
 
 #### Scenario: User needs version-specific evidence
 
@@ -279,10 +288,6 @@ DeepWiki SHALL be classified as a provider-managed remote service. The setup SHA
 
 The chezmoi setup SHALL provide one enabled user-scope MCP server named `jetbrains`, using Streamable HTTP at `http://localhost:64542/stream` without authentication, to Claude Code, Codex, OpenCode, and Junie.
 
-The port SHALL be `64542`. It is not arbitrary: the bundled `com.intellij.mcpServer` plugin computes its default listening port as a fixed base of `64342` plus a per-product offset, and WebStorm's offset is `+200`. `64342` is IntelliJ IDEA's default (offset `0`) and SHALL NOT be used.
-
-The endpoint SHALL be `/stream`, the plugin's Streamable HTTP transport. The plugin also serves the deprecated SSE transport at `/sse`; managed entries SHALL NOT use it, so that all four agents reuse the existing Streamable HTTP registration paths and no agent carries a second transport shape.
-
 #### Scenario: Claude Code has JetBrains
 
 - **WHEN** the user confirms the Claude Code MCP registration group during `chezmoi apply`
@@ -305,12 +310,20 @@ The endpoint SHALL be `/stream`, the plugin's Streamable HTTP transport. The plu
 - **THEN** `~/.junie/mcp/mcp.json` SHALL contain `mcpServers.jetbrains.url` equal to `http://localhost:64542/stream`
 - **AND** the entry SHALL require no headers, environment variables, or credentials
 
+### Requirement: The JetBrains MCP port is WebStorm's default
+
+The `jetbrains` port SHALL be `64542`. It is not arbitrary: the bundled `com.intellij.mcpServer` plugin computes its default listening port as a fixed base of `64342` plus a per-product offset, and WebStorm's offset is `+200`. `64342` is IntelliJ IDEA's default (offset `0`) and SHALL NOT be used.
+
 #### Scenario: Drifted hand-added entry is corrected
 
 - **WHEN** an agent's configuration already contains a `jetbrains` entry pointing at `http://localhost:64342/sse`
 - **AND** the user confirms the relevant MCP registration group
 - **THEN** the setup SHALL replace that entry with the managed Streamable HTTP endpoint
 - **AND** it SHALL NOT leave both the stale and the managed entry registered
+
+### Requirement: The JetBrains MCP endpoint is Streamable HTTP
+
+The `jetbrains` endpoint SHALL be `/stream`, the plugin's Streamable HTTP transport. The plugin also serves the deprecated SSE transport at `/sse`; managed entries SHALL NOT use it, so that all four agents reuse the existing Streamable HTTP registration paths and no agent carries a second transport shape.
 
 #### Scenario: Managed entry carries no SSE transport
 
@@ -321,13 +334,15 @@ The endpoint SHALL be `/stream`, the plugin's Streamable HTTP transport. The plu
 
 The `jetbrains` server SHALL be documented as a local service whose lifetime is the IDE process, not a remote always-on endpoint. A connection failure while WebStorm is closed SHALL be expected behavior rather than a misconfiguration, and SHALL NOT affect other MCP server connections.
 
-Enabling the IDE-side server SHALL remain outside chezmoi's scope: the JetBrains IDE configuration is not managed by this repository. Documentation SHALL state the one-time manual prerequisite and SHALL NOT imply that `chezmoi apply` performs it.
-
 #### Scenario: WebStorm is not running
 
 - **WHEN** WebStorm is closed and an agent lists its MCP servers
 - **THEN** `jetbrains` SHALL report a connection failure
 - **AND** no error SHALL affect other MCP server connections
+
+### Requirement: The IDE-side MCP server is enabled by hand
+
+Enabling the IDE-side server SHALL remain outside chezmoi's scope: the JetBrains IDE configuration is not managed by this repository. Documentation SHALL state the one-time manual prerequisite and SHALL NOT imply that `chezmoi apply` performs it.
 
 #### Scenario: Manual prerequisite is printed
 
@@ -355,13 +370,6 @@ The `jetbrains` server SHALL be classified as an IDE-provided local service. The
 
 The install script SHALL register Interactive Brokers' official MCP server through the `MCP_HTTP_SERVERS` array. The registration SHALL use the name `ibkr`, the `http` transport and the URL `https://api.ibkr.com/v1/api/mcp-public`, and SHALL go through the group's existing loop, which runs `claude mcp add --scope user --transport http ibkr https://api.ibkr.com/v1/api/mcp-public`.
 
-The name SHALL be exactly `ibkr`. It is a contract with two consumers:
-
-- The read identifiers required by the `stonks` plugin in the `daily-agentic-task-force` marketplace are `mcp__ibkr__get_account_positions` and `mcp__ibkr__get_account_orders`.
-- The deny rules in `claude-user-preferences` target the three IBKR order-changing tools.
-
-Under any other name the plugin cannot find its tools, and the deny rules match nothing, which would leave the order tools callable. A change that renames the server SHALL move every IBKR deny rule in the same change.
-
 #### Scenario: Claude Code has IBKR
 
 - **WHEN** the user confirms the Claude Code MCP registration group during `chezmoi apply`
@@ -373,10 +381,23 @@ Under any other name the plugin cannot find its tools, and the deny rules match 
 - **THEN** the script SHALL report it as already registered and SHALL NOT remove or re-add it
 - **AND** the user's existing IBKR OAuth grant SHALL be left in place
 
+### Requirement: The server name ibkr is a contract
+
+The server name SHALL be exactly `ibkr`. It is a contract with two consumers:
+
+- The read identifiers required by the `stonks` plugin in the `daily-agentic-task-force` marketplace are `mcp__ibkr__get_account_positions` and `mcp__ibkr__get_account_orders`.
+- The deny rules in `claude-user-preferences` target the three IBKR order-changing tools.
+
+Under any other name the plugin cannot find its tools, and the deny rules match nothing, which would leave the order tools callable.
+
 #### Scenario: Tool identifiers follow the server name
 
 - **WHEN** the server is connected in a Claude Code session
 - **THEN** its tools SHALL be exposed as `mcp__ibkr__<tool>`, including `mcp__ibkr__get_account_positions`, `mcp__ibkr__get_account_orders`, `mcp__ibkr__submit_order`, `mcp__ibkr__modify_order` and `mcp__ibkr__cancel_order`
+
+### Requirement: Renaming the IBKR server moves its deny rules
+
+A change that renames the server SHALL move every IBKR deny rule in the same change.
 
 #### Scenario: Renaming the server carries both deny rules
 
@@ -405,7 +426,22 @@ The `ibkr` registration SHALL carry no header, client ID, client secret, token o
 - acceptance of IBKR's AI-integration agreements;
 - the choice of one account.
 
-The resulting grant SHALL stay in Claude Code's own credential storage, outside the chezmoi source state and outside the age-encrypted files.
+#### Scenario: IBKR tools are unavailable until authenticated
+
+- **WHEN** `ibkr` is registered but the user has not completed its OAuth flow on that machine
+- **THEN** IBKR tool calls SHALL fail with an authentication error
+- **AND** no other MCP server connection SHALL be affected
+
+### Requirement: The IBKR grant stays in Claude Code's storage
+
+The IBKR OAuth grant SHALL stay in Claude Code's own credential storage, outside the chezmoi source state and outside the age-encrypted files.
+
+#### Scenario: No credential enters the repository
+
+- **WHEN** the install script, the settings template, the README, the manual and the rest of the chezmoi source tree are inspected
+- **THEN** they SHALL contain no IBKR token, client secret, account number or header for the `ibkr` server
+
+### Requirement: The manual section covers IBKR authentication
 
 The "Manual Installation Required" section of the install script SHALL include an IBKR line that names all of the following:
 
@@ -419,17 +455,6 @@ The "Manual Installation Required" section of the install script SHALL include a
 - **WHEN** the install script reaches the manual instructions section on macOS
 - **THEN** it SHALL print a line stating that the IBKR MCP requires OAuth authentication through `/mcp`
 - **AND** the line SHALL name IBKR's login and AI agreements, the single-account choice, the Manage Third-Party Consents revocation path, and all three denied IBKR tools
-
-#### Scenario: IBKR tools are unavailable until authenticated
-
-- **WHEN** `ibkr` is registered but the user has not completed its OAuth flow on that machine
-- **THEN** IBKR tool calls SHALL fail with an authentication error
-- **AND** no other MCP server connection SHALL be affected
-
-#### Scenario: No credential enters the repository
-
-- **WHEN** the install script, the settings template, the README, the manual and the rest of the chezmoi source tree are inspected
-- **THEN** they SHALL contain no IBKR token, client secret, account number or header for the `ibkr` server
 
 ### Requirement: IBKR MCP has no local update lifecycle
 
@@ -523,14 +548,16 @@ The setup SHALL use native OpenCode v2 configuration for the existing managed se
 
 ### Requirement: PostHog MCP is provided by the Claude Code plugin, not the install-script registry
 
-For Claude Code, the PostHog MCP server SHALL reach the machine exclusively through the `posthog@claude-plugins-official` plugin, which ships its own http MCP definition (`https://mcp.posthog.com/mcp`, header `x-posthog-mcp-consumer: plugin`) and exposes it under the plugin scope as `plugin:posthog:posthog`.
-
-The `MCP_HTTP_SERVERS` array in `run_onchange_install-packages.sh.tmpl` SHALL NOT contain a `posthog` entry, and the install script SHALL NOT run `claude mcp add --scope user` for PostHog. Registering it in both places would connect the same server twice in every session (its single `exec` dispatcher tool as `mcp__posthog__exec` alongside `mcp__plugin_posthog_posthog__exec`) and require two independent OAuth logins against the same account, for no extra capability.
+For Claude Code, the PostHog MCP server SHALL reach the machine exclusively through the `posthog@claude-plugins-official` plugin, which ships its own http MCP definition (`https://mcp.posthog.com/mcp`, header `x-posthog-mcp-consumer: plugin`) and exposes it under the plugin scope as `plugin:posthog:posthog`. The `MCP_HTTP_SERVERS` array in `run_onchange_install-packages.sh.tmpl` SHALL NOT contain a `posthog` entry, and the install script SHALL NOT run `claude mcp add --scope user` for PostHog.
 
 #### Scenario: Install script template has no posthog MCP entry
 
 - **WHEN** reading the `MCP_STDIO_SERVERS` and `MCP_HTTP_SERVERS` arrays in `run_onchange_install-packages.sh.tmpl`
 - **THEN** neither array SHALL contain an entry named `posthog`
+
+### Requirement: PostHog MCP is connected only once
+
+For Claude Code, PostHog SHALL NOT be registered both through its plugin and at user scope. Registering it in both places would connect the same server twice in every session (its single `exec` dispatcher tool as `mcp__posthog__exec` alongside `mcp__plugin_posthog_posthog__exec`) and require two independent OAuth logins against the same account, for no extra capability.
 
 #### Scenario: PostHog appears only under the plugin scope
 
@@ -613,7 +640,7 @@ The "Manual Installation Required" section of `run_onchange_install-packages.sh.
 
 ### Requirement: Sentry MCP is provided by the Claude Code plugin, not the install script
 
-For Claude Code, the Sentry MCP server SHALL be provided exclusively by the `sentry-mcp@sentry-mcp` plugin, which ships its own `.mcp.json`. Therefore `run_onchange_install-packages.sh.tmpl` SHALL NOT contain any `sentry` entry in `MCP_STDIO_SERVERS` or `MCP_HTTP_SERVERS`, and the server counts of that group SHALL be unchanged by this capability. Registering the same endpoint through `claude mcp add --scope user` would open a second connection to `https://mcp.sentry.dev/mcp` and load a duplicate copy of the Sentry toolset into context.
+For Claude Code, the Sentry MCP server SHALL be provided exclusively by the `sentry-mcp@sentry-mcp` plugin, which ships its own `.mcp.json`. Therefore `run_onchange_install-packages.sh.tmpl` SHALL NOT contain any `sentry` entry in `MCP_STDIO_SERVERS` or `MCP_HTTP_SERVERS`, and the server counts of that group SHALL be unchanged by this capability.
 
 #### Scenario: Install script arrays contain no Sentry entry
 
@@ -626,6 +653,10 @@ For Claude Code, the Sentry MCP server SHALL be provided exclusively by the `sen
 - **WHEN** the install script has run to completion on a machine with `claude` and `jq` available
 - **THEN** `jq '.mcpServers.sentry' ~/.claude.json` SHALL yield `null`
 - **AND** `claude mcp list --scope user` SHALL NOT list a `sentry` server
+
+### Requirement: Sentry MCP is connected only once
+
+For Claude Code, the Sentry endpoint SHALL NOT be registered at user scope. Registering it through `claude mcp add --scope user` would open a second connection to `https://mcp.sentry.dev/mcp` and load a duplicate copy of the Sentry toolset into context.
 
 #### Scenario: Exactly one Sentry server visible in a session
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change brew-update-2026-12-github-worktrees. Update Purpose after archive.
+Installs worktrunk's OpenCode plugin from the install script and refreshes it when the declared worktrunk version changes.
 
 ## Requirements
 

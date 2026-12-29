@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change mac-dev-setup. Update Purpose after archive.
+Installs NVM and the pinned Node version, sets that version as nvm's default, and retires the corepack shims once the standalone pnpm is installed.
 
 ## Requirements
 

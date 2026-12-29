@@ -57,7 +57,7 @@ The install workflow SHALL verify the executable, exact version, and menubar run
 
 ### Requirement: Account bootstrap is offered once and remains re-runnable
 
-The dotfiles SHALL install a dedicated guided claude-swap setup command. After a fresh or changed install, an interactive apply SHALL offer it when the required accounts are incomplete; a non-interactive apply SHALL print the command instead. The command SHALL stay safe to re-run, SHALL enroll `work2` or the optional `personal2` on request, and SHALL restore the previously active account after any capture, except in a run that completes an incomplete setup, which ends on the first-enrollment default.
+The dotfiles SHALL install a dedicated guided claude-swap setup command. After a fresh or changed install, an interactive apply SHALL offer it when the required accounts are incomplete; a non-interactive apply SHALL print the command instead.
 
 #### Scenario: Interactive apply finds incomplete setup
 
@@ -74,6 +74,10 @@ The dotfiles SHALL install a dedicated guided claude-swap setup command. After a
 
 - **WHEN** the post-install offer runs on a machine whose required aliases and account constraints are satisfied, whichever account is active
 - **THEN** it does not ask the user to enroll the accounts again
+
+### Requirement: The guided setup is safe to re-run
+
+The guided setup command SHALL stay safe to re-run, SHALL enroll `work2` or the optional `personal2` on request, and SHALL restore the previously active account after any capture, except in a run that completes an incomplete setup, which ends on the first-enrollment default.
 
 #### Scenario: Repair after initial setup
 

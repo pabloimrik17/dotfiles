@@ -1,7 +1,8 @@
 # fallow-ci Specification
 
 ## Purpose
-TBD - created by archiving change add-fallow. Update Purpose after archive.
+Runs fallow in CI: an audit of each pull request that gates only new findings, and a dead-code check on pushes to `main`. Both use the fallow version pinned in `package.json`.
+
 ## Requirements
 ### Requirement: PR audit workflow via official action
 

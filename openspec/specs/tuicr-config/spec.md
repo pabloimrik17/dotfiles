@@ -53,12 +53,16 @@ The config SHALL set `diff_view = "side-by-side"`, preserving the setting the un
 
 ### Requirement: LLM-oriented comment types
 
-The config SHALL define `comment_types` with ids `issue`, `suggestion`, `question`, `nit`, and `praise`, each with a `definition` (emitted only in the export's `Comment types:` legend — tuicr's TUI never renders it) and a color drawn from the Catppuccin Mocha palette. The ids SHALL be self-describing in plain English: `tuicr review comments` emits only the `comment_type` string to an agent, never the `definition`, so the id alone must carry the intent. The set covers the four buckets the tuicr agent skill documents (`issue`, `suggestion`, `note`, `praise`) via this mapping: `question` maps to `note`, and `nit` extends `suggestion`. `issue` SHALL be listed first, because tuicr uses the first configured type as the default for a new comment.
+The config SHALL define `comment_types` with ids `issue`, `suggestion`, `question`, `nit`, and `praise`, each with a `definition` (emitted only in the export's `Comment types:` legend — tuicr's TUI never renders it) and a color drawn from the Catppuccin Mocha palette. The ids SHALL be self-describing in plain English: `tuicr review comments` emits only the `comment_type` string to an agent, never the `definition`, so the id alone must carry the intent.
 
 #### Scenario: Comment type cycling offers the curated set
 
 - **WHEN** the user creates a comment and cycles types with Tab
 - **THEN** the five curated types are offered in order, followed by untyped
+
+### Requirement: The comment types cover the tuicr buckets, issue first
+
+`issue` SHALL be listed first, because tuicr uses the first configured type as the default for a new comment. The set covers the four buckets the tuicr agent skill documents (`issue`, `suggestion`, `note`, `praise`) via this mapping: `question` maps to `note`, and `nit` extends `suggestion`.
 
 #### Scenario: Default comment type is issue
 
@@ -67,7 +71,7 @@ The config SHALL define `comment_types` with ids `issue`, `suggestion`, `questio
 
 ### Requirement: Export intro tuned for agent handoff
 
-The `[export]` section SHALL set an `intro` that addresses the review to an implementing agent (concise imperative, e.g. asking it to address the comments), so `--stdout` / clipboard exports remain usable without editing. This is the fallback path: the primary agent handoff is `tuicr review comments`, which the installed agent skill drives (see the `tuicr-skill-install` capability). The export intro SHALL therefore state the action semantics of the comment types, since the export is the only route by which those definitions reach a consumer.
+The `[export]` section SHALL set an `intro` that addresses the review to an implementing agent (concise imperative, e.g. asking it to address the comments), so `--stdout` / clipboard exports remain usable without editing. This is the fallback path: the primary agent handoff is `tuicr review comments`, which the installed agent skill drives (see the `tuicr-skill-install` capability).
 
 #### Scenario: Export carries the tuned intro
 
@@ -78,6 +82,15 @@ The `[export]` section SHALL set an `intro` that addresses the review to an impl
 
 - **WHEN** an agent needs the review feedback and a tuicr session is available
 - **THEN** it reads structured comments via `tuicr review comments` rather than parsing an export block
+
+### Requirement: The export states what each comment type asks for
+
+The export intro SHALL state the action semantics of the comment types, since the export is the only route by which those definitions reach a consumer.
+
+#### Scenario: An agent has only the export
+
+- **WHEN** an agent receives an exported review and no tuicr session
+- **THEN** the intro tells it what each comment type asks it to do
 
 ### Requirement: Export quotes the commented code
 

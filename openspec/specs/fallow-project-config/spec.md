@@ -1,7 +1,8 @@
 # fallow-project-config Specification
 
 ## Purpose
-TBD - created by archiving change add-fallow. Update Purpose after archive.
+Sets up fallow for this repository: the pinned devDependency, the `.fallowrc.jsonc` configuration, the pre-commit audit, and the `lint:fallow` script.
+
 ## Requirements
 ### Requirement: fallow is an exact-pinned devDependency
 
@@ -14,7 +15,7 @@ TBD - created by archiving change add-fallow. Update Purpose after archive.
 
 ### Requirement: Repo-tuned fallow configuration
 
-The repo SHALL contain a `.fallowrc.jsonc` at the root with: a local `$schema` (`./node_modules/fallow/schema.json`, version-matched to the pinned devDep), `oxfmt.config.ts` declared as an `entry` (no built-in fallow plugin covers oxfmt, unlike commitlint/lint-staged), `ignorePatterns` covering the non-JS chezmoi surface (`**/*.tmpl`, `dot_config/**`, `dot_claude/**`, `dot_local/**`, `Library/**`, `assets/**`, `docs/**`, `openspec/**`), `ignoreDependencies` for `@types/bun`, `unused-exports`/`unused-types` set to `off`, and `require-suppression-reason` set to `warn`. The `.fallow/` analysis cache SHALL be gitignored.
+The repo SHALL contain a `.fallowrc.jsonc` at the root that sets its schema, its entry file, the paths and dependencies it ignores, and its rule levels.
 
 #### Scenario: Clean analysis on untouched repo
 
@@ -30,6 +31,19 @@ The repo SHALL contain a `.fallowrc.jsonc` at the root with: a local `$schema` (
 
 - **WHEN** lint-staged runs oxfmt over a commit touching `.fallowrc.jsonc`
 - **THEN** the file remains valid JSONC (via oxfmt handling it correctly or an `.oxfmtignore` entry)
+
+#### Scenario: What the configuration sets
+
+- **WHEN** `.fallowrc.jsonc` is read
+- **THEN** it has a local `$schema` (`./node_modules/fallow/schema.json`, version-matched to the pinned devDep)
+- **AND** `oxfmt.config.ts` is declared as an `entry` (no built-in fallow plugin covers oxfmt, unlike commitlint/lint-staged)
+- **AND** `ignorePatterns` covers the non-JS chezmoi surface (`**/*.tmpl`, `dot_config/**`, `dot_claude/**`, `dot_local/**`, `Library/**`, `assets/**`, `docs/**`, `openspec/**`)
+- **AND** `ignoreDependencies` lists `@types/bun`
+- **AND** `unused-exports`/`unused-types` are set to `off`, and `require-suppression-reason` is set to `warn`
+
+### Requirement: The fallow cache stays out of git
+
+The `.fallow/` analysis cache SHALL be gitignored.
 
 #### Scenario: Analysis cache stays out of git
 

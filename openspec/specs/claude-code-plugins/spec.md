@@ -111,9 +111,7 @@ The Claude Code settings dotfile (`dot_claude/modify_settings.json.tmpl`) SHALL 
 
 ### Requirement: Beads marketplace is registered
 
-The Claude Code settings SHALL include a `beads-marketplace` entry in `extraKnownMarketplaces` with source `github` and repo `gastownhall/beads`, with `autoUpdate` set to `true`.
-
-Upstream renamed the organisation at v1.0.0. The previous value (`steveyegge/beads`) resolves only through a GitHub redirect. Claude Code keys its registry by the marketplace *name* read from the repository's own manifest, which is unchanged, so repointing the repo is an in-place correction rather than a re-registration.
+The Claude Code settings SHALL include a `beads-marketplace` entry in `extraKnownMarketplaces` with source `github` and repo `gastownhall/beads`, with `autoUpdate` set to `true`. Upstream renamed the organisation at v1.0.0. The previous value (`steveyegge/beads`) resolves only through a GitHub redirect.
 
 #### Scenario: Fresh machine setup
 
@@ -124,6 +122,10 @@ Upstream renamed the organisation at v1.0.0. The previous value (`steveyegge/bea
 
 - **WHEN** Claude Code checks for plugin updates
 - **THEN** the beads marketplace is included in the auto-update cycle because `autoUpdate` is `true`
+
+### Requirement: The beads repoint keeps the marketplace identity
+
+Repointing the beads marketplace SHALL keep the registered entry. Claude Code keys its registry by the marketplace *name* read from the repository's own manifest, which is unchanged, so repointing the repo is an in-place correction rather than a re-registration.
 
 #### Scenario: Marketplace identity is unchanged by the repoint
 
@@ -155,10 +157,6 @@ The `run_claude_step()` helper SHALL wrap Claude CLI commands with `script -q` o
 
 The install script SHALL register the `beads-marketplace` marketplace (`gastownhall/beads`) and install the `beads@beads-marketplace` plugin in the Claude Code plugin dependencies group. Before registering a marketplace, the script SHALL check `claude plugin marketplace list --json` and skip if the marketplace repo is already registered. Before installing a plugin, the script SHALL check `claude plugin list --json` and skip if the plugin ID is already installed.
 
-The already-registered check compares the raw repo string, so on the first run after the repoint the check will not match and the script will re-attempt registration. That attempt is harmless — the group's runner does not fail the apply — but the noise can be avoided by removing the marketplace once beforehand.
-
-The group's no-prompt path is gated on all three counters being zero: the `plannotator` CLI present, no pending marketplaces, no pending plugins. A missing CLI alone still prompts, even with every marketplace and plugin already present.
-
 #### Scenario: First run with Claude Code installed
 
 - **WHEN** `chezmoi apply` runs the install script and the user confirms the Claude Code plugin dependencies group
@@ -174,16 +172,24 @@ The group's no-prompt path is gated on all three counters being zero: the `plann
 - **WHEN** `claude plugin marketplace list --json` output contains the marketplace repo
 - **THEN** the marketplace registration is skipped with an "already registered" message
 
+#### Scenario: Plugin already installed
+
+- **WHEN** `claude plugin list --json` output contains the plugin ID
+- **THEN** the plugin installation is skipped with an "already installed" message
+
+### Requirement: The first run after the beads repoint does not fail the apply
+
+The registration that the first run after the beads repoint re-attempts SHALL NOT fail the apply. The already-registered check compares the raw repo string, so on the first run after the repoint the check will not match and the script will re-attempt registration. That attempt is harmless — the group's runner does not fail the apply — but the noise can be avoided by removing the marketplace once beforehand.
+
 #### Scenario: First apply after the organisation repoint
 
 - **WHEN** the live registry still records the old organisation string and the install script runs
 - **THEN** the registration is re-attempted
 - **AND** the apply SHALL NOT fail as a result
 
-#### Scenario: Plugin already installed
+### Requirement: The Claude Code plugin group prompts only when something is missing
 
-- **WHEN** `claude plugin list --json` output contains the plugin ID
-- **THEN** the plugin installation is skipped with an "already installed" message
+The no-prompt path of the Claude Code plugin group SHALL be gated on all three counters being zero: the `plannotator` CLI present, no pending marketplaces, no pending plugins. A missing CLI alone still prompts, even with every marketplace and plugin already present.
 
 #### Scenario: All marketplaces and plugins already present
 
@@ -632,8 +638,6 @@ Enabling the stonks plugin SHALL NOT depend on, and this change SHALL NOT provis
 
 The install script (`run_onchange_install-packages.sh.tmpl`) SHALL include `posthog@claude-plugins-official` in the `CC_PLUGINS` array of the "Claude Code plugin dependencies" group, installed through the existing plugin loop (`claude plugin install posthog@claude-plugins-official`) with the same pre-scan skip-if-installed behavior as every other entry.
 
-The `CC_MARKETPLACES` array SHALL NOT gain a new entry: the plugin is published in the official Anthropic marketplace (`anthropics/claude-plugins-official`), which the array already registers. The plugin id is exactly `posthog@claude-plugins-official` — plugin name `posthog` in that marketplace manifest, sourced from `https://github.com/PostHog/ai-plugin.git` and pinned by commit sha.
-
 #### Scenario: First run with Claude Code installed
 
 - **WHEN** `chezmoi apply` runs the install script and the user confirms the Claude Code plugin dependencies group
@@ -651,9 +655,18 @@ The `CC_MARKETPLACES` array SHALL NOT gain a new entry: the plugin is published 
 - **WHEN** `claude` is not available on the machine
 - **THEN** the Claude Code plugin dependencies group is skipped with a warning and the PostHog plugin is not installed
 
+### Requirement: PostHog adds no marketplace
+
+The `CC_MARKETPLACES` array SHALL NOT gain a new entry for PostHog: the plugin is published in the official Anthropic marketplace (`anthropics/claude-plugins-official`), which the array already registers. The plugin id is exactly `posthog@claude-plugins-official` — plugin name `posthog` in that marketplace manifest, sourced from `https://github.com/PostHog/ai-plugin.git` and pinned by commit sha.
+
+#### Scenario: The marketplace list has no PostHog entry
+
+- **WHEN** the `CC_MARKETPLACES` array is read
+- **THEN** it contains `anthropics/claude-plugins-official` and no entry added for PostHog
+
 ### Requirement: PostHog plugin is enabled by default
 
-The Claude Code settings dotfile (`dot_claude/modify_settings.json.tmpl`) SHALL include `"posthog@claude-plugins-official": true` in the `enabledPlugins` object, placed in alphabetical order between `plugin-dev@claude-plugins-official` and `skill-creator@claude-plugins-official`. Enabling the plugin activates the MCP server it bundles plus the rest of its surface: the PostHog product skills, the `error-analyzer` agent, the `/posthog:llma-cc-*` commands, and its hooks (the SessionEnd LLMA hook stays a no-op unless `POSTHOG_LLMA_CC_ENABLED` and `POSTHOG_API_KEY` are set).
+The Claude Code settings dotfile (`dot_claude/modify_settings.json.tmpl`) SHALL include `"posthog@claude-plugins-official": true` in the `enabledPlugins` object, placed in alphabetical order between `plugin-dev@claude-plugins-official` and `skill-creator@claude-plugins-official`.
 
 #### Scenario: Fresh machine setup
 
@@ -665,20 +678,25 @@ The Claude Code settings dotfile (`dot_claude/modify_settings.json.tmpl`) SHALL 
 - **WHEN** `chezmoi apply` is run on a machine with an older version of the managed settings file
 - **THEN** the file is updated to include the `posthog@claude-plugins-official` entry alongside all other existing plugins
 
-#### Scenario: Plugin not installed
-
-- **WHEN** the PostHog plugin has not been installed on the machine
-- **THEN** the `enabledPlugins` entry is inert and Claude Code operates normally without errors
-
 #### Scenario: Marketplace already configured
 
 - **WHEN** the `claude-plugins-official` marketplace is already present in `extraKnownMarketplaces`
 - **THEN** no additional marketplace entry is needed for PostHog
 - **AND** plugin updates are picked up through that marketplace entry's `autoUpdate: true`
 
+#### Scenario: What the enabled plugin brings
+
+- **WHEN** the PostHog plugin is installed and enabled
+- **THEN** Claude Code activates the MCP server it bundles plus the rest of its surface: the PostHog product skills, the `error-analyzer` agent, the `/posthog:llma-cc-*` commands, and its hooks (the SessionEnd LLMA hook stays a no-op unless `POSTHOG_LLMA_CC_ENABLED` and `POSTHOG_API_KEY` are set)
+
+#### Scenario: Plugin not installed
+
+- **WHEN** the PostHog plugin has not been installed on the machine
+- **THEN** the `enabledPlugins` entry is inert and Claude Code operates normally without errors
+
 ### Requirement: Sentry MCP marketplace is registered
 
-The install script (`run_onchange_install-packages.sh.tmpl`) SHALL include `getsentry/sentry-mcp` in the `CC_MARKETPLACES` array, and the Claude Code settings source (`dot_claude/modify_settings.json.tmpl`) SHALL include a `sentry-mcp` entry in `extraKnownMarketplaces` with source `github` and repo `getsentry/sentry-mcp`, with `autoUpdate` set to `true`. Registration SHALL go through the group's existing loop (`marketplace_installed` pre-scan guard, then `run_claude_step "marketplace $repo" claude plugin marketplace add "$repo"`).
+The install script (`run_onchange_install-packages.sh.tmpl`) SHALL include `getsentry/sentry-mcp` in the `CC_MARKETPLACES` array, and the Claude Code settings source (`dot_claude/modify_settings.json.tmpl`) SHALL include a `sentry-mcp` entry in `extraKnownMarketplaces` with source `github` and repo `getsentry/sentry-mcp`, with `autoUpdate` set to `true`.
 
 #### Scenario: Fresh machine setup
 
@@ -686,6 +704,16 @@ The install script (`run_onchange_install-packages.sh.tmpl`) SHALL include `gets
 - **AND** the user confirms the group prompt
 - **THEN** `claude plugin marketplace add getsentry/sentry-mcp` SHALL run via `run_claude_step`
 - **AND** `claude plugin marketplace list` SHALL afterwards report a `sentry-mcp` marketplace
+
+#### Scenario: Marketplace stays current automatically
+
+- **WHEN** Claude Code performs its marketplace auto-update cycle
+- **THEN** the `sentry-mcp` marketplace SHALL be included because its `extraKnownMarketplaces` entry sets `autoUpdate` to `true`
+- **AND** no version pin SHALL be required anywhere for the plugin
+
+### Requirement: The Sentry marketplace is registered by the group loop
+
+Registration of the Sentry marketplace SHALL go through the group's existing loop (`marketplace_installed` pre-scan guard, then `run_claude_step "marketplace $repo" claude plugin marketplace add "$repo"`).
 
 #### Scenario: Marketplace already registered
 
@@ -698,17 +726,9 @@ The install script (`run_onchange_install-packages.sh.tmpl`) SHALL include `gets
 - **THEN** the whole Claude Code plugin dependencies group SHALL be skipped with a warning
 - **AND** no Sentry-specific error SHALL be raised
 
-#### Scenario: Marketplace stays current automatically
-
-- **WHEN** Claude Code performs its marketplace auto-update cycle
-- **THEN** the `sentry-mcp` marketplace SHALL be included because its `extraKnownMarketplaces` entry sets `autoUpdate` to `true`
-- **AND** no version pin SHALL be required anywhere for the plugin
-
 ### Requirement: Sentry MCP plugin is installed and enabled by default
 
 The install script SHALL include `sentry-mcp@sentry-mcp` in the `CC_PLUGINS` array, installed through the group's existing loop (`plugin_installed` pre-scan guard, then `run_claude_step "plugin $plugin" claude plugin install "$plugin"`). The Claude Code settings dotfile SHALL include `"sentry-mcp@sentry-mcp": true` in the `enabledPlugins` object.
-
-The plugin is the sole provider of the Sentry MCP server in Claude Code: it ships its own `.mcp.json` declaring a `sentry` server over `https://mcp.sentry.dev/mcp`, which Claude Code exposes namespaced as `plugin:sentry-mcp:sentry`.
 
 #### Scenario: Fresh machine setup
 
@@ -726,6 +746,10 @@ The plugin is the sole provider of the Sentry MCP server in Claude Code: it ship
 
 - **WHEN** `chezmoi apply` writes `enabledPlugins` on a machine where the plugin has not been downloaded
 - **THEN** the `"sentry-mcp@sentry-mcp": true` entry SHALL be inert and Claude Code SHALL operate normally without errors
+
+### Requirement: The plugin is the only Sentry MCP provider in Claude Code
+
+The `sentry-mcp@sentry-mcp` plugin SHALL be the sole provider of the Sentry MCP server in Claude Code: it ships its own `.mcp.json` declaring a `sentry` server over `https://mcp.sentry.dev/mcp`, which Claude Code exposes namespaced as `plugin:sentry-mcp:sentry`.
 
 #### Scenario: Plugin provides the Sentry MCP server
 

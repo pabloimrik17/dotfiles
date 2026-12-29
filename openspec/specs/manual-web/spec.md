@@ -92,7 +92,7 @@ The manual SHALL contain these sections in order:
 
 1. Terminal (Ghostty), 2. Navigation & Search, 3. Files & Viewing, 4. Git, 5. Worktrees, 6. Package Managers, 7. Shell Productivity, 8. Brew, 9. Docker, 10. macOS Integration, 11. Claude Code, 12. OpenCode, 13. Codex, 14. Junie, 15. Agent Sessions
 
-Each section SHALL reflect current shipped tool capabilities. The Codex section SHALL describe the narrowly managed DeepWiki and Linear MCP registrations without claiming that chezmoi owns the rest of Codex preferences or runtime state. The Junie section SHALL document the managed user-scope DeepWiki and Linear MCP entries, mark Linear access as not currently supported, explain the reproduced OAuth token-exchange failure, and provide a future revalidation path.
+Each section SHALL reflect current shipped tool capabilities.
 
 #### Scenario: Atuin section includes AI and daemon
 
@@ -121,19 +121,6 @@ Each section SHALL reflect current shipped tool capabilities. The Codex section 
 - **WHEN** user views the Worktrees section under "Commands"
 - **THEN** the commands table SHALL include `wt step <alias>` for custom step aliases and `wt merge --no-ff` for semi-linear merge history
 
-#### Scenario: Codex section reflects shipped behavior
-
-- **WHEN** user views Section 13 (Codex)
-- **THEN** it documents standalone installation, first-run authentication, self-updating, completion generation, `AGENTS.md`, `.agents/skills` discovery, DeepWiki registration, and Linear MCP registration, login, and verification
-- **AND** it explains that other Codex preferences and runtime state remain Codex-owned
-
-#### Scenario: Junie section reflects shipped behavior
-
-- **WHEN** user views Section 14 (Junie)
-- **THEN** it documents `~/.junie/mcp/mcp.json`, the credential-free DeepWiki and Linear endpoint preconfiguration, and the attempted Linear `/mcp` authorization flow
-- **AND** it labels Junie as not currently supported because Linear OAuth returns `Client must not use multiple authentication methods`
-- **AND** it reserves connection and functional verification instructions for a future Junie release that completes OAuth successfully
-
 #### Scenario: Agent Sessions remains last
 
 - **WHEN** user inspects the sidebar or page content order
@@ -144,9 +131,30 @@ Each section SHALL reflect current shipped tool capabilities. The Codex section 
 - **WHEN** the manual is loaded
 - **THEN** all 15 sections are present in the sidebar and in the page content
 
+### Requirement: The Codex section separates managed and unmanaged state
+
+The Codex section SHALL describe the narrowly managed DeepWiki and Linear MCP registrations without claiming that chezmoi owns the rest of Codex preferences or runtime state.
+
+#### Scenario: Codex section reflects shipped behavior
+
+- **WHEN** user views Section 13 (Codex)
+- **THEN** it documents standalone installation, first-run authentication, self-updating, completion generation, `AGENTS.md`, `.agents/skills` discovery, DeepWiki registration, and Linear MCP registration, login, and verification
+- **AND** it explains that other Codex preferences and runtime state remain Codex-owned
+
+### Requirement: The Junie section states the Linear limitation
+
+The Junie section SHALL document the managed user-scope DeepWiki and Linear MCP entries, mark Linear access as not currently supported, explain the reproduced OAuth token-exchange failure, and provide a future revalidation path.
+
+#### Scenario: Junie section reflects shipped behavior
+
+- **WHEN** user views Section 14 (Junie)
+- **THEN** it documents `~/.junie/mcp/mcp.json`, the credential-free DeepWiki and Linear endpoint preconfiguration, and the attempted Linear `/mcp` authorization flow
+- **AND** it labels Junie as not currently supported because Linear OAuth returns `Client must not use multiple authentication methods`
+- **AND** it reserves connection and functional verification instructions for a future Junie release that completes OAuth successfully
+
 ### Requirement: Linear MCP workflows are documented per client
 
-The manual SHALL give distinct setup and support-status instructions for Claude Code, OpenCode, Codex, and Junie. It SHALL give authentication, connection-status, and acceptance instructions for Claude Code, OpenCode, and Codex. For Junie, it SHALL explain the current OAuth incompatibility, prohibit credential workarounds, and describe how to repeat the controlled authorization check after an update. It SHALL explain that all configured clients use the same official read-write endpoint while configuration and credential stores remain client-specific.
+The manual SHALL give distinct setup and support-status instructions for Claude Code, OpenCode, Codex, and Junie. It SHALL give authentication, connection-status, and acceptance instructions for Claude Code, OpenCode, and Codex. The manual SHALL explain that all configured clients use the same official read-write endpoint while configuration and credential stores remain client-specific.
 
 #### Scenario: Reader understands authentication support for every client
 
@@ -160,18 +168,19 @@ The manual SHALL give distinct setup and support-status instructions for Claude 
 - **THEN** each supported-client subsection instructs them to list projects, find `dotfiles`, create a uniquely named disposable issue in that project, record its identifier, and close or cancel it after verification
 - **AND** the Junie subsection instructs them not to create an acceptance issue until OAuth succeeds and the server reports Active
 
+### Requirement: The manual explains the Junie OAuth limitation
+
+For Junie, the manual SHALL explain the current OAuth incompatibility with Linear, prohibit credential workarounds, and describe how to repeat the controlled authorization check after an update.
+
+#### Scenario: Reader consults the Junie subsection
+
+- **WHEN** a reader consults the Junie subsection
+- **THEN** it explains the current OAuth incompatibility with Linear and prohibits credential workarounds
+- **AND** it describes how to repeat the controlled authorization check after an update
+
 ### Requirement: Destructive commands are never described as read-only
 
-The manual SHALL NOT describe a command as read-only, non-destructive, or inspection-only unless it cannot delete or move user data.
-
-Where a command is destructive behind an interactive confirmation, the manual SHALL say so, and SHALL name the genuinely read-only alternative if one exists.
-
-This is not hypothetical: the disk-usage explorer is currently listed both as "read-only" and among the non-destructive commands, while the installed binary can move selected paths to the Trash after an Enter confirmation. Its `--help` documents only an output flag, so the capability is invisible to anyone who checks the obvious place.
-
-#### Scenario: Disk-usage explorer is described accurately
-
-- **WHEN** a reader consults the manual entry for the disk-usage explorer
-- **THEN** it SHALL state that the command can move selected items to the Trash after confirmation
+The manual SHALL NOT describe a command as read-only, non-destructive, or inspection-only unless it cannot delete or move user data. Where a command is destructive behind an interactive confirmation, the manual SHALL say so, and SHALL name the genuinely read-only alternative if one exists.
 
 #### Scenario: Non-destructive list excludes it
 
@@ -182,6 +191,15 @@ This is not hypothetical: the disk-usage explorer is currently listed both as "r
 
 - **WHEN** a reader wants a purely observational system view
 - **THEN** the manual SHALL document the read-only status dashboard as the alternative
+
+### Requirement: The disk-usage explorer is described as destructive
+
+The manual SHALL NOT describe the disk-usage explorer as read-only. This is not hypothetical: the disk-usage explorer is currently listed both as "read-only" and among the non-destructive commands, while the installed binary can move selected paths to the Trash after an Enter confirmation. Its `--help` documents only an output flag, so the capability is invisible to anyone who checks the obvious place.
+
+#### Scenario: Disk-usage explorer is described accurately
+
+- **WHEN** a reader consults the manual entry for the disk-usage explorer
+- **THEN** it SHALL state that the command can move selected items to the Trash after confirmation
 
 ### Requirement: Documented shell helpers exist
 
@@ -203,12 +221,14 @@ The manual currently prescribes four helper functions that were removed when the
 
 Where the manual explains how a feature is enabled, that explanation SHALL match the configuration the repo actually ships and the behaviour of the installed version.
 
-The manual currently states that pull-request badges in the git TUI require two configuration flags together. One of them is inert — it is a deprecated key whose only consumer is unreachable once the other is set — and since the TUI's current release an open pull request renders its status as plain Unicode needing no icon font at all.
-
 #### Scenario: Enablement instructions are accurate
 
 - **WHEN** the manual explains how a feature is turned on
 - **THEN** the named configuration keys SHALL be ones that actually affect the behaviour
+
+### Requirement: Deprecated and inert keys are not taught
+
+The manual SHALL NOT teach a key that is deprecated and inert. The manual currently states that pull-request badges in the git TUI require two configuration flags together. One of them is inert — it is a deprecated key whose only consumer is unreachable once the other is set — and since the TUI's current release an open pull request renders its status as plain Unicode needing no icon font at all.
 
 #### Scenario: Deprecated keys are not taught
 
@@ -251,7 +271,16 @@ Section 11 of `docs/manual.html` SHALL describe `"tui": "fullscreen"` as the che
 
 ### Requirement: Claude Code section documents claude-swap operations and boundaries
 
-Section 11 of `docs/manual.html` SHALL document the pinned claude-swap integration within the existing 15-section structure. It SHALL cover machine-role policy, guided enrollment including the required `work2` and the optional `personal2`, native aliases, each machine type's trial rotation with its tiers, lines and simulation reference, the heavy-week hold-out, `cs-list`/`cs-current`/`cs-global`, global-versus-isolated behavior, dry-run, autoswitch activation and pause, LaunchAgent status, pin updates, credentials, recovery, and upstream limitations.
+Section 11 of `docs/manual.html` SHALL document the pinned claude-swap integration within the existing 15-section structure.
+
+#### Scenario: Existing manual organization is preserved
+
+- **WHEN** the manual is rendered after adding the subsection
+- **THEN** Claude Code remains Section 11 and all existing sections retain their order through Agent Sessions as Section 15
+
+### Requirement: What the claude-swap subsection covers
+
+The claude-swap subsection SHALL cover machine-role policy, guided enrollment including the required `work2` and the optional `personal2`, native aliases, each machine type's trial rotation with its tiers, lines and simulation reference, the heavy-week hold-out, `cs-list`/`cs-current`/`cs-global`, global-versus-isolated behavior, dry-run, autoswitch activation and pause, LaunchAgent status, pin updates, credentials, recovery, and upstream limitations.
 
 #### Scenario: Personal-machine operator follows the full workflow
 
@@ -276,11 +305,6 @@ Section 11 of `docs/manual.html` SHALL document the pinned claude-swap integrati
 - **WHEN** account authentication, Keychain access, service startup, HTTP 429 usage telemetry, or an identity-affine feature fails
 - **THEN** the subsection provides the corresponding supported status/manual/re-run recovery path
 - **AND** it does not recommend committing credentials, using paid fallback, editing `menubar_settings.json`, or running a custom watcher
-
-#### Scenario: Existing manual organization is preserved
-
-- **WHEN** the manual is rendered after adding the subsection
-- **THEN** Claude Code remains Section 11 and all existing sections retain their order through Agent Sessions as Section 15
 
 #### Scenario: Reader sees the trial status
 

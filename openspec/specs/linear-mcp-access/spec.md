@@ -49,7 +49,7 @@ The chezmoi-managed OpenCode configuration SHALL define an enabled remote MCP se
 
 ### Requirement: Codex registration is idempotent and runtime-owned
 
-The setup SHALL use the official `codex mcp` CLI and the shared `CODEX_HTTP_MCP_SERVERS` registration module to reconcile a user-level server named `linear` at the official endpoint. It SHALL inspect structured CLI output before mutating state, add a missing entry, repair an entry whose URL differs, and leave a matching entry untouched. The module SHALL NOT invoke `codex mcp login` or manage credentials. Because `codex mcp add` may initiate OAuth immediately, a cancelled or failed add SHALL be followed by a structured re-check: a matching entry that was already written SHALL be preserved and reported with `codex mcp login linear` as the separate user-owned recovery action, while an absent entry SHALL produce a non-fatal warning. The setup SHALL NOT manage the whole `~/.codex/config.toml` file with chezmoi.
+The setup SHALL use the official `codex mcp` CLI and the shared `CODEX_HTTP_MCP_SERVERS` registration module to reconcile a user-level server named `linear` at the official endpoint. It SHALL inspect structured CLI output before mutating state, add a missing entry, repair an entry whose URL differs, and leave a matching entry untouched. The module SHALL NOT invoke `codex mcp login` or manage credentials. The setup SHALL NOT manage the whole `~/.codex/config.toml` file with chezmoi.
 
 #### Scenario: Codex entry is missing
 
@@ -69,9 +69,18 @@ The setup SHALL use the official `codex mcp` CLI and the shared `CODEX_HTTP_MCP_
 - **THEN** Codex SHALL complete OAuth and retain the grant in Codex-owned runtime state
 - **AND** no token SHALL be added to chezmoi source state
 
+### Requirement: A cancelled or failed Codex add is re-checked
+
+Because `codex mcp add` may initiate OAuth immediately, a cancelled or failed add of `linear` SHALL be followed by a structured re-check: a matching entry that was already written SHALL be preserved and reported with `codex mcp login linear` as the separate user-owned recovery action, while an absent entry SHALL produce a non-fatal warning.
+
+#### Scenario: The add fails without writing the entry
+
+- **WHEN** `codex mcp add` is cancelled or fails and the re-check finds no `linear` entry
+- **THEN** the setup prints a non-fatal warning
+
 ### Requirement: Junie configuration is prepared while Linear OAuth remains unsupported
 
-Chezmoi SHALL merge a `linear` remote server at the official endpoint into Junie's user-scope MCP file at `~/.junie/mcp/mcp.json`. The Linear portion of the merge SHALL own only `mcpServers.linear`, preserve all other valid existing configuration except entries managed by separate capabilities, and fail closed without replacing the target with empty or malformed content. The resulting file SHALL contain no API key, bearer token, or static Authorization header. Documentation and parity records SHALL mark Junie as not currently supported because its OAuth token exchange with Linear fails, and SHALL retain the credential-free entry for revalidation with a future Junie release.
+Chezmoi SHALL merge a `linear` remote server at the official endpoint into Junie's user-scope MCP file at `~/.junie/mcp/mcp.json`. The Linear portion of the merge SHALL own only `mcpServers.linear`, preserve all other valid existing configuration except entries managed by separate capabilities, and fail closed without replacing the target with empty or malformed content. The resulting file SHALL contain no API key, bearer token, or static Authorization header.
 
 #### Scenario: Junie config is deployed
 
@@ -89,6 +98,10 @@ Chezmoi SHALL merge a `linear` remote server at the official endpoint into Junie
 - **THEN** an unavailable engine SHALL leave the live Junie MCP file unchanged, or a valid empty object SHALL be emitted when no live file exists
 - **AND** an engine that runs but cannot produce valid JSON SHALL make the merge exit non-zero with nothing on standard output and name `~/.junie/mcp/mcp.json` on standard error
 - **AND** chezmoi SHALL NOT replace it with empty or malformed content
+
+### Requirement: Junie is marked as not supported for Linear
+
+Documentation and parity records SHALL mark Junie as not currently supported because its OAuth token exchange with Linear fails, and SHALL retain the credential-free entry for revalidation with a future Junie release.
 
 #### Scenario: Junie OAuth limitation is recorded safely
 
@@ -116,13 +129,17 @@ After authentication, each of Claude Code, OpenCode, and Codex SHALL expose Line
 
 ### Requirement: Setup and authentication are reproducibly documented
 
-Repository documentation SHALL identify the managed surface and support status for all four clients. For Claude Code, OpenCode, and Codex, it SHALL identify the registration or apply command, authentication command or UI, connection-status check, functional acceptance prompts, and credential ownership. For Junie, it SHALL identify the managed credential-free entry, current OAuth incompatibility, reproduced error, and safe revalidation criterion. It SHALL include safe stale-auth recovery paths without instructing users to commit secrets.
+Repository documentation SHALL identify the managed surface and support status for all four clients. For Claude Code, OpenCode, and Codex, it SHALL identify the registration or apply command, authentication command or UI, connection-status check, functional acceptance prompts, and credential ownership. For Junie, it SHALL identify the managed credential-free entry, current OAuth incompatibility, reproduced error, and safe revalidation criterion.
 
 #### Scenario: Fresh-machine setup is followed from documentation
 
 - **WHEN** a user starts from a fresh machine, applies the dotfiles, and follows the documented manual authentication steps
 - **THEN** Claude Code, OpenCode, and Codex SHALL reach a connected Linear MCP state without editing a project-level agent configuration
 - **AND** Junie's user-scope Linear entry SHALL be present and explicitly labelled as not currently supported pending successful OAuth revalidation
+
+### Requirement: The documentation never asks to commit secrets
+
+Repository documentation SHALL include safe stale-auth recovery paths without instructing users to commit secrets.
 
 #### Scenario: Credentials are never documented as source data
 

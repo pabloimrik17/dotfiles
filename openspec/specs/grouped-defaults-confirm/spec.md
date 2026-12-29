@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change improve-setup-dx. Update Purpose after archive.
+Lets the user accept or decline the macOS defaults by system area, with a preview of each group's settings, and restarts only the services of the accepted groups.
 
 ## Requirements
 

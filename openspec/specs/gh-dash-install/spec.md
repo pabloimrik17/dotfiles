@@ -2,7 +2,8 @@
 
 ## Purpose
 
-TBD - created by archiving change add-gh-dash. Update Purpose after archive.
+Installs gh-dash as a `gh` extension from the install script, defines its `ghd` alias, and keeps the prompt, the summary and the presence checks of the extensions group accurate.
+
 ## Requirements
 ### Requirement: gh extension install section
 
@@ -34,7 +35,7 @@ The zshrc SHALL define alias `ghd="gh dash"` in the GitHub aliases section along
 
 ### Requirement: Extension group prompt and fallback summary cover everything the group installs
 
-The gh CLI extensions group presents a confirm prompt naming what it installs, and the non-macOS branch of the install script prints a manual-instructions summary covering the same ground. The group installs `gh` extensions *and* `gh` agent skills, so both SHALL account for both kinds: the prompt names every extension and states that agent skills are installed too, and the summary lists the install command for every extension and every skill. Adding an extension or a skill to the group SHALL update both, so neither can drift into under-reporting what will be installed.
+The gh CLI extensions group presents a confirm prompt naming what it installs, and the non-macOS branch of the install script prints a manual-instructions summary covering the same ground. The group installs `gh` extensions *and* `gh` agent skills, so both SHALL account for both kinds: the prompt names every extension and states that agent skills are installed too, and the summary lists the install command for every extension and every skill.
 
 #### Scenario: User reads the confirm prompt
 
@@ -47,6 +48,15 @@ The gh CLI extensions group presents a confirm prompt naming what it installs, a
 - **THEN** the summary lists the install command for every extension and every agent skill the group installs, not a subset
 - **AND** each skill command carries the same flags as the automated path (`--agent claude-code --scope user --force`), so following the summary by hand lands the skill in the same place
 - **AND** the skill commands are listed under their own heading rather than under the extensions heading, so neither kind is misreported as the other
+
+### Requirement: A new extension or skill updates the prompt and the summary
+
+Adding an extension or a skill to the gh CLI extensions group SHALL update both the prompt and the summary, so neither can drift into under-reporting what will be installed.
+
+#### Scenario: An extension is added to the group
+
+- **WHEN** an extension or a skill is added to the gh CLI extensions group
+- **THEN** the confirm prompt and the fallback summary both cover it
 
 ### Requirement: Extension presence checks match the whole repository token
 

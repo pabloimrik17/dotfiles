@@ -8,26 +8,7 @@ Configure lazygit to use the official Catppuccin Mocha blue theme via a chezmoi-
 
 ### Requirement: lazygit renders with Catppuccin Mocha blue theme
 
-A chezmoi-managed config file SHALL exist at `dot_config/lazygit/config.yml` deploying to `~/.config/lazygit/config.yml` (macOS: `~/Library/Application Support/lazygit/config.yml` is also valid, but `~/.config/lazygit/` is the XDG standard path). The file SHALL contain the official Catppuccin Mocha blue theme under `gui`:
-
-**`gui.theme`:**
-
-- `activeBorderColor`: `#89b4fa` bold (Blue)
-- `inactiveBorderColor`: `#a6adc8` (Subtext0)
-- `searchingActiveBorderColor`: `#f9e2af` (Yellow)
-- `optionsTextColor`: `#89b4fa` (Blue)
-- `selectedLineBgColor`: `#313244` (Surface0)
-- `inactiveViewSelectedLineBgColor`: `#6c7086` (Overlay0)
-- `cherryPickedCommitFgColor`: `#89b4fa` (Blue)
-- `cherryPickedCommitBgColor`: `#45475a` (Surface1)
-- `markedBaseCommitFgColor`: `#89b4fa` (Blue)
-- `markedBaseCommitBgColor`: `#f9e2af` (Yellow)
-- `unstagedChangesColor`: `#f38ba8` (Red)
-- `defaultFgColor`: `#cdd6f4` (Text)
-
-**`gui.theme.authorColors`:**
-
-- `*`: `#b4befe` (Lavender)
+A chezmoi-managed config file SHALL exist at `dot_config/lazygit/config.yml` deploying to `~/.config/lazygit/config.yml` (macOS: `~/Library/Application Support/lazygit/config.yml` is also valid, but `~/.config/lazygit/` is the XDG standard path). The file SHALL contain the official Catppuccin Mocha blue theme under `gui`, with the values of the scenario "The theme values".
 
 #### Scenario: lazygit launched
 
@@ -44,6 +25,25 @@ A chezmoi-managed config file SHALL exist at `dot_config/lazygit/config.yml` dep
 - **WHEN** lazygit ≥0.66 starts with the managed config
 - **AND** `chezmoi status` is run afterwards
 - **THEN** the lazygit config file SHALL be unmodified and commit authors render in Lavender
+
+#### Scenario: The theme values
+
+- **WHEN** the config file is read
+- **THEN** `gui.theme` sets:
+    - `activeBorderColor`: `#89b4fa` bold (Blue)
+    - `inactiveBorderColor`: `#a6adc8` (Subtext0)
+    - `searchingActiveBorderColor`: `#f9e2af` (Yellow)
+    - `optionsTextColor`: `#89b4fa` (Blue)
+    - `selectedLineBgColor`: `#313244` (Surface0)
+    - `inactiveViewSelectedLineBgColor`: `#6c7086` (Overlay0)
+    - `cherryPickedCommitFgColor`: `#89b4fa` (Blue)
+    - `cherryPickedCommitBgColor`: `#45475a` (Surface1)
+    - `markedBaseCommitFgColor`: `#89b4fa` (Blue)
+    - `markedBaseCommitBgColor`: `#f9e2af` (Yellow)
+    - `unstagedChangesColor`: `#f38ba8` (Red)
+    - `defaultFgColor`: `#cdd6f4` (Text)
+- **AND** `gui.theme.authorColors` sets:
+    - `*`: `#b4befe` (Lavender)
 
 ### Requirement: lazygit does not prompt for updates
 

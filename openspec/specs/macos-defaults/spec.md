@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change mac-dev-setup. Update Purpose after archive.
+Applies the preferred macOS settings for Finder, Dock, trackpad, keyboard, hot corners and other system areas from a chezmoi `run_once` script.
 
 ## Requirements
 
@@ -22,17 +22,7 @@ The system SHALL provide a `run_once_configure-macos-defaults.sh.tmpl` file that
 
 ### Requirement: Finder preferences are configured
 
-The script SHALL apply the following Finder defaults:
-
-- `AppleShowAllFiles` = `true` (show hidden files)
-- `ShowPathbar` = `true`
-- `ShowStatusBar` = `true`
-- `FXRemoveOldTrashItems` = `true` (empty trash after 30 days)
-- `_FXSortFoldersFirst` = `true` (folders before files)
-- `FXEnableExtensionChangeWarning` = `false` (no warning on extension change)
-- `NewWindowTarget` = `PfLo` with `NewWindowTargetPath` = `file://$HOME/Downloads/`
-- `AppleShowAllExtensions` = `true` (via NSGlobalDomain)
-- `chflags nohidden ~/Library` (unhide Library folder)
+The script SHALL apply the 9 Finder defaults of the scenario "The Finder values".
 
 #### Scenario: Finder defaults applied on fresh Mac
 
@@ -43,6 +33,20 @@ The script SHALL apply the following Finder defaults:
 
 - **WHEN** the script runs on a Mac where Finder preferences are already set
 - **THEN** the same values are written (no error, no change in behavior)
+
+#### Scenario: The Finder values
+
+- **WHEN** the script has run
+- **THEN** these Finder preferences are set:
+    - `AppleShowAllFiles` = `true` (show hidden files)
+    - `ShowPathbar` = `true`
+    - `ShowStatusBar` = `true`
+    - `FXRemoveOldTrashItems` = `true` (empty trash after 30 days)
+    - `_FXSortFoldersFirst` = `true` (folders before files)
+    - `FXEnableExtensionChangeWarning` = `false` (no warning on extension change)
+    - `NewWindowTarget` = `PfLo` with `NewWindowTargetPath` = `file://$HOME/Downloads/`
+    - `AppleShowAllExtensions` = `true` (via NSGlobalDomain)
+    - `chflags nohidden ~/Library` (unhide Library folder)
 
 ### Requirement: Dock preferences are configured
 

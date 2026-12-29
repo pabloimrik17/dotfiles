@@ -60,8 +60,6 @@ The managed key set SHALL include `"effortLevel": "xhigh"` as a top-level key in
 
 The managed key set SHALL include `"defaultMode": "auto"` inside the `permissions` object in `dot_claude/modify_settings.json.tmpl`. Because Claude Code (v2.1.142+) ignores `permissions.defaultMode: "auto"` set in project or local settings, this rule MUST live in the user-scope source, which materializes `~/.claude/settings.json`.
 
-In auto mode, rules are still evaluated first, in the order deny → ask → allow. A matching `ask` rule forces a prompt even in auto mode, and even when a broader `allow` rule would otherwise match. Only actions that match no rule are routed to Claude Code's safety classifier, which runs without prompting the user.
-
 #### Scenario: Template sets auto as the default permission mode
 
 - **WHEN** chezmoi applies `dot_claude/modify_settings.json.tmpl`
@@ -72,6 +70,13 @@ In auto mode, rules are still evaluated first, in the order deny → ask → all
 - **WHEN** a Claude Code session starts on a supported model and API with no explicit `--permission-mode` override
 - **THEN** the session SHALL begin in auto mode, executing rule-unmatched actions via the classifier without per-action prompts
 
+#### Scenario: Permission rules come before the classifier
+
+- **WHEN** a session in auto mode attempts a tool call
+- **THEN** Claude Code still evaluates the permission rules first, in the order deny → ask → allow
+- **AND** a matching `ask` rule forces a prompt even in auto mode, and even when a broader `allow` rule would otherwise match
+- **AND** only actions that match no rule are routed to Claude Code's safety classifier, which runs without prompting the user
+
 #### Scenario: Ask rule forces a prompt in auto mode
 
 - **WHEN** a session in auto mode attempts a tool call matched by a `permissions.ask` rule
@@ -80,7 +85,7 @@ In auto mode, rules are still evaluated first, in the order deny → ask → all
 
 ### Requirement: Deny rules block dangerous bash commands
 
-The managed key set SHALL include a `permissions.deny` array in `dot_claude/modify_settings.json.tmpl` containing rules that hard-block the following categories:
+The managed key set SHALL hard-block these in `permissions.deny` of `dot_claude/modify_settings.json.tmpl`:
 
 - Privilege escalation: `Bash(sudo *)`
 - Remote code execution: `Bash(curl * | bash)`, `Bash(curl * | sh)`, `Bash(wget * | bash)`, `Bash(wget * | sh)`
@@ -262,43 +267,43 @@ The chezmoi template SHALL include the following `WebFetch` domain allow rules i
 
 ### Requirement: MCP read-only tools are allowed
 
-The chezmoi template SHALL include the following MCP tool allow rules in `permissions.allow`:
-
-- `mcp__context7__resolve-library-id`
-- `mcp__context7__query-docs`
-- `mcp__plugin_episodic-memory_episodic-memory__search`
-- `mcp__plugin_episodic-memory_episodic-memory__read`
-- `mcp__knip__knip-run`
-- `mcp__knip__knip-docs`
-- `mcp__eslint__lint-files`
-- `mcp__memory__read_graph`
-- `mcp__memory__search_nodes`
-- `mcp__memory__open_nodes`
-- `mcp__gh_grep__searchGitHub`
-- `mcp__plugin_sentry-mcp_sentry__find_organizations`
-- `mcp__plugin_sentry-mcp_sentry__find_projects`
-- `mcp__plugin_sentry-mcp_sentry__get_sentry_resource`
-- `mcp__plugin_sentry-mcp_sentry__search_events`
-- `mcp__plugin_sentry-mcp_sentry__search_issues`
-- `mcp__plugin_sentry-mcp_sentry__search_sentry_tools`
-
-The Sentry rules use the plugin-namespaced prefix `mcp__plugin_sentry-mcp_sentry__` because the server is provided by the `sentry-mcp@sentry-mcp` plugin rather than registered at user scope.
-
-MCP write tools (memory create/delete, playwright, chrome-devtools, and PostHog via `plugin:posthog:posthog`) SHALL NOT be in the allow list. They are not in `permissions.ask` either, so under `defaultMode: "auto"` they match no rule and are routed to the safety classifier, which runs without prompting. Bringing that class under explicit `ask` rules is a separate change.
-
-Where a server multiplexes reads and writes through one tool name, forcing a prompt takes a `PreToolUse` hook instead of an `ask` rule. The PostHog plugin ships such a hook itself: it prompts on a curated write subset (feature-flag writes, deletes/destroys, experiment launch/ship-variant/reset, `survey-launch`, `workflows-enable`) and stays silent on routine create/update.
-
-The Sentry tools that write or consume quota — `analyze_issue_with_seer` (starts a Seer run) and `execute_sentry_tool` (a generic dispatcher that can assign, resolve, or otherwise mutate Sentry state) — SHALL NOT be allowlisted, and SHALL additionally be listed in `permissions.ask`:
-
-- `mcp__plugin_sentry-mcp_sentry__analyze_issue_with_seer`
-- `mcp__plugin_sentry-mcp_sentry__execute_sentry_tool`
-
-Explicit `ask` rules are required rather than sufficient by omission: `permissions.defaultMode` is `auto`, so a tool matched by no rule is routed to the safety classifier, which runs without prompting. Rules are evaluated deny → ask → allow, and a matching `ask` rule forces a prompt even in auto mode. These two rules therefore complete the coverage of the eight functional tools the plugin exposes — six allowed, two prompted. The OAuth pair the server surfaces while unauthenticated — `mcp__plugin_sentry-mcp_sentry__authenticate` and `mcp__plugin_sentry-mcp_sentry__complete_authentication` — matches no rule and does not need one.
+The chezmoi template SHALL allow in `permissions.allow` the read-only tools of the context7, episodic-memory, knip, eslint, memory, gh_grep and Sentry MCP servers that the scenario "The allow rules" lists. The Sentry rules use the plugin-namespaced prefix `mcp__plugin_sentry-mcp_sentry__` because the server is provided by the `sentry-mcp@sentry-mcp` plugin rather than registered at user scope.
 
 #### Scenario: context7 doc lookup runs without prompt
 
 - **WHEN** Claude Code attempts to call `mcp__context7__query-docs`
 - **THEN** the tool call SHALL execute without prompting the user
+
+#### Scenario: Sentry issue search runs without prompt
+
+- **WHEN** Claude Code attempts to call `mcp__plugin_sentry-mcp_sentry__search_issues`
+- **THEN** the tool call SHALL execute without prompting the user
+
+#### Scenario: The allow rules
+
+- **WHEN** the chezmoi template is rendered
+- **THEN** `permissions.allow` SHALL include these MCP tool rules:
+    - `mcp__context7__resolve-library-id`
+    - `mcp__context7__query-docs`
+    - `mcp__plugin_episodic-memory_episodic-memory__search`
+    - `mcp__plugin_episodic-memory_episodic-memory__read`
+    - `mcp__knip__knip-run`
+    - `mcp__knip__knip-docs`
+    - `mcp__eslint__lint-files`
+    - `mcp__memory__read_graph`
+    - `mcp__memory__search_nodes`
+    - `mcp__memory__open_nodes`
+    - `mcp__gh_grep__searchGitHub`
+    - `mcp__plugin_sentry-mcp_sentry__find_organizations`
+    - `mcp__plugin_sentry-mcp_sentry__find_projects`
+    - `mcp__plugin_sentry-mcp_sentry__get_sentry_resource`
+    - `mcp__plugin_sentry-mcp_sentry__search_events`
+    - `mcp__plugin_sentry-mcp_sentry__search_issues`
+    - `mcp__plugin_sentry-mcp_sentry__search_sentry_tools`
+
+### Requirement: MCP write tools are not pre-approved
+
+MCP write tools (memory create/delete, playwright, chrome-devtools, and PostHog via `plugin:posthog:posthog`) SHALL NOT be in the allow list. They are not in `permissions.ask` either, so under `defaultMode: "auto"` they match no rule and are routed to the safety classifier, which runs without prompting. Bringing that class under explicit `ask` rules is a separate change.
 
 #### Scenario: memory write prompts
 
@@ -306,16 +311,19 @@ Explicit `ask` rules are required rather than sufficient by omission: `permissio
 - **THEN** no deny, ask, or allow rule SHALL match
 - **AND** in auto mode the tool call SHALL be routed to the safety classifier, which runs without prompting
 
+### Requirement: The PostHog plugin prompts for its own writes
+
+PostHog MCP tools SHALL NOT be pre-approved. Where a server multiplexes reads and writes through one tool name, forcing a prompt takes a `PreToolUse` hook instead of an `ask` rule. The PostHog plugin ships such a hook itself: it prompts on a curated write subset (feature-flag writes, deletes/destroys, experiment launch/ship-variant/reset, `survey-launch`, `workflows-enable`) and stays silent on routine create/update.
+
 #### Scenario: PostHog tools are not pre-approved
 
 - **WHEN** Claude Code attempts a PostHog MCP call through `plugin:posthog:posthog` that the plugin's own `PreToolUse` gate does not prompt on
 - **THEN** no allow rule SHALL match
 - **AND** the tool call SHALL be routed to the safety classifier rather than executed under a pre-approval
 
-#### Scenario: Sentry issue search runs without prompt
+### Requirement: Sentry tools that write or use quota ask first
 
-- **WHEN** Claude Code attempts to call `mcp__plugin_sentry-mcp_sentry__search_issues`
-- **THEN** the tool call SHALL execute without prompting the user
+The Sentry tools that write or consume quota — `analyze_issue_with_seer` (starts a Seer run) and `execute_sentry_tool` (a generic dispatcher that can assign, resolve, or otherwise mutate Sentry state) — SHALL NOT be allowlisted, and SHALL additionally be listed in `permissions.ask`. Explicit `ask` rules are required rather than sufficient by omission: `permissions.defaultMode` is `auto`, so a tool matched by no rule is routed to the safety classifier, which runs without prompting.
 
 #### Scenario: Sentry generic dispatcher prompts
 
@@ -328,6 +336,17 @@ Explicit `ask` rules are required rather than sufficient by omission: `permissio
 - **WHEN** Claude Code attempts to call `mcp__plugin_sentry-mcp_sentry__analyze_issue_with_seer`
 - **THEN** the `permissions.ask` rule SHALL match and the tool call SHALL prompt the user for confirmation
 - **AND** no Seer run SHALL start, and no account quota SHALL be consumed, without that confirmation
+
+#### Scenario: The ask rules
+
+- **WHEN** the chezmoi template is rendered
+- **THEN** `permissions.ask` SHALL include these Sentry rules:
+    - `mcp__plugin_sentry-mcp_sentry__analyze_issue_with_seer`
+    - `mcp__plugin_sentry-mcp_sentry__execute_sentry_tool`
+
+### Requirement: The Sentry rules cover every functional tool
+
+The Sentry `allow` and `ask` rules SHALL cover the eight functional tools the plugin exposes — six allowed, two prompted. Rules are evaluated deny → ask → allow, and a matching `ask` rule forces a prompt even in auto mode. The OAuth pair the server surfaces while unauthenticated — `mcp__plugin_sentry-mcp_sentry__authenticate` and `mcp__plugin_sentry-mcp_sentry__complete_authentication` — matches no rule and does not need one.
 
 #### Scenario: Renamed plugin server degrades to the classifier
 
@@ -380,17 +399,10 @@ The managed key set SHALL include a top-level `attribution` object in `dot_claud
 
 An empty `commit` string suppresses the entire commit attribution block, eliminating the `Co-Authored-By: Claude …` trailer and the `🤖 Generated with [Claude Code]…` line. An empty `pr` string removes the attribution line from pull request descriptions.
 
-The managed key set SHALL NOT use the deprecated boolean key `includeCoAuthoredBy`; `attribution` is the current, supported mechanism and supersedes it.
-
 #### Scenario: Template includes empty attribution object
 
 - **WHEN** chezmoi applies `dot_claude/modify_settings.json.tmpl`
 - **THEN** `~/.claude/settings.json` SHALL contain an `attribution` object equal to `{"commit": "", "pr": ""}`
-
-#### Scenario: Deprecated includeCoAuthoredBy key is absent
-
-- **WHEN** the materialized output of `chezmoi cat dot_claude/modify_settings.json.tmpl` is parsed
-- **THEN** the JSON SHALL NOT contain a top-level `includeCoAuthoredBy` key
 
 #### Scenario: Commit authored by Claude Code carries no attribution
 
@@ -403,6 +415,15 @@ The managed key set SHALL NOT use the deprecated boolean key `includeCoAuthoredB
 - **WHEN** a Claude Code session running under the applied settings opens a pull request
 - **THEN** the pull request body SHALL NOT contain a `🤖 Generated with [Claude Code]` line
 
+### Requirement: The deprecated attribution key is not used
+
+The managed key set SHALL NOT use the deprecated boolean key `includeCoAuthoredBy`; `attribution` is the current, supported mechanism and supersedes it.
+
+#### Scenario: Deprecated includeCoAuthoredBy key is absent
+
+- **WHEN** the materialized output of `chezmoi cat dot_claude/modify_settings.json.tmpl` is parsed
+- **THEN** the JSON SHALL NOT contain a top-level `includeCoAuthoredBy` key
+
 ### Requirement: User-preference keys are present with managed values
 
 The chezmoi-managed settings SHALL declare the following user-preference top-level keys:
@@ -413,8 +434,6 @@ The chezmoi-managed settings SHALL declare the following user-preference top-lev
 4. `voiceEnabled`
 5. `effortLevel`
 6. `tui`
-
-Key **order in the emitted file is no longer governed by this capability**. Under the merge contract defined by `claude-settings-merge`, the on-disk ordering is whatever the live file already uses, because Claude Code and Agent of Empires both rewrite this file and neither preserves a chezmoi-chosen order. Pinning a source order was attempted and does not survive: it produced an apply/rewrite loop rather than convergence.
 
 What this capability now requires is presence and value, not position.
 
@@ -427,6 +446,10 @@ What this capability now requires is presence and value, not position.
 
 - **WHEN** `chezmoi apply` has run successfully with the merge engine available
 - **THEN** `~/.claude/settings.json` SHALL contain all six keys above, each holding its managed value
+
+### Requirement: The order of the preference keys is not asserted
+
+The order of these keys SHALL NOT be asserted. Key **order in the emitted file is no longer governed by this capability**. Under the merge contract defined by `claude-settings-merge`, the on-disk ordering is whatever the live file already uses, because Claude Code and Agent of Empires both rewrite this file and neither preserves a chezmoi-chosen order. Pinning a source order was attempted and does not survive: it produced an apply/rewrite loop rather than convergence.
 
 #### Scenario: Ordering is not asserted
 
@@ -504,7 +527,7 @@ On a supported interactive Claude Code session with these user settings loaded, 
 
 ### Requirement: Claude Code loads CLAUDE.md and AGENTS.md together
 
-The managed key set SHALL include `pluginConfigs."cc-plugin-agents-md@builtin".options.instructionFiles` set to `"claude-md-and-agents-md"` in `dot_claude/modify_settings.json.tmpl`. Claude Code honours this key only in user settings, a `--settings` file or managed settings, so it MUST live in the user-scope source. The `cc-plugin-agents-md@builtin` ID is read only from Claude Code v2.1.285; earlier builds used `agents-md@builtin` and ignore an entry under the new ID. The merge SHALL descend through `pluginConfigs`, the plugin entry and `options`, so other plugin entries and other options survive.
+The managed key set SHALL include `pluginConfigs."cc-plugin-agents-md@builtin".options.instructionFiles` set to `"claude-md-and-agents-md"` in `dot_claude/modify_settings.json.tmpl`. Claude Code honours this key only in user settings, a `--settings` file or managed settings, so it MUST live in the user-scope source. The `cc-plugin-agents-md@builtin` ID is read only from Claude Code v2.1.285; earlier builds used `agents-md@builtin` and ignore an entry under the new ID.
 
 #### Scenario: Fresh settings select both files
 
@@ -515,6 +538,10 @@ The managed key set SHALL include `pluginConfigs."cc-plugin-agents-md@builtin".o
 
 - **WHEN** the live value is `"claude-md-or-agents-md"` and chezmoi applies the managed settings
 - **THEN** it SHALL become `"claude-md-and-agents-md"`
+
+### Requirement: The merge keeps the other plugin options
+
+The settings merge SHALL descend through `pluginConfigs`, the plugin entry and `options`, so other plugin entries and other options survive.
 
 #### Scenario: Unrelated plugin configuration survives
 

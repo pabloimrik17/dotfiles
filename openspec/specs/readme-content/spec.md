@@ -49,7 +49,7 @@ README SHALL contain a table listing managed tools grouped by category (Terminal
 
 ### Requirement: README documents cross-client Linear MCP access
 
-README SHALL describe the official Linear endpoint and summarize the user-level configuration, authentication flow, and credential ownership for Claude Code, OpenCode, and Codex. It SHALL also summarize Junie's credential-free preconfiguration, label Linear access from Junie as not currently supported, and direct readers to revisit the OAuth compatibility check after a future Junie update. It SHALL identify OpenCode's native remote entry and OAuth command and SHALL not imply that a generic Claude server list is automatically shared with the other clients.
+README SHALL describe the official Linear endpoint and summarize the user-level configuration, authentication flow, and credential ownership for Claude Code, OpenCode, and Codex. README SHALL identify OpenCode's native remote entry and OAuth command and SHALL not imply that a generic Claude server list is automatically shared with the other clients.
 
 #### Scenario: User compares client setup
 
@@ -62,6 +62,16 @@ README SHALL describe the official Linear endpoint and summarize the user-level 
 
 - **WHEN** README is inspected
 - **THEN** it contains no real Linear API key, bearer token, OAuth access token, or refresh token
+
+### Requirement: README states the Junie limitation for Linear
+
+README SHALL also summarize Junie's credential-free preconfiguration, label Linear access from Junie as not currently supported, and direct readers to revisit the OAuth compatibility check after a future Junie update.
+
+#### Scenario: User looks for Linear access from Junie
+
+- **WHEN** a user looks for Linear access from Junie in README
+- **THEN** README labels it as not currently supported
+- **AND** it directs the user to repeat the OAuth compatibility check after a future Junie update
 
 ### Requirement: Setup guide
 

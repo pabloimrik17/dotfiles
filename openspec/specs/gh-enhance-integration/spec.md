@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change add-gh-enhance. Update Purpose after archive.
+Opens gh-enhance for the PR selected in gh-dash, inline or in a tmux split pane, with the Catppuccin Mocha theme.
 
 ## Requirements
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change fix-ghd-repo-paths. Update Purpose after archive.
+Maps GitHub repositories to their local folders in the gh-dash configuration, using only the patterns that gh-dash accepts.
 
 ## Requirements
 

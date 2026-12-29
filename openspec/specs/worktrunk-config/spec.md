@@ -172,7 +172,7 @@ The user config SHALL define a `[step.copy-ignored]` section with an `exclude` l
 
 ### Requirement: LLM branch summaries enabled in list view
 
-The user config SHALL pin the `wt list` layout with `[list].columns = ["branch", "working-diff", "branch-diff", "ci", "summary"]` so plain `wt list` and the `wt switch` picker display the branch, HEAD± working diffstat, main…± branch diffstat, CI status, and the LLM-generated summary (generated via the configured `[commit.generation].command`) on every invocation. Since worktrunk 0.63 an explicit `columns` list overrides the `full`/`summary` presets, so the config SHALL NOT also set `[list].full` or `[list].summary` (redundant). Column identifiers are names, not display headers (`working-diff` renders "HEAD±", `branch-diff` renders "main…±").
+The user config SHALL pin the `wt list` layout with `[list].columns = ["branch", "working-diff", "branch-diff", "ci", "summary"]` so plain `wt list` and the `wt switch` picker display the branch, HEAD± working diffstat, main…± branch diffstat, CI status, and the LLM-generated summary (generated via the configured `[commit.generation].command`) on every invocation. Column identifiers are names, not display headers (`working-diff` renders "HEAD±", `branch-diff` renders "main…±").
 
 #### Scenario: list shows branch summaries
 
@@ -189,6 +189,10 @@ The user config SHALL pin the `wt list` layout with `[list].columns = ["branch",
 
 - **WHEN** the user runs `wt switch` (interactive picker)
 - **THEN** each candidate branch SHALL include the same LLM-generated summary alongside the branch name
+
+### Requirement: The list presets are not set
+
+Since worktrunk 0.63 an explicit `columns` list overrides the `full`/`summary` presets, so the config SHALL NOT also set `[list].full` or `[list].summary` (redundant).
 
 #### Scenario: Config applied on fresh machine
 
@@ -242,7 +246,7 @@ The post-start install-deps hook SHALL emit `[install-deps]` markers for detecti
 
 ### Requirement: User-defined wt aliases for daily operations
 
-The user config SHALL define a `[aliases]` table with four entries: `wtlog` (tail the log file of a named hook by resolving its path through `wt config state logs --format=json | jq` filtering on `<source>:<hook_type>:<name>`), `wtci` (wrapper for `wt list --full --branches`), `wtpr` (wrapper for `wt switch --prs`, the worktrunk 0.63 picker mode listing open PRs with live CI/review state), and `mc` (wrapper for `wt merge` that overrides `WORKTRUNK_COMMIT__GENERATION__COMMAND` so the squash message is composed in `$EDITOR` instead of via the configured Claude haiku command).
+The user config SHALL define a `[aliases]` table with four entries: `wtlog`, `wtci`, `wtpr`, and `mc`.
 
 #### Scenario: wtlog tails a named hook log
 
@@ -282,9 +286,32 @@ The user config SHALL define a `[aliases]` table with four entries: `wtlog` (tai
 - **WHEN** the user runs `chezmoi apply`
 - **THEN** `~/.config/worktrunk/config.toml` SHALL contain a `[aliases]` table with keys `wtlog`, `wtci`, `wtpr`, and `mc`
 
+#### Scenario: What each alias does
+
+- **WHEN** the `[aliases]` table is read
+- **THEN** `wtlog` tails the log file of a named hook by resolving its path through `wt config state logs --format=json | jq` filtering on `<source>:<hook_type>:<name>`
+- **AND** `wtci` is a wrapper for `wt list --full --branches`
+- **AND** `wtpr` is a wrapper for `wt switch --prs`, the worktrunk 0.63 picker mode listing open PRs with live CI/review state
+- **AND** `mc` is a wrapper for `wt merge` that overrides `WORKTRUNK_COMMIT__GENERATION__COMMAND` so the squash message is composed in `$EDITOR` instead of via the configured Claude haiku command
+
 ### Requirement: Global pre-start save-base hook for Claude worktrees
 
-The user config SHALL define a `[pre-start].save-base` hook that records the sync target worktree path to `.claude/.worktree-base` in the new worktree, but ONLY when a `.claude/` directory already exists in the new worktree. The hook SHALL be a no-op (exit 0) for any repository that does not use Claude Code. The hook SHALL render `{{ base_worktree_path | default(primary_worktree_path) }}` so that operation-scoped `base_worktree_path` (defined on `--create`) is preferred when available — preserving stack propagation — and `primary_worktree_path` is used as fallback when `base_worktree_path` is undefined (e.g. `wt switch <existing-branch>`).
+The user config SHALL define a `[pre-start].save-base` hook that records the sync target worktree path to `.claude/.worktree-base` in the new worktree, but ONLY when a `.claude/` directory already exists in the new worktree. The hook SHALL be a no-op (exit 0) for any repository that does not use Claude Code.
+
+#### Scenario: Non-Claude project unaffected
+
+- **GIVEN** a repository without a `.claude/` directory
+- **WHEN** the user runs `wt switch --create <branch>`
+- **THEN** the hook SHALL exit cleanly without creating any file or printing an error
+
+#### Scenario: Hook present in global config after chezmoi apply
+
+- **WHEN** the user runs `chezmoi apply`
+- **THEN** `~/.config/worktrunk/config.toml` SHALL contain a `[pre-start]` section with a `save-base` key that renders `{{ base_worktree_path | default(primary_worktree_path) }}` into `.claude/.worktree-base`, guarded by `[ -d .claude ]`
+
+### Requirement: The save-base hook prefers the base worktree path
+
+The `save-base` hook SHALL render `{{ base_worktree_path | default(primary_worktree_path) }}` so that operation-scoped `base_worktree_path` (defined on `--create`) is preferred when available — preserving stack propagation — and `primary_worktree_path` is used as fallback when `base_worktree_path` is undefined (e.g. `wt switch <existing-branch>`).
 
 #### Scenario: Stacked branch records base worktree path
 
@@ -304,17 +331,6 @@ The user config SHALL define a `[pre-start].save-base` hook that records the syn
 - **WHEN** the user runs `wt switch <branch>` (no `--create`)
 - **THEN** the `save-base` hook SHALL succeed and `.claude/.worktree-base` SHALL contain the absolute path of the primary worktree
 - **AND** the hook SHALL NOT fail with an undefined-value template error
-
-#### Scenario: Non-Claude project unaffected
-
-- **GIVEN** a repository without a `.claude/` directory
-- **WHEN** the user runs `wt switch --create <branch>`
-- **THEN** the hook SHALL exit cleanly without creating any file or printing an error
-
-#### Scenario: Hook present in global config after chezmoi apply
-
-- **WHEN** the user runs `chezmoi apply`
-- **THEN** `~/.config/worktrunk/config.toml` SHALL contain a `[pre-start]` section with a `save-base` key that renders `{{ base_worktree_path | default(primary_worktree_path) }}` into `.claude/.worktree-base`, guarded by `[ -d .claude ]`
 
 ### Requirement: Global pre-remove sync-claude hook merges Claude permissions back to base worktree
 
@@ -366,14 +382,16 @@ The user config SHALL define a `[pre-remove].sync-claude` hook. When the removed
 
 ### Requirement: List output schema is pinned
 
-The worktrunk user config SHALL set an explicit `json-schema` value under `[list]`.
-
-Worktrunk's `wt config update` writes this key into the user config whenever it is absent. Because the config is chezmoi-managed, that write is drift: the deployed file gains a key the source does not have, and the repo's standing invariant — that `wt config update` finds nothing to migrate — is broken. Any explicit value closes the loop; the pinned value is a deliberate opt-in to the current schema rather than a forced choice.
+The worktrunk user config SHALL set an explicit `json-schema` value under `[list]`. Any explicit value closes the loop; the pinned value is a deliberate opt-in to the current schema rather than a forced choice.
 
 #### Scenario: Config update finds nothing to migrate
 
 - **WHEN** `wt config update` is run after `chezmoi apply`
 - **THEN** it SHALL report no changes to make
+
+### Requirement: The config update leaves no drift
+
+`wt config update` SHALL find nothing to write. Worktrunk's `wt config update` writes the `json-schema` key into the user config whenever it is absent. Because the config is chezmoi-managed, that write is drift: the deployed file gains a key the source does not have, and the repo's standing invariant — that `wt config update` finds nothing to migrate — is broken.
 
 #### Scenario: Deployed config matches source
 

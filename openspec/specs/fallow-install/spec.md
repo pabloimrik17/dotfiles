@@ -1,7 +1,8 @@
 # fallow-install Specification
 
 ## Purpose
-TBD - created by archiving change add-fallow. Update Purpose after archive.
+Installs the fallow CLI globally through npm from the install script, and keeps the dotfiles on fallow's free static analysis.
+
 ## Requirements
 ### Requirement: Global fallow installation via npm in install script
 

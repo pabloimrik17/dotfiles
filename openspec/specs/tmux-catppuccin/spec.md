@@ -7,7 +7,7 @@ Configure tmux to use the official Catppuccin plugin with Mocha flavor for statu
 
 ### Requirement: tmux uses Catppuccin plugin with Mocha flavor
 
-The tmux configuration SHALL load the catppuccin/tmux plugin from `~/.config/tmux/plugins/catppuccin/tmux/catppuccin.tmux` with flavor set to `mocha` and window status style set to `rounded`. The plugin, pinned at v2.3.2, declares `fill` on `message-style` and `message-command-style` itself (since v2.3.1), so the configuration SHALL NOT append it. At the tail of the guarded `run` chain that loads the plugin, the chain SHALL re-set `popup-border-style` to the Mocha mauve accent (`tmux set -g popup-border-style 'fg=#cba6f7'`): the plugin's own conf sets `popup-border-style` to its `surface_1` color as part of the deferred load, and this re-set restores the accent color owned by the `tmux-config` capability's Popup styling requirement.
+The tmux configuration SHALL load the catppuccin/tmux plugin from `~/.config/tmux/plugins/catppuccin/tmux/catppuccin.tmux` with flavor set to `mocha` and window status style set to `rounded`. The plugin, pinned at v2.3.2, declares `fill` on `message-style` and `message-command-style` itself (since v2.3.1), so the configuration SHALL NOT append it.
 
 #### Scenario: tmux session started
 
@@ -24,15 +24,19 @@ The tmux configuration SHALL load the catppuccin/tmux plugin from `~/.config/tmu
 - **WHEN** the user opens the command prompt (`prefix :`) or tmux displays a message under tmux 3.7+
 - **THEN** the prompt/message line fills the entire status-line width with the Catppuccin overlay background instead of a partial overlay
 
-#### Scenario: Popup border accent survives Catppuccin's own popup styling
-
-- **WHEN** the catppuccin plugin loads via the deferred `run -b` chain and sets its own `popup-border-style`
-- **THEN** the chain's tail re-set immediately overrides it back to the Mocha mauve accent (`fg=#cba6f7`) owned by the `tmux-config` capability's Popup styling requirement
-
 #### Scenario: The configuration appends no fill
 
 - **WHEN** reading `dot_tmux.conf`
 - **THEN** no command appends `fill=` to `message-style` or `message-command-style`
+
+### Requirement: The popup border accent is set again after the plugin
+
+At the tail of the guarded `run` chain that loads the plugin, the chain SHALL re-set `popup-border-style` to the Mocha mauve accent (`tmux set -g popup-border-style 'fg=#cba6f7'`): the plugin's own conf sets `popup-border-style` to its `surface_1` color as part of the deferred load, and this re-set restores the accent color owned by the `tmux-config` capability's Popup styling requirement.
+
+#### Scenario: Popup border accent survives Catppuccin's own popup styling
+
+- **WHEN** the catppuccin plugin loads via the deferred `run -b` chain and sets its own `popup-border-style`
+- **THEN** the chain's tail re-set immediately overrides it back to the Mocha mauve accent (`fg=#cba6f7`) owned by the `tmux-config` capability's Popup styling requirement
 
 ### Requirement: tmux status line shows application and session
 
@@ -43,25 +47,25 @@ The status line SHALL display two modules on the right side:
 
 The left side SHALL be empty. Status right length SHALL be 100.
 
-`status-right` SHALL be assigned so that its format string is stored and expanded when the status
-line is drawn, NOT expanded once at the moment the assignment runs. The Catppuccin plugin that
-defines both `@catppuccin_status_*` variables is loaded later in the configuration, so an
-assignment that expands eagerly resolves both references against variables that do not exist yet and
-stores an empty string. This requirement has therefore gone unmet since the modules were added: the
-two variables resolve correctly once the plugin is loaded, but `status-right` holds the empty result
-that was baked before it.
-
 #### Scenario: status bar content
 
 - **WHEN** user is in a tmux session running vim
 - **THEN** the right status bar shows the application name ("vim") and the session name, styled with
   Catppuccin Mocha colors and rounded separators
 
+### Requirement: status-right is expanded when it is drawn
+
+`status-right` SHALL be assigned so that its format string is stored and expanded when the status line is drawn, NOT expanded once at the moment the assignment runs. The Catppuccin plugin that defines both `@catppuccin_status_*` variables is loaded later in the configuration, so an assignment that expands eagerly resolves both references against variables that do not exist yet and stores an empty string.
+
 #### Scenario: status-right survives plugin load order
 
 - **WHEN** the tmux configuration has been fully loaded, including the Catppuccin plugin
 - **THEN** the stored value of `status-right` still contains both `@catppuccin_status_*` references
   rather than an expansion performed before the plugin defined them
+
+### Requirement: status-right is never empty
+
+`status-right` SHALL NOT be empty on a running server. The requirement had gone unmet since the modules were added: the two variables resolve correctly once the plugin is loaded, but `status-right` holds the empty result that was baked before it.
 
 #### Scenario: Empty status-right is detectable
 

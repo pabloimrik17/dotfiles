@@ -2,49 +2,13 @@
 
 ## Purpose
 
-TBD - created by archiving change mac-dev-setup. Update Purpose after archive.
+Declares the CLI tools that the install script installs with Homebrew: the packages, the taps they need, the binary each package installs, the work-only packages, and the manual instructions for hosts that are not macOS.
 
 ## Requirements
 
 ### Requirement: BREW_PACKAGES array includes all actively used CLI tools
 
-In every render, the `BREW_PACKAGES` array SHALL contain the following 32 packages:
-
-`git`, `git-delta`, `starship`, `eza`, `bat`, `zoxide`, `atuin`, `fzf`, `ripgrep`,
-`lazygit`, `worktrunk`, `terminal-notifier`, `fd`, `beads`, `dolt`, `gh`, `tmux`,
-`uv`, `mas`, `wget`, `television`, `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`,
-`age`, `mole`, `aoe`, `glow`, `mdfried`, `AlexsJones/llmfit/llmfit`, `tuicr`,
-`schpet/tap/linear`, `googleworkspace-cli`
-
-Packages sourced from a third-party tap SHALL be listed by their fully-qualified name
-(`<user>/<tap>/<formula>`), not by bare formula name. Homebrew 6 refuses to load a formula from an
-untrusted tap when addressed by bare name, so a bare entry makes the package uninstallable on a
-fresh host. Four entries are qualified — `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`,
-`AlexsJones/llmfit/llmfit` and `schpet/tap/linear` — and each needs a `BREW_TAPS` entry and its own
-`pkg_bin` arm, because the identity mapping would probe for a binary named after the qualified
-formula.
-
-`opencode` SHALL NOT appear in `BREW_PACKAGES`; it is installed via its official script
-(see the `opencode-install` capability). Removing it also makes the `anomalyco/tap` tap
-unnecessary for this array.
-
-`glow` and `mdfried` are both in `homebrew/core`, so they require no `BREW_TAPS` entry, and both
-use the identity `pkg_bin` mapping (binary name equals package name).
-
-`tuicr` is also in `homebrew/core`, so it requires no `BREW_TAPS` entry, and it uses the identity
-`pkg_bin` mapping.
-
-`googleworkspace-cli` is also in `homebrew/core`, so it requires no `BREW_TAPS` entry. Its binary is
-`gws`, not the package name, so it needs its own `pkg_bin` arm. The unrelated `homebrew/core`
-formula named `gws` SHALL NOT appear in `BREW_PACKAGES`: it installs a different `gws` binary, and
-Homebrew declares the two formulae as conflicting.
-
-A render for the `work` machine type also contains the packages of the requirement "Work machines
-declare their own brew packages".
-
-For llmfit the qualification also selects the channel: the bare name `llmfit` SHALL NOT be used,
-because it resolves to the `homebrew/core` formula instead of the tap the `llmfit-install`
-capability requires.
+In every render, the `BREW_PACKAGES` array SHALL contain the following 32 packages: `git`, `git-delta`, `starship`, `eza`, `bat`, `zoxide`, `atuin`, `fzf`, `ripgrep`, `lazygit`, `worktrunk`, `terminal-notifier`, `fd`, `beads`, `dolt`, `gh`, `tmux`, `uv`, `mas`, `wget`, `television`, `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`, `age`, `mole`, `aoe`, `glow`, `mdfried`, `AlexsJones/llmfit/llmfit`, `tuicr`, `schpet/tap/linear`, `googleworkspace-cli`
 
 #### Scenario: All packages listed in array
 
@@ -56,26 +20,10 @@ capability requires.
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array does NOT contain `direnv`
 
-#### Scenario: opencode absent from array
-
-- **WHEN** the install script is loaded
-- **THEN** the `BREW_PACKAGES` array does NOT contain `opencode`
-
-#### Scenario: Tap-sourced packages are fully qualified
-
-- **WHEN** the install script is loaded
-- **THEN** every entry whose formula comes from a third-party tap is written as
-  `<user>/<tap>/<formula>`, and no such entry appears as a bare formula name
-
 #### Scenario: television listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `television`
-
-#### Scenario: television maps to tv binary
-
-- **WHEN** `pkg_bin "television"` is called
-- **THEN** the function returns `tv`
 
 #### Scenario: tickrs listed in array
 
@@ -83,92 +31,41 @@ capability requires.
 - **THEN** the `BREW_PACKAGES` array contains `tarkah/tickrs/tickrs`
 - **AND** it does NOT contain the bare entry `tickrs`
 
-#### Scenario: tickrs maps to its own binary name
-
-- **WHEN** `pkg_bin "tarkah/tickrs/tickrs"` is called
-- **THEN** the function returns `tickrs` (via a dedicated `case` arm, not the identity mapping)
-
 #### Scenario: ticker listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `achannarasappa/tap/ticker`
 - **AND** it does NOT contain the bare entry `ticker`
 
-#### Scenario: ticker maps to its own binary name
-
-- **WHEN** `pkg_bin "achannarasappa/tap/ticker"` is called
-- **THEN** the function returns `ticker` (via a dedicated `case` arm, not the identity mapping)
-
 #### Scenario: age listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `age`
-
-#### Scenario: age maps to its own binary name
-
-- **WHEN** `pkg_bin "age"` is called
-- **THEN** the function returns `age` (via the default identity mapping)
 
 #### Scenario: mole listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `mole`
 
-#### Scenario: mole maps to its own binary name
-
-- **WHEN** `pkg_bin "mole"` is called
-- **THEN** the function returns `mole` (via the default identity mapping)
-
 #### Scenario: aoe listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `aoe`
-
-#### Scenario: aoe maps to its own binary name
-
-- **WHEN** `pkg_bin "aoe"` is called
-- **THEN** the function returns `aoe` (via the default identity mapping)
 
 #### Scenario: glow listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `glow`
 
-#### Scenario: glow maps to its own binary name
-
-- **WHEN** `pkg_bin "glow"` is called
-- **THEN** the function returns `glow` (via the default identity mapping)
-
 #### Scenario: mdfried listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `mdfried`
 
-#### Scenario: mdfried maps to its own binary name
-
-- **WHEN** `pkg_bin "mdfried"` is called
-- **THEN** the function returns `mdfried` (via the default identity mapping)
-
-#### Scenario: llmfit listed in array under its tap-qualified name
-
-- **WHEN** the install script is loaded
-- **THEN** the `BREW_PACKAGES` array contains `AlexsJones/llmfit/llmfit`
-- **AND** it does NOT contain the bare entry `llmfit`
-
-#### Scenario: llmfit maps to its binary name
-
-- **WHEN** `pkg_bin "AlexsJones/llmfit/llmfit"` is called
-- **THEN** the function returns `llmfit` (via a dedicated `case` arm, not the identity mapping)
-
 #### Scenario: tuicr listed in array
 
 - **WHEN** the install script is loaded
 - **THEN** the `BREW_PACKAGES` array contains `tuicr`
-
-#### Scenario: tuicr maps to its own binary name
-
-- **WHEN** `pkg_bin "tuicr"` is called
-- **THEN** the function returns `tuicr` (via the default identity mapping)
 
 #### Scenario: linear listed in array under its tap-qualified name
 
@@ -176,10 +73,101 @@ capability requires.
 - **THEN** the `BREW_PACKAGES` array contains `schpet/tap/linear`
 - **AND** it does NOT contain the bare entry `linear`
 
+### Requirement: Packages from a third-party tap use their qualified name
+
+In `BREW_PACKAGES`, packages sourced from a third-party tap SHALL be listed by their fully-qualified name (`<user>/<tap>/<formula>`), not by bare formula name. Homebrew 6 refuses to load a formula from an untrusted tap when addressed by bare name, so a bare entry makes the package uninstallable on a fresh host.
+
+#### Scenario: Tap-sourced packages are fully qualified
+
+- **WHEN** the install script is loaded
+- **THEN** every entry whose formula comes from a third-party tap is written as
+  `<user>/<tap>/<formula>`, and no such entry appears as a bare formula name
+
+### Requirement: Each tap-qualified package has a tap entry and a mapping
+
+Four entries of the shared `BREW_PACKAGES` list are qualified — `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`, `AlexsJones/llmfit/llmfit` and `schpet/tap/linear` — and each SHALL have a `BREW_TAPS` entry and its own `pkg_bin` arm, because the identity mapping would probe for a binary named after the qualified formula.
+
+#### Scenario: tickrs maps to its own binary name
+
+- **WHEN** `pkg_bin "tarkah/tickrs/tickrs"` is called
+- **THEN** the function returns `tickrs` (via a dedicated `case` arm, not the identity mapping)
+
+#### Scenario: ticker maps to its own binary name
+
+- **WHEN** `pkg_bin "achannarasappa/tap/ticker"` is called
+- **THEN** the function returns `ticker` (via a dedicated `case` arm, not the identity mapping)
+
+#### Scenario: llmfit maps to its binary name
+
+- **WHEN** `pkg_bin "AlexsJones/llmfit/llmfit"` is called
+- **THEN** the function returns `llmfit` (via a dedicated `case` arm, not the identity mapping)
+
 #### Scenario: linear maps to its binary name
 
 - **WHEN** `pkg_bin "schpet/tap/linear"` is called
 - **THEN** the function returns `linear` (via a dedicated `case` arm, not the identity mapping)
+
+### Requirement: llmfit comes from its own tap
+
+For llmfit the qualification also selects the channel: the bare name `llmfit` SHALL NOT be used in `BREW_PACKAGES`, because it resolves to the `homebrew/core` formula instead of the tap the `llmfit-install` capability requires.
+
+#### Scenario: llmfit listed in array under its tap-qualified name
+
+- **WHEN** the install script is loaded
+- **THEN** the `BREW_PACKAGES` array contains `AlexsJones/llmfit/llmfit`
+- **AND** it does NOT contain the bare entry `llmfit`
+
+### Requirement: opencode is not a brew package
+
+`opencode` SHALL NOT appear in `BREW_PACKAGES`; it is installed via its official script (see the `opencode-install` capability). Removing it also makes the `anomalyco/tap` tap unnecessary for this array.
+
+#### Scenario: opencode absent from array
+
+- **WHEN** the install script is loaded
+- **THEN** the `BREW_PACKAGES` array does NOT contain `opencode`
+
+### Requirement: Core formulae need no tap entry
+
+`glow` and `mdfried` are both in `homebrew/core`, so they SHALL have no `BREW_TAPS` entry, and both use the identity `pkg_bin` mapping (binary name equals package name). `tuicr` is also in `homebrew/core`, so it requires no `BREW_TAPS` entry, and it uses the identity `pkg_bin` mapping.
+
+#### Scenario: television maps to tv binary
+
+- **WHEN** `pkg_bin "television"` is called
+- **THEN** the function returns `tv`
+
+#### Scenario: age maps to its own binary name
+
+- **WHEN** `pkg_bin "age"` is called
+- **THEN** the function returns `age` (via the default identity mapping)
+
+#### Scenario: mole maps to its own binary name
+
+- **WHEN** `pkg_bin "mole"` is called
+- **THEN** the function returns `mole` (via the default identity mapping)
+
+#### Scenario: aoe maps to its own binary name
+
+- **WHEN** `pkg_bin "aoe"` is called
+- **THEN** the function returns `aoe` (via the default identity mapping)
+
+#### Scenario: glow maps to its own binary name
+
+- **WHEN** `pkg_bin "glow"` is called
+- **THEN** the function returns `glow` (via the default identity mapping)
+
+#### Scenario: mdfried maps to its own binary name
+
+- **WHEN** `pkg_bin "mdfried"` is called
+- **THEN** the function returns `mdfried` (via the default identity mapping)
+
+#### Scenario: tuicr maps to its own binary name
+
+- **WHEN** `pkg_bin "tuicr"` is called
+- **THEN** the function returns `tuicr` (via the default identity mapping)
+
+### Requirement: googleworkspace-cli is not the gws formula
+
+`googleworkspace-cli` is also in `homebrew/core`, so it requires no `BREW_TAPS` entry. Its binary is `gws`, not the package name, so it needs its own `pkg_bin` arm. The unrelated `homebrew/core` formula named `gws` SHALL NOT appear in `BREW_PACKAGES`: it installs a different `gws` binary, and Homebrew declares the two formulae as conflicting.
 
 #### Scenario: googleworkspace-cli listed in array
 
@@ -192,9 +180,33 @@ capability requires.
 - **WHEN** `pkg_bin "googleworkspace-cli"` is called
 - **THEN** the function returns `gws` (via a dedicated `case` arm, not the identity mapping)
 
+### Requirement: A work render adds the work packages
+
+A render for the `work` machine type SHALL also contain the packages of the requirement "Work machines declare their own brew packages".
+
+#### Scenario: The work render holds both lists
+
+- **WHEN** the install script is rendered for machine type `work`
+- **THEN** the `BREW_PACKAGES` array contains the 32 shared packages and the packages of the requirement "Work machines declare their own brew packages"
+
 ### Requirement: pkg_bin function maps all packages to their binary names
 
-The `pkg_bin()` function SHALL map package names to their command-line binary names for idempotency checks. The following mappings SHALL exist:
+The `pkg_bin()` function SHALL map package names to their command-line binary names for idempotency checks. The mappings of the scenario "The declared mappings" SHALL exist. All other packages SHALL map to their own name (identity mapping via the default `*` case).
+
+#### Scenario: git-delta maps to delta
+
+- **WHEN** `pkg_bin "git-delta"` is called
+- **THEN** the function returns `delta`
+
+#### Scenario: Standard package maps to itself
+
+- **WHEN** `pkg_bin "fd"` is called
+- **THEN** the function returns `fd`
+
+#### Scenario: The declared mappings
+
+- **WHEN** `pkg_bin` is called with a package of this table
+- **THEN** the function returns the binary beside it
 
 | Package                     | Binary   |
 | --------------------------- | -------- |
@@ -209,25 +221,9 @@ The `pkg_bin()` function SHALL map package names to their command-line binary na
 | `schpet/tap/linear`         | `linear` |
 | `googleworkspace-cli`       | `gws`    |
 
-All other packages SHALL map to their own name (identity mapping via the default `*` case).
+### Requirement: Tap-qualified packages have their own mapping
 
-The four qualified rows exist for a different reason than the others: the binary is not renamed,
-the package name is tap-qualified. `command -v achannarasappa/tap/ticker` can never succeed, so
-without an explicit arm the idempotency check fails on every run and the script reinstalls a package
-that is already present. Any future tap-qualified entry SHALL likewise get its own arm.
-
-The `googleworkspace-cli` row is a renamed binary, like `ripgrep` → `rg`: the formula installs a
-binary called `gws`, so `command -v googleworkspace-cli` can never succeed.
-
-#### Scenario: git-delta maps to delta
-
-- **WHEN** `pkg_bin "git-delta"` is called
-- **THEN** the function returns `delta`
-
-#### Scenario: Standard package maps to itself
-
-- **WHEN** `pkg_bin "fd"` is called
-- **THEN** the function returns `fd`
+The four tap-qualified mappings of the scenario "The declared mappings" exist for a different reason than the others: the binary is not renamed, the package name is tap-qualified. `command -v achannarasappa/tap/ticker` can never succeed, so without an explicit arm the idempotency check fails on every run and the script reinstalls a package that is already present. Any future tap-qualified entry SHALL likewise get its own arm.
 
 #### Scenario: Tap-qualified package maps to its unqualified binary
 
@@ -236,6 +232,10 @@ binary called `gws`, so `command -v googleworkspace-cli` can never succeed.
   `schpet/tap/linear`)
 - **THEN** the function returns the bare binary name (`tickrs`, `ticker`, `llmfit`, `linear`), so
   the `command -v` skip check probes the real binary
+
+### Requirement: googleworkspace-cli maps to a renamed binary
+
+The `googleworkspace-cli` mapping SHALL return `gws`: it is a renamed binary, like `ripgrep` → `rg`: the formula installs a binary called `gws`, so `command -v googleworkspace-cli` can never succeed.
 
 #### Scenario: googleworkspace-cli maps to gws
 
@@ -272,28 +272,25 @@ After brew packages are installed, the script SHALL check if atuin has zero hist
 
 ### Requirement: Non-macOS fallback includes all new packages
 
-The non-macOS branch of the install script SHALL list its brew packages in the manual
-installation instructions. opencode SHALL be listed under the official-script install
-instructions (not the brew package list), consistent with the macOS branch.
-
-The CLI-tools list in the non-macOS branch SHALL include `glow` and `mdfried`. The `mdfried` entry
-SHALL note that its image / `mermaid` / Big-Header rendering requires a terminal that supports a
-graphics protocol (Kitty, iTerm2, or Sixel) and otherwise degrades to character rendering.
-
-The CLI-tools list SHALL also include `llmfit`, listed by binary name rather than by its
-tap-qualified formula name, and SHALL NOT annotate it as macOS-only: upstream publishes Linux
-binaries. Its annotated entry SHALL name `brew install AlexsJones/llmfit/llmfit` and a brew-free
-fallback (`uv tool install -U llmfit`).
+The non-macOS branch of the install script SHALL list its brew packages in the manual installation instructions. opencode SHALL be listed under the official-script install instructions (not the brew package list), consistent with the macOS branch.
 
 #### Scenario: Non-macOS instructions are complete
 
 - **WHEN** the script runs on a non-macOS system
 - **THEN** the printed instructions include `fd`, `gh`, `git-delta`, `git`, `tmux`, `uv`, and `wget` alongside the original packages (excluding `mas`, which is macOS-only), and opencode appears under the official-installer instructions (`curl -fsSL https://opencode.ai/install | bash`) rather than the brew package list
 
+### Requirement: The manual instructions list the Markdown viewers
+
+The CLI-tools list in the non-macOS branch SHALL include `glow` and `mdfried`. The `mdfried` entry SHALL note that its image / `mermaid` / Big-Header rendering requires a terminal that supports a graphics protocol (Kitty, iTerm2, or Sixel) and otherwise degrades to character rendering.
+
 #### Scenario: New Markdown viewers listed in non-macOS instructions
 
 - **WHEN** the script runs on a non-macOS system
 - **THEN** the printed CLI-tools instructions include `glow` and `mdfried`, with `mdfried` annotated as requiring a graphics-capable terminal
+
+### Requirement: The manual instructions list llmfit
+
+The CLI-tools list in the non-macOS branch SHALL also include `llmfit`, listed by binary name rather than by its tap-qualified formula name, and SHALL NOT annotate it as macOS-only: upstream publishes Linux binaries. Its annotated entry SHALL name `brew install AlexsJones/llmfit/llmfit` and a brew-free fallback (`uv tool install -U llmfit`).
 
 #### Scenario: llmfit listed in non-macOS instructions
 
@@ -316,40 +313,35 @@ After the brew packages group completes, if `tv` is available in PATH, the insta
 
 ### Requirement: BREW_TAPS array registers third-party Homebrew taps before installs
 
-The install script SHALL declare a `BREW_TAPS` array immediately above `BREW_PACKAGES` listing every
-third-party tap required by any package in `BREW_PACKAGES` or `BREW_CLI_CASKS`. Before the `BREW_PACKAGES` pre-scan
-runs, the script SHALL iterate `BREW_TAPS` and, for each entry, grant it trust with
-`brew trust --tap "$tap"` and then register it with `brew tap "$tap"`. Both commands SHALL be
-considered idempotent — re-running on a host where the tap is already trusted and registered SHALL
-succeed without re-fetching.
-
-The value of `BREW_TAPS` SHALL be `(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)`
-— the taps currently required (for the `tickrs`, `ticker`, `llmfit` and `linear` formulas
-respectively). A render for the `work` machine type SHALL add `elva-labs/elva`, `avivsinai/tap` and
-`clawscli/tap`, the taps of its work-only packages; no other render contains them.
-
-Homebrew 6 gates third-party taps behind `brew trust`'s store. An untrusted tap's formulae are
-refused when addressed by bare name and omitted from `brew outdated`, so a package can fall
-arbitrarily far behind without being reported. `brew tap` is gated as well: on a host where the tap
-is neither trusted nor registered, its post-tap audit fails with
-`Refusing to load formula … from untrusted tap`, rolls the clone back and exits non-zero. The script
-SHALL therefore trust every entry in `BREW_TAPS`, for the whole class rather than for individual
-formulae, so no tap in the array runs on a weaker baseline than its siblings.
-
-Trust SHALL be granted before the tap is registered. `brew trust --tap` only writes the trust store
-and succeeds for a tap that is not registered yet, so trusting first lets `brew tap` pass its audit
-on the first run on a fresh host.
-
-This supersedes the `add-llmfit` decision not to add a `brew trust` step, which left the tap loop
-failing once per fresh host and the three taps on two baselines — two trusted by hand, one not.
-Trusting a tap grants it the right to run arbitrary Ruby on every host these dotfiles provision.
-That is accepted for the taps declared in `BREW_TAPS` and for no other tap.
+The install script SHALL declare a `BREW_TAPS` array immediately above `BREW_PACKAGES` listing every third-party tap required by any package in `BREW_PACKAGES` or `BREW_CLI_CASKS`. Before the `BREW_PACKAGES` pre-scan runs, the script SHALL iterate `BREW_TAPS` and, for each entry, grant it trust with `brew trust --tap "$tap"` and then register it with `brew tap "$tap"`.
 
 #### Scenario: Tap loop runs before package install loop
 
 - **WHEN** the install script reaches the brew packages group
 - **THEN** every entry in `BREW_TAPS` is trusted via `brew trust --tap "$tap"` and then tapped via
   `brew tap "$tap"`, before any `brew install` invocation
+
+### Requirement: The tap loop is idempotent
+
+`brew trust --tap` and `brew tap` SHALL be considered idempotent — re-running on a host where the tap is already trusted and registered SHALL succeed without re-fetching.
+
+#### Scenario: Re-running on a tapped host is a no-op
+
+- **WHEN** the install script runs on a host where every entry in `BREW_TAPS` is already trusted and
+  tapped
+- **THEN** each `brew trust --tap "$tap"` and `brew tap "$tap"` exits successfully without
+  re-fetching the tap, and the script continues
+
+#### Scenario: Untrusted tap fails the loop without failing the run
+
+- **WHEN** `brew trust --tap "$tap"` or `brew tap "$tap"` exits non-zero for a `BREW_TAPS` entry
+- **THEN** the loop logs `Failed to trust tap $tap` or `Failed to tap $tap` and increments the error
+  counter, and a tap whose trust failed is not tapped
+- **AND** the script continues to the pre-scan and install loop rather than aborting
+
+### Requirement: The declared taps
+
+The value of `BREW_TAPS` SHALL be `(tarkah/tickrs achannarasappa/tap AlexsJones/llmfit schpet/tap)` — the taps currently required (for the `tickrs`, `ticker`, `llmfit` and `linear` formulas respectively). A render for the `work` machine type SHALL add `elva-labs/elva`, `avivsinai/tap` and `clawscli/tap`, the taps of its work-only packages; no other render contains them.
 
 #### Scenario: tarkah/tickrs is registered
 
@@ -371,27 +363,16 @@ That is accepted for the taps declared in `BREW_TAPS` and for no other tap.
 - **WHEN** the install script is loaded
 - **THEN** `BREW_TAPS` contains `schpet/tap`
 
-#### Scenario: Re-running on a tapped host is a no-op
+#### Scenario: Work taps render only on a work machine
 
-- **WHEN** the install script runs on a host where every entry in `BREW_TAPS` is already trusted and
-  tapped
-- **THEN** each `brew trust --tap "$tap"` and `brew tap "$tap"` exits successfully without
-  re-fetching the tap, and the script continues
+- **WHEN** the install script is rendered for machine type `work`
+- **THEN** `BREW_TAPS` contains `elva-labs/elva`, `avivsinai/tap` and `clawscli/tap` after the four
+  shared taps
+- **AND** a render for machine type `personal` contains none of the three
 
-#### Scenario: Untrusted tap fails the loop without failing the run
+### Requirement: Every declared tap is trusted
 
-- **WHEN** `brew trust --tap "$tap"` or `brew tap "$tap"` exits non-zero for a `BREW_TAPS` entry
-- **THEN** the loop logs `Failed to trust tap $tap` or `Failed to tap $tap` and increments the error
-  counter, and a tap whose trust failed is not tapped
-- **AND** the script continues to the pre-scan and install loop rather than aborting
-
-#### Scenario: Fully-qualified install bypasses the trust gate
-
-- **WHEN** the tap loop runs on a Homebrew 6 host where `AlexsJones/llmfit` is neither trusted nor
-  registered
-- **THEN** the tap is trusted before `brew tap AlexsJones/llmfit` runs, the tap registers without an
-  untrusted-tap refusal, and `brew install AlexsJones/llmfit/llmfit` resolves from it
-- **AND** the install no longer depends on whether a fully-qualified reference is exempt from the gate
+The script SHALL trust every entry in `BREW_TAPS`, for the whole class rather than for individual formulae, so no tap in the array runs on a weaker baseline than its siblings. Homebrew 6 gates third-party taps behind `brew trust`'s store. An untrusted tap's formulae are refused when addressed by bare name and omitted from `brew outdated`, so a package can fall arbitrarily far behind without being reported.
 
 #### Scenario: Every declared tap is trusted
 
@@ -405,12 +386,26 @@ That is accepted for the taps declared in `BREW_TAPS` and for no other tap.
 - **THEN** `brew outdated` reports it without requiring the fully-qualified name to be passed
   explicitly
 
-#### Scenario: Work taps render only on a work machine
+### Requirement: Trust is granted before the tap is registered
 
-- **WHEN** the install script is rendered for machine type `work`
-- **THEN** `BREW_TAPS` contains `elva-labs/elva`, `avivsinai/tap` and `clawscli/tap` after the four
-  shared taps
-- **AND** a render for machine type `personal` contains none of the three
+Trust SHALL be granted before the tap is registered. `brew tap` is gated as well: on a host where the tap is neither trusted nor registered, its post-tap audit fails with `Refusing to load formula … from untrusted tap`, rolls the clone back and exits non-zero. `brew trust --tap` only writes the trust store and succeeds for a tap that is not registered yet, so trusting first lets `brew tap` pass its audit on the first run on a fresh host.
+
+#### Scenario: Fully-qualified install bypasses the trust gate
+
+- **WHEN** the tap loop runs on a Homebrew 6 host where `AlexsJones/llmfit` is neither trusted nor
+  registered
+- **THEN** the tap is trusted before `brew tap AlexsJones/llmfit` runs, the tap registers without an
+  untrusted-tap refusal, and `brew install AlexsJones/llmfit/llmfit` resolves from it
+- **AND** the install no longer depends on whether a fully-qualified reference is exempt from the gate
+
+### Requirement: Only the declared taps are trusted
+
+Trusting a tap grants it the right to run arbitrary Ruby on every host these dotfiles provision. That SHALL be accepted for the taps declared in `BREW_TAPS` and for no other tap. Trusting every declared tap supersedes the `add-llmfit` decision not to add a `brew trust` step, which left the tap loop failing once per fresh host and the three taps on two baselines — two trusted by hand, one not.
+
+#### Scenario: A tap that is not declared
+
+- **WHEN** a third-party tap is not in `BREW_TAPS`
+- **THEN** the install script does not trust it
 
 ### Requirement: Work machines declare their own brew packages
 

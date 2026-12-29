@@ -6,13 +6,7 @@ Installation of the CodeRabbit CLI (`coderabbit` / `cr`) via its official instal
 
 ### Requirement: CodeRabbit CLI installed via official install script
 
-The install script SHALL install the CodeRabbit CLI via its official installer
-(`curl -fsSL https://cli.coderabbit.ai/install.sh | sh`) into `~/.local/bin` (binary
-`coderabbit`, plus the `cr` symlink), instead of the Homebrew cask, so the CLI's
-built-in self-update (`coderabbit update`) works (it writes in place to the
-user-owned `~/.local/bin`). `coderabbit` SHALL NOT appear in the `ALL_CASKS` array. The
-installer SHALL be run non-interactively (e.g. `CI=1`) so it does not block on browser
-login during an unattended run. `~/.local/bin` is already on PATH via `dot_zshrc.tmpl`.
+The install script SHALL install the CodeRabbit CLI via its official installer (`curl -fsSL https://cli.coderabbit.ai/install.sh | sh`) into `~/.local/bin` (binary `coderabbit`, plus the `cr` symlink), instead of the Homebrew cask, so the CLI's built-in self-update (`coderabbit update`) works (it writes in place to the user-owned `~/.local/bin`). `coderabbit` SHALL NOT appear in the `ALL_CASKS` array. `~/.local/bin` is already on PATH via `dot_zshrc.tmpl`.
 
 #### Scenario: Fresh install on clean machine
 
@@ -28,6 +22,15 @@ login during an unattended run. `~/.local/bin` is already on PATH via `dot_zshrc
 
 - **WHEN** `command -v coderabbit` resolves under `~/.local/bin`
 - **THEN** the script does not migrate from a cask and keeps the existing install current (e.g. via `coderabbit update`)
+
+### Requirement: The CodeRabbit installer runs unattended
+
+The CodeRabbit installer SHALL be run non-interactively (e.g. `CI=1`) so it does not block on browser login during an unattended run.
+
+#### Scenario: Unattended run
+
+- **WHEN** the install script installs CodeRabbit during an unattended run
+- **THEN** the installer does not block on the browser login
 
 ### Requirement: Manual auth instruction displayed
 

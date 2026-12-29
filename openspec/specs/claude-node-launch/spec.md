@@ -43,12 +43,16 @@ When a version file resolves to an already-installed Node version, the shim SHAL
 
 ### Requirement: Version file discovery walks up then down
 
-The shim SHALL read the project's Node version from a `.nvmrc` file only. It SHALL first walk **up** from the launch directory to the filesystem root (covering the worktree root and any ancestor), using shell builtin path manipulation, not per-level `dirname` subprocesses. If no `.nvmrc` is found above, it SHALL search **down** for a `.nvmrc`, anchored at the **repository root** (`git rev-parse --show-toplevel`) — never at the launch directory — at bounded depth and skipping `node_modules/` and `.git/`. The downward search SHALL run only when the launch directory is inside a git repository; outside a repository the shim SHALL NOT search down. Exactly one match below the repository root SHALL be selected; zero or more than one SHALL fall through to passthrough.
+The shim SHALL read the project's Node version from a `.nvmrc` file only. It SHALL first walk **up** from the launch directory to the filesystem root (covering the worktree root and any ancestor), using shell builtin path manipulation, not per-level `dirname` subprocesses.
 
 #### Scenario: `.nvmrc` at the worktree root
 
 - **WHEN** the shim launches in a worktree whose root contains `.nvmrc`
 - **THEN** the walk-up finds it and that version is selected
+
+### Requirement: The downward search starts at the repository root
+
+If no `.nvmrc` is found above, the shim SHALL search **down** for a `.nvmrc`, anchored at the **repository root** (`git rev-parse --show-toplevel`) — never at the launch directory — at bounded depth and skipping `node_modules/` and `.git/`. The downward search SHALL run only when the launch directory is inside a git repository; outside a repository it SHALL NOT search down. Exactly one match below the repository root SHALL be selected; zero or more than one SHALL fall through to passthrough.
 
 #### Scenario: `.nvmrc` in a single subdirectory
 
@@ -62,24 +66,28 @@ The shim SHALL read the project's Node version from a `.nvmrc` file only. It SHA
 
 ### Requirement: Absent `.nvmrc` is a near-zero-cost passthrough
 
-When no `.nvmrc` is discovered, the shim SHALL delegate to the real Claude binary without changing `$PATH`; the managed-review resume rule SHALL still apply independently of Node discovery. Unmanaged invocations SHALL keep their argument passthrough and negligible startup overhead. The upward probe SHALL use shell path manipulation rather than per-level `dirname` subprocesses. The downward search SHALL run only after the upward walk misses and only inside a git repository, so a launch directory above sibling repositories does not trigger a subtree scan.
+When no `.nvmrc` is discovered, the shim SHALL delegate to the real Claude binary without changing `$PATH`; the managed-review resume rule SHALL still apply independently of Node discovery. Unmanaged invocations SHALL keep their argument passthrough and negligible startup overhead.
 
 #### Scenario: Non-Node directory
 
 - **WHEN** the directory tree above has no `.nvmrc` and either the launch directory is not inside a repository or its repository contains no `.nvmrc`
 - **THEN** the shim execs the real Claude binary without modifying `$PATH`
 
-#### Scenario: Directory above sibling projects
-
-- **WHEN** the shim launches outside a git repository in a directory containing separate repositories with their own `.nvmrc` files
-- **THEN** it does not activate any of those versions or scan the subtree
-- **AND** it delegates under the ambient Node
-
 #### Scenario: Managed review without a Node project
 
 - **WHEN** a registered gh-dash review resumes from a worktree with no `.nvmrc`
 - **THEN** the matching initial review prompt is still omitted
 - **AND** the Node path remains unchanged
+
+### Requirement: Version discovery stays cheap
+
+The upward probe for `.nvmrc` SHALL use shell path manipulation rather than per-level `dirname` subprocesses. The downward search SHALL run only after the upward walk misses and only inside a git repository, so a launch directory above sibling repositories does not trigger a subtree scan.
+
+#### Scenario: Directory above sibling projects
+
+- **WHEN** the shim launches outside a git repository in a directory containing separate repositories with their own `.nvmrc` files
+- **THEN** it does not activate any of those versions or scan the subtree
+- **AND** it delegates under the ambient Node
 
 ### Requirement: Cold and alias cases fall back to nvm install/use
 
@@ -106,9 +114,7 @@ After the shim selects the project's Node version, the launched claude process a
 
 ### Requirement: Registered gh-dash reviews omit the bootstrap prompt on explicit resume
 
-The shim SHALL apply review-specific argument handling only when `AOE_PROFILE` and `AOE_INSTANCE_ID` identify a registered managed review for the current worktree. On an explicit `--resume` of that review, it SHALL remove only the matching `/review-team owner/repo#N` instruction, whether represented as two arguments or one combined argument, and preserve every other argument and its boundaries. A fresh first launch using `--session-id` SHALL retain its initial instruction. The shim SHALL NOT substitute `--continue` for the explicit resume target.
-
-If a previously started managed review is being reopened but AoE substitutes a fresh launch because the conversation is missing, the integration SHALL stop with a resumption diagnostic rather than repeat the bootstrap prompt.
+The shim SHALL apply review-specific argument handling only when `AOE_PROFILE` and `AOE_INSTANCE_ID` identify a registered managed review for the current worktree. On an explicit `--resume` of that review, it SHALL remove only the matching `/review-team owner/repo#N` instruction, whether represented as two arguments or one combined argument, and preserve every other argument and its boundaries. The shim SHALL NOT substitute `--continue` for the explicit resume target.
 
 #### Scenario: Resume with the current two-argument bootstrap
 
@@ -121,11 +127,6 @@ If a previously started managed review is being reopened but AoE substitutes a f
 - **WHEN** a registered review resumes with one argument equal to `/review-team owner/repo#123`
 - **THEN** that exact argument is omitted without splitting or changing other arguments
 
-#### Scenario: First launch still reviews
-
-- **WHEN** a registered review is launched for the first time with `--session-id`
-- **THEN** its matching initial review instruction is preserved
-
 #### Scenario: Unmanaged or mismatched invocation
 
 - **WHEN** the AoE identity is absent, the invocation is not a registered review, or its worktree or PR reference does not match
@@ -137,6 +138,15 @@ If a previously started managed review is being reopened but AoE substitutes a f
 - **WHEN** a registered review resumes in a worktree with an installed pinned Node version
 - **THEN** its initial review prompt is omitted and its explicit conversation resumes
 - **AND** Claude and its subprocesses inherit the pinned Node path as before
+
+### Requirement: The first launch of a managed review keeps its instruction
+
+A fresh first launch of a managed review using `--session-id` SHALL retain its initial instruction. If a previously started managed review is being reopened but AoE substitutes a fresh launch because the conversation is missing, the integration SHALL stop with a resumption diagnostic rather than repeat the bootstrap prompt.
+
+#### Scenario: First launch still reviews
+
+- **WHEN** a registered review is launched for the first time with `--session-id`
+- **THEN** its matching initial review instruction is preserved
 
 #### Scenario: Previously started review would become a fresh conversation
 
