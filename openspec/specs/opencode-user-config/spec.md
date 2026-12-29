@@ -30,7 +30,7 @@ The file SHALL contain:
         - **Allow rules** for version checks: `node --version`, `bun --version`, `npm --version`
         - **Allow rules** for chezmoi read: `chezmoi cat *`, `chezmoi diff *`, `chezmoi managed *`, `chezmoi source-path *`, `chezmoi status *`, `chezmoi data *`
         - **Allow rules** for brew info: `brew info *`, `brew list *`, `brew outdated *`
-        - **Allow rules** for OpenSpec: `openspec list *`, `openspec status *`, `openspec instructions *`, `bunx @fission-ai/openspec *`
+        - **Allow rules** for OpenSpec: `openspec list *`, `openspec status *`, `openspec instructions *`
         - **Allow rules** for worktrunk: `wt list *`, `wt config *`, `wt --help *`
         - **Allow rules** for GitHub CLI: `gh api *`, `gh issue *`, `gh pr *`, `gh repo *`
         - **Allow rules** for Claude Code CLI: `claude mcp *`, `claude plugin *`, `claude skill *`, `claude skills *`
