@@ -33,7 +33,7 @@ Two coordinated entries are required under the `{{ if eq .chezmoi.os "darwin" }}
 
 ### Requirement: The qualified llmfit name is normative
 
-The install script SHALL use the qualified name: normative, not stylistic, for two independent reasons. First, `brew install llmfit` resolves to the `homebrew/core` formula, which declares `rust` as a build dependency and publishes no `x86_64` macOS bottle, so on an Intel host it compiles from source on install and on every upgrade. Second, Homebrew 6 refuses to resolve a *bare* name into a non-official tap at all; only the fully-qualified reference is exempt.
+In `BREW_PACKAGES`, the install script SHALL use the qualified name: normative, not stylistic, for two independent reasons. First, `brew install llmfit` resolves to the `homebrew/core` formula, which declares `rust` as a build dependency and publishes no `x86_64` macOS bottle, so on an Intel host it compiles from source on install and on every upgrade. Second, Homebrew 6 refuses to resolve a *bare* name into a non-official tap at all; only the fully-qualified reference is exempt.
 
 #### Scenario: Package listed under its fully-qualified name
 
@@ -116,7 +116,7 @@ Switching an existing llmfit core install over to the tap SHALL be left to the u
 
 ### Requirement: The freeze pass prints the switch commands for llmfit
 
-The freeze pass SHALL print the switch to the llmfit tap as a warning while the freeze record does not list the package, naming three commands in order: `brew unpin llmfit`, `brew uninstall llmfit`, then `brew install AlexsJones/llmfit/llmfit`. The unpin comes first because brew refuses to uninstall a pinned formula.
+For an existing llmfit core install, the freeze pass SHALL print the switch to the tap as a warning while the freeze record does not list the package, naming three commands in order: `brew unpin llmfit`, `brew uninstall llmfit`, then `brew install AlexsJones/llmfit/llmfit`. The unpin comes first because brew refuses to uninstall a pinned formula.
 
 #### Scenario: Migration is documented, not performed
 

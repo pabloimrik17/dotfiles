@@ -41,7 +41,7 @@ The skill SHALL activate only for chezmoi-managed user-scope agentic-tool config
 
 ### Requirement: One tool's configuration can span several source paths
 
-The skill SHALL count the MCP registrations of the install script as Claude Code user-scope configuration. One tool's user-scope configuration MAY span more than one source path: Claude Code's MCP servers are registered by the install script into `~/.claude.json`, a file the `mcp-global-config` capability forbids `dot_claude/modify_settings.json.tmpl` from carrying, so `dot_claude/**` alone does not cover them.
+The skill SHALL count the `MCP_HTTP_SERVERS` and `MCP_STDIO_SERVERS` registrations of the install script as Claude Code user-scope configuration. One tool's user-scope configuration MAY span more than one source path: Claude Code's MCP servers are registered by the install script into `~/.claude.json`, a file the `mcp-global-config` capability forbids `dot_claude/modify_settings.json.tmpl` from carrying, so `dot_claude/**` alone does not cover them.
 
 #### Scenario: Claude Code MCP server registration changes
 
@@ -50,7 +50,7 @@ The skill SHALL count the MCP registrations of the install script as Claude Code
 
 ### Requirement: Other configuration belongs to other skills
 
-The skill SHALL NOT activate for project-level agent configuration in this repository (`.claude/`, `.codex/`, `.opencode/`, `.junie/`, `.agents/`, `.mcp.json`, `opencode.json`, `AGENTS.md`, `CLAUDE.md`). Changes to that install script that are not agentic-tool configuration, including tool installation, brew packages, gh extensions, and unrelated tooling, belong to other skills such as `classify-tool-updates`, not to this skill.
+The skill SHALL NOT activate for project-level agent configuration in this repository (`.claude/`, `.codex/`, `.opencode/`, `.junie/`, `.agents/`, `.mcp.json`, `opencode.json`, `AGENTS.md`, `CLAUDE.md`). Changes to `run_onchange_install-packages.sh.tmpl` that are not agentic-tool configuration, including tool installation, brew packages, gh extensions, and unrelated tooling, belong to other skills such as `classify-tool-updates`, not to this skill.
 
 #### Scenario: Install script changes unrelated to agent config
 
@@ -144,7 +144,7 @@ The skill SHALL own a parity table at `.agents/skills/sync-agent-config/parity.m
 
 ### Requirement: Every mapping row is complete
 
-Every mapping row SHALL have all six cells populated; runtime-owned counterparts SHALL use a stable identifier, while `none` SHALL be reserved for a true capability gap.
+Every mapping row of the parity table SHALL have all six cells populated; runtime-owned counterparts SHALL use a stable identifier, while `none` SHALL be reserved for a true capability gap.
 
 #### Scenario: Runtime-owned mapping is recorded
 

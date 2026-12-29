@@ -179,7 +179,7 @@ The install script SHALL register the `beads-marketplace` marketplace (`gastownh
 
 ### Requirement: The first run after the beads repoint does not fail the apply
 
-The first run after the repoint SHALL NOT fail the apply. The already-registered check compares the raw repo string, so on the first run after the repoint the check will not match and the script will re-attempt registration. That attempt is harmless — the group's runner does not fail the apply — but the noise can be avoided by removing the marketplace once beforehand.
+The registration that the first run after the beads repoint re-attempts SHALL NOT fail the apply. The already-registered check compares the raw repo string, so on the first run after the repoint the check will not match and the script will re-attempt registration. That attempt is harmless — the group's runner does not fail the apply — but the noise can be avoided by removing the marketplace once beforehand.
 
 #### Scenario: First apply after the organisation repoint
 
@@ -657,7 +657,7 @@ The install script (`run_onchange_install-packages.sh.tmpl`) SHALL include `post
 
 ### Requirement: PostHog adds no marketplace
 
-The `CC_MARKETPLACES` array SHALL NOT gain a new entry: the plugin is published in the official Anthropic marketplace (`anthropics/claude-plugins-official`), which the array already registers. The plugin id is exactly `posthog@claude-plugins-official` — plugin name `posthog` in that marketplace manifest, sourced from `https://github.com/PostHog/ai-plugin.git` and pinned by commit sha.
+The `CC_MARKETPLACES` array SHALL NOT gain a new entry for PostHog: the plugin is published in the official Anthropic marketplace (`anthropics/claude-plugins-official`), which the array already registers. The plugin id is exactly `posthog@claude-plugins-official` — plugin name `posthog` in that marketplace manifest, sourced from `https://github.com/PostHog/ai-plugin.git` and pinned by commit sha.
 
 #### Scenario: The marketplace list has no PostHog entry
 

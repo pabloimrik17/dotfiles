@@ -18,7 +18,7 @@ The repository SHALL maintain its shared instructions in root `AGENTS.md`. Root 
 
 ### Requirement: The maintained body survives migrations
 
-The maintained body SHALL retain the Bun command-equivalence table and omit the standalone sentence mandating Bun exclusively. Future instruction migrations SHALL preserve the reviewed instruction body.
+The maintained instruction body in root `AGENTS.md` SHALL retain the Bun command-equivalence table and omit the standalone sentence mandating Bun exclusively. Future instruction migrations SHALL preserve the reviewed instruction body.
 
 #### Scenario: Source files diverged before implementation
 

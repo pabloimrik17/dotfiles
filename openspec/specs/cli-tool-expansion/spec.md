@@ -75,7 +75,7 @@ In every render, the `BREW_PACKAGES` array SHALL contain the following 32 packag
 
 ### Requirement: Packages from a third-party tap use their qualified name
 
-Packages sourced from a third-party tap SHALL be listed by their fully-qualified name (`<user>/<tap>/<formula>`), not by bare formula name. Homebrew 6 refuses to load a formula from an untrusted tap when addressed by bare name, so a bare entry makes the package uninstallable on a fresh host.
+In `BREW_PACKAGES`, packages sourced from a third-party tap SHALL be listed by their fully-qualified name (`<user>/<tap>/<formula>`), not by bare formula name. Homebrew 6 refuses to load a formula from an untrusted tap when addressed by bare name, so a bare entry makes the package uninstallable on a fresh host.
 
 #### Scenario: Tap-sourced packages are fully qualified
 
@@ -85,7 +85,7 @@ Packages sourced from a third-party tap SHALL be listed by their fully-qualified
 
 ### Requirement: Each tap-qualified package has a tap entry and a mapping
 
-Four entries are qualified — `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`, `AlexsJones/llmfit/llmfit` and `schpet/tap/linear` — and each SHALL have a `BREW_TAPS` entry and its own `pkg_bin` arm, because the identity mapping would probe for a binary named after the qualified formula.
+Four entries of the shared `BREW_PACKAGES` list are qualified — `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticker`, `AlexsJones/llmfit/llmfit` and `schpet/tap/linear` — and each SHALL have a `BREW_TAPS` entry and its own `pkg_bin` arm, because the identity mapping would probe for a binary named after the qualified formula.
 
 #### Scenario: tickrs maps to its own binary name
 
@@ -109,7 +109,7 @@ Four entries are qualified — `tarkah/tickrs/tickrs`, `achannarasappa/tap/ticke
 
 ### Requirement: llmfit comes from its own tap
 
-For llmfit the qualification also selects the channel: the bare name `llmfit` SHALL NOT be used, because it resolves to the `homebrew/core` formula instead of the tap the `llmfit-install` capability requires.
+For llmfit the qualification also selects the channel: the bare name `llmfit` SHALL NOT be used in `BREW_PACKAGES`, because it resolves to the `homebrew/core` formula instead of the tap the `llmfit-install` capability requires.
 
 #### Scenario: llmfit listed in array under its tap-qualified name
 
@@ -223,7 +223,7 @@ The `pkg_bin()` function SHALL map package names to their command-line binary na
 
 ### Requirement: Tap-qualified packages have their own mapping
 
-The four tap-qualified mappings exist for a different reason than the others: the binary is not renamed, the package name is tap-qualified. `command -v achannarasappa/tap/ticker` can never succeed, so without an explicit arm the idempotency check fails on every run and the script reinstalls a package that is already present. Any future tap-qualified entry SHALL likewise get its own arm.
+The four tap-qualified mappings of the scenario "The declared mappings" exist for a different reason than the others: the binary is not renamed, the package name is tap-qualified. `command -v achannarasappa/tap/ticker` can never succeed, so without an explicit arm the idempotency check fails on every run and the script reinstalls a package that is already present. Any future tap-qualified entry SHALL likewise get its own arm.
 
 #### Scenario: Tap-qualified package maps to its unqualified binary
 

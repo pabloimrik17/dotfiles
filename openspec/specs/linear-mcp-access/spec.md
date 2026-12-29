@@ -71,7 +71,7 @@ The setup SHALL use the official `codex mcp` CLI and the shared `CODEX_HTTP_MCP_
 
 ### Requirement: A cancelled or failed Codex add is re-checked
 
-Because `codex mcp add` may initiate OAuth immediately, a cancelled or failed add SHALL be followed by a structured re-check: a matching entry that was already written SHALL be preserved and reported with `codex mcp login linear` as the separate user-owned recovery action, while an absent entry SHALL produce a non-fatal warning.
+Because `codex mcp add` may initiate OAuth immediately, a cancelled or failed add of `linear` SHALL be followed by a structured re-check: a matching entry that was already written SHALL be preserved and reported with `codex mcp login linear` as the separate user-owned recovery action, while an absent entry SHALL produce a non-fatal warning.
 
 #### Scenario: The add fails without writing the entry
 

@@ -44,7 +44,7 @@ The merge SHALL never replace `~/.claude/settings.json` with empty or malformed 
 
 ### Requirement: A failed merge exits non-zero
 
-If the merge engine exits non-zero, or produces no output or output that is not valid JSON, the process SHALL exit non-zero with nothing on standard output and name the target on standard error (`managed-step-failure-visibility`). A script that exits non-zero is the safe case: chezmoi leaves the target untouched and reports the status. The requirement therefore binds on the zero-exit path.
+If the merge engine exits non-zero, or produces no output or output that is not valid JSON, the process SHALL exit non-zero with nothing on standard output and name the target on standard error (`managed-step-failure-visibility`). A script that exits non-zero is the safe case: chezmoi leaves the target untouched and reports the status. The requirement "The merge never emits an empty or invalid file" therefore binds on the zero-exit path.
 
 #### Scenario: Merge engine exits non-zero
 

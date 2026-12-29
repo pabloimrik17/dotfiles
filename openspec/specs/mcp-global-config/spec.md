@@ -13,7 +13,7 @@ Global MCP server configuration managed by chezmoi — defines which MCP servers
 #### Scenario: The registered servers
 
 - **WHEN** the MCP servers install group has run
-- **THEN** the servers of this table are registered
+- **THEN** the servers of this table are registered, the `granola` row only on a `work` machine
 
 | Name            | Type  | Command/URL                                            |
 | --------------- | ----- | ------------------------------------------------------ |
@@ -557,7 +557,7 @@ For Claude Code, the PostHog MCP server SHALL reach the machine exclusively thro
 
 ### Requirement: PostHog MCP is connected only once
 
-PostHog SHALL NOT be registered in two places. Registering it in both would connect the same server twice in every session (its single `exec` dispatcher tool as `mcp__posthog__exec` alongside `mcp__plugin_posthog_posthog__exec`) and require two independent OAuth logins against the same account, for no extra capability.
+For Claude Code, PostHog SHALL NOT be registered both through its plugin and at user scope. Registering it in both places would connect the same server twice in every session (its single `exec` dispatcher tool as `mcp__posthog__exec` alongside `mcp__plugin_posthog_posthog__exec`) and require two independent OAuth logins against the same account, for no extra capability.
 
 #### Scenario: PostHog appears only under the plugin scope
 
@@ -656,7 +656,7 @@ For Claude Code, the Sentry MCP server SHALL be provided exclusively by the `sen
 
 ### Requirement: Sentry MCP is connected only once
 
-The Sentry endpoint SHALL NOT be registered at user scope. Registering it through `claude mcp add --scope user` would open a second connection to `https://mcp.sentry.dev/mcp` and load a duplicate copy of the Sentry toolset into context.
+For Claude Code, the Sentry endpoint SHALL NOT be registered at user scope. Registering it through `claude mcp add --scope user` would open a second connection to `https://mcp.sentry.dev/mcp` and load a duplicate copy of the Sentry toolset into context.
 
 #### Scenario: Exactly one Sentry server visible in a session
 

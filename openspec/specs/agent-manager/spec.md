@@ -89,7 +89,7 @@ AoE-launched claude sessions SHALL pick up the project's Node version through th
 
 ### Requirement: The AoE sandbox passes NVM_DIR through
 
-Because AoE runs the agent in a sandbox with an environment passthrough allowlist (not the user's interactive shell), the AoE config managed by chezmoi SHALL include `NVM_DIR` in its sandbox `environment` passthrough so the shim can resolve the version from the filesystem (`$NVM_DIR/versions/node/`) without needing the `nvm` shell function.
+Because AoE runs the agent in a sandbox with an environment passthrough allowlist (not the user's interactive shell), the AoE config managed by chezmoi SHALL include `NVM_DIR` in its sandbox `environment` passthrough so the `claude-node-launch` shim can resolve the version from the filesystem (`$NVM_DIR/versions/node/`) without needing the `nvm` shell function.
 
 #### Scenario: NVM_DIR is in the AoE sandbox environment passthrough
 
@@ -146,7 +146,7 @@ The chezmoi management of `~/.config/agent-of-empires/config.toml` SHALL preserv
 
 ### Requirement: AoE session state is not managed
 
-chezmoi SHALL neither create, modify nor remove AoE's `state.toml`. Two corrections to the previous wording. `[cockpit]` no longer exists — AoE renamed it to `[acp]` in 1.11.0, which is before this repo's baseline, so the table named in the old requirement has been absent for three releases while `[acp]` was already being managed. And `[app_state]` is no longer part of this file at all: AoE 1.13.0 moved it to a sibling `state.toml`, which is unmanaged and left alone.
+chezmoi SHALL neither create, modify nor remove AoE's `state.toml`. Two corrections to the previous wording. `[cockpit]` no longer exists — AoE renamed it to `[acp]` in 1.11.0, which is before this repo's baseline, so the table named in the old requirement has been absent for three releases while `[acp]` was already being managed. And `[app_state]` is no longer part of `config.toml` at all: AoE 1.13.0 moved it to a sibling `state.toml`, which is unmanaged and left alone.
 
 #### Scenario: Session state file is not managed
 
@@ -290,7 +290,7 @@ The mechanism that merges managed keys into the AoE config SHALL resolve its own
 
 ### Requirement: The config merge ignores projects around the invoking directory
 
-The merge engine SHALL run isolated from any project around the invoking directory. Without isolation the merge engine walks upward looking for a project to attach to, with two observed consequences: from a directory whose project cannot be resolved, the merge exits non-zero without applying the managed keys; and from a directory whose project does resolve, the engine writes environment and lockfile artifacts into that unrelated repository.
+The merge engine of the AoE config SHALL run isolated from any project around the invoking directory. Without isolation the merge engine walks upward looking for a project to attach to, with two observed consequences: from a directory whose project cannot be resolved, the merge exits non-zero without applying the managed keys; and from a directory whose project does resolve, the engine writes environment and lockfile artifacts into that unrelated repository.
 
 #### Scenario: The surrounding project cannot be resolved
 

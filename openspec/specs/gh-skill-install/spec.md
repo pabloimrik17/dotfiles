@@ -47,7 +47,7 @@ Detection SHALL match an installed skill on every run. An `--agent claude-code`-
 
 ### Requirement: A skill install never stops at a prompt
 
-Each skill install SHALL pass `--force` as a second line of defence: if detection ever misses again, the install overwrites silently instead of blocking on a prompt that cannot be answered through chezmoi's stdio.
+Each `gh skill install` SHALL pass `--force` as a second line of defence: if detection ever misses again, the install overwrites silently instead of blocking on a prompt that cannot be answered through chezmoi's stdio.
 
 #### Scenario: Detection misses an installed skill
 

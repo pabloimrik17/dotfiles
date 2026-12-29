@@ -170,12 +170,12 @@ The manual SHALL give distinct setup and support-status instructions for Claude 
 
 ### Requirement: The manual explains the Junie OAuth limitation
 
-For Junie, the manual SHALL explain the current OAuth incompatibility, prohibit credential workarounds, and describe how to repeat the controlled authorization check after an update.
+For Junie, the manual SHALL explain the current OAuth incompatibility with Linear, prohibit credential workarounds, and describe how to repeat the controlled authorization check after an update.
 
 #### Scenario: Reader consults the Junie subsection
 
 - **WHEN** a reader consults the Junie subsection
-- **THEN** it explains the current OAuth incompatibility and prohibits credential workarounds
+- **THEN** it explains the current OAuth incompatibility with Linear and prohibits credential workarounds
 - **AND** it describes how to repeat the controlled authorization check after an update
 
 ### Requirement: Destructive commands are never described as read-only

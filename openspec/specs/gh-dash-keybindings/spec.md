@@ -41,7 +41,7 @@ No custom keybinding SHALL use a key that is assigned to a built-in gh-dash func
 #### Scenario: The keys reserved for built-ins
 
 - **WHEN** a key is chosen for a custom keybinding
-- **THEN** it is none of the keys gh-dash reserves:
+- **THEN** it is none of the keys gh-dash reserves in the same view context:
     - Universal/Navigation: `g`, `G`, `j`, `k`, `h`, `l`, `r`, `R`, `q`, `?`, `/`, `p`, `P`, `o`, `y`, `Y`, `ctrl+c`, `ctrl+d`, `ctrl+u`, `ctrl+s`, and the arrow/`home`/`end` aliases
     - PR view: `a`, `A`, `c`, `C`, `d`, `e`, `L`, `m`, `s`, `t`, `u`, `v`, `w`, `W`, `x`, `X`, `[`, `]`, `V`, `space`
     - Section mode (`ctrl+s` prefix): `n` (`ctrl+s n`, new section) and `x` (`ctrl+s x`, remove section); custom keys dispatch before section mode, so a custom `n` or `x` would shadow them

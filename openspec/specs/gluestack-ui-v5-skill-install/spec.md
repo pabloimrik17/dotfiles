@@ -25,7 +25,7 @@ The install script (`run_onchange_install-packages.sh.tmpl`) SHALL install the `
 
 ### Requirement: The gluestack install is global and names its agents
 
-The executed gluestack command MUST include the `-g` global flag, MUST explicitly target the agents `claude-code`, `opencode`, `junie`, and `codex`, and MUST be placed inside the group's confirmation-gated block so it shares the single user prompt with the other global skills.
+The executed command that installs the `gluestack-ui-v5` skill MUST include the `-g` global flag, MUST explicitly target the agents `claude-code`, `opencode`, `junie`, and `codex`, and MUST be placed inside the group's confirmation-gated block so it shares the single user prompt with the other global skills.
 
 #### Scenario: User declines the agent-skills group
 

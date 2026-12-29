@@ -346,7 +346,7 @@ The Sentry tools that write or consume quota — `analyze_issue_with_seer` (star
 
 ### Requirement: The Sentry rules cover every functional tool
 
-Every functional Sentry tool SHALL match one of these rules. Rules are evaluated deny → ask → allow, and a matching `ask` rule forces a prompt even in auto mode. The two ask rules complete the coverage of the eight functional tools the plugin exposes — six allowed, two prompted. The OAuth pair the server surfaces while unauthenticated — `mcp__plugin_sentry-mcp_sentry__authenticate` and `mcp__plugin_sentry-mcp_sentry__complete_authentication` — matches no rule and does not need one.
+The Sentry `allow` and `ask` rules SHALL cover the eight functional tools the plugin exposes — six allowed, two prompted. Rules are evaluated deny → ask → allow, and a matching `ask` rule forces a prompt even in auto mode. The OAuth pair the server surfaces while unauthenticated — `mcp__plugin_sentry-mcp_sentry__authenticate` and `mcp__plugin_sentry-mcp_sentry__complete_authentication` — matches no rule and does not need one.
 
 #### Scenario: Renamed plugin server degrades to the classifier
 

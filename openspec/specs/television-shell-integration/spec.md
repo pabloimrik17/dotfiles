@@ -20,7 +20,7 @@ The `.zshrc` SHALL include `eval "$(tv init zsh)"` positioned after `source <(fz
 
 ### Requirement: Ctrl+T depends on the command line
 
-Ctrl+T SHALL be wrapped so that its behaviour depends on whether the command line is empty. On an empty line it SHALL fall back to fzf's file widget; with text already typed it SHALL launch tv's smart autocomplete. The fallback is deliberate: tv's own empty-line fallback routes through the same completion function that zsh's Tab key uses, so letting tv handle the empty case breaks ordinary Tab completion.
+After `tv init`, Ctrl+T SHALL be wrapped so that its behaviour depends on whether the command line is empty. On an empty line it SHALL fall back to fzf's file widget; with text already typed it SHALL launch tv's smart autocomplete. The fallback is deliberate: tv's own empty-line fallback routes through the same completion function that zsh's Tab key uses, so letting tv handle the empty case breaks ordinary Tab completion.
 
 #### Scenario: Ctrl+T on an empty prompt launches the fzf file widget
 

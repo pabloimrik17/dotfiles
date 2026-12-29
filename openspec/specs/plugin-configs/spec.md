@@ -17,7 +17,7 @@ Every per-user configuration file of a Claude Code plugin that this repository m
 
 ### Requirement: Plugin configuration values stay inside the ciphertext
 
-The repository SHALL NOT contain a plaintext copy of a plugin configuration, a plaintext template that holds or renders plugin configuration values, or a placeholder or example file deployed to a plugin's configuration path. An encrypted template SHALL retain both encryption and private-file attributes; its template contents SHALL remain inside the age ciphertext.
+The repository SHALL NOT contain a plaintext copy of a Claude Code plugin's per-user configuration file, a plaintext template that holds or renders the values of such a file, or a placeholder or example file deployed to a plugin's configuration path. An encrypted template SHALL retain both encryption and private-file attributes; its template contents SHALL remain inside the age ciphertext.
 
 #### Scenario: Repository content is opaque
 

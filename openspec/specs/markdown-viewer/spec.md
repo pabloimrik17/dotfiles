@@ -75,7 +75,7 @@ The `mdview` dispatcher SHALL first check where it writes and whether a viewer i
 
 ### Requirement: mdview uses mdfried only for graphics
 
-In auto mode, the `mdview` dispatcher SHALL choose by the document and the terminal:
+In auto mode, when stdout is a TTY, the `mdview` dispatcher SHALL choose by the document and the terminal:
 
 - In auto mode it SHALL use `mdfried` only when the document contains embedded images or a
   `mermaid` code fence AND the terminal supports a graphics protocol (Kitty/iTerm2/Sixel) — inside

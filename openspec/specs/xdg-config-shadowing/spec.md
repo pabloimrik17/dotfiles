@@ -5,7 +5,7 @@ Remove stale configuration files under `~/Library` that outrank the chezmoi-mana
 ## Requirements
 ### Requirement: Shadowing macOS config files are removed
 
-The dotfiles source SHALL declare removal of macOS-native configuration paths that take precedence over the chezmoi-managed `~/.config` copies for tools this repo configures. On macOS several tools resolve a `~/Library` location ahead of `~/.config` whenever `XDG_CONFIG_HOME` is unset. A file left at the higher-precedence path wins silently: the managed config is never read, and because the shadowing file is not in the chezmoi source, `chezmoi status` and `chezmoi diff` report no problem.
+The dotfiles source SHALL declare removal of macOS-native configuration paths that take precedence over the chezmoi-managed `~/.config` copies for tools this repo configures, where the tool does not re-create the file. On macOS several tools resolve a `~/Library` location ahead of `~/.config` whenever `XDG_CONFIG_HOME` is unset.
 
 #### Scenario: Tool state is not removed
 
@@ -17,6 +17,12 @@ The dotfiles source SHALL declare removal of macOS-native configuration paths th
 - **WHEN** the shadowing paths do not exist
 - **AND** `chezmoi apply` runs
 - **THEN** the apply SHALL succeed without error
+
+#### Scenario: A shadowing file is left in place
+
+- **WHEN** a file is left at the higher-precedence path and `XDG_CONFIG_HOME` is unset
+- **THEN** it wins silently, and the managed config is never read
+- **AND** `chezmoi status` and `chezmoi diff` report no problem, because the shadowing file is not in the chezmoi source
 
 ### Requirement: Removal is only for files the tool does not re-create
 
