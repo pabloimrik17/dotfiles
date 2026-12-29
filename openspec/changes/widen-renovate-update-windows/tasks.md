@@ -2,9 +2,9 @@
 
 ## 1. Renovate config
 
-- [ ] 1.1 In `renovate.json`, add `branchConcurrentLimit: 20` and `vulnerabilityAlerts.branchConcurrentLimit: 0`, and set the patch, minor and major schedules to `* * 1-7 * *`, `* * 8-14 */2 *` and `* * 15-21 */3 *`; verify that `git diff renovate.json` shows no other change.
-- [ ] 1.2 Read the bot's version from the `renovate-debug` blob of the latest Renovate PR and run `renovate-config-validator --strict --no-global` with it; verify it exits 0.
-- [ ] 1.3 Run the pinned validator as CI does, and `bun test`; verify both pass.
+- [x] 1.1 In `renovate.json`, add `branchConcurrentLimit: 20` and `vulnerabilityAlerts.branchConcurrentLimit: 0`, and set the patch, minor and major schedules to `* * 1-7 * *`, `* * 8-14 */2 *` and `* * 15-21 */3 *`; verify that `git diff renovate.json` shows no other change.
+- [x] 1.2 Read the bot's version from the `renovate-debug` blob of the latest Renovate PR and run `renovate-config-validator --strict --no-global` with it; verify it exits 0.
+- [x] 1.3 Run the pinned validator as CI does, and `bun test`; verify both pass.
 
 ## 2. Repository state
 
