@@ -382,7 +382,7 @@
         },
         {
             "action": "shell",
-            "resource": "bunx openspec *",
+            "resource": "bunx @fission-ai/openspec *",
             "effect": "allow",
         },
         {

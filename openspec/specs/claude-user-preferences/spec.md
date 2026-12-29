@@ -173,7 +173,7 @@ The chezmoi template SHALL include `Bash(brew info *)`, `Bash(brew list *)`, `Ba
 
 ### Requirement: Allow rules permit OpenSpec read commands
 
-The chezmoi template SHALL include `Bash(openspec list *)`, `Bash(openspec status *)`, `Bash(openspec instructions *)`, `Bash(openspec validate *)`, `Bash(openspec verify *)`, and `Bash(bunx openspec *)` in `permissions.allow`.
+The chezmoi template SHALL include `Bash(openspec list *)`, `Bash(openspec status *)`, `Bash(openspec instructions *)`, `Bash(openspec validate *)`, `Bash(openspec verify *)`, and `Bash(bunx @fission-ai/openspec *)` in `permissions.allow`.
 
 #### Scenario: openspec list runs without prompt
 
