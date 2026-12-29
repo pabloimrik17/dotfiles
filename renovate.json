@@ -76,7 +76,7 @@
             "description": "Update pinned CLI tool versions in CI workflows (pnpm dlx/bunx/npx)",
             "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
             "matchStrings": [
-                "(?:pnpm dlx|bunx|npx) (?<depName>(?:@[^/\\s]+/)?[^@\\s]+)@(?<currentValue>[^\\s]+)"
+                "(?:pnpm dlx|bunx|npx)(?: --bun| --minimum-release-age \\S+)* (?<depName>(?:@[^/\\s]+/)?[^@\\s]+)@(?<currentValue>[^\\s]+)"
             ],
             "datasourceTemplate": "npm"
         },
