@@ -8,6 +8,6 @@
 
 ## 2. Repository state
 
-- [ ] 2.1 Search `README.md`, `docs/manual.html` and `openspec/specs/` for Renovate schedules or limits; verify that none contradicts the new values.
-- [ ] 2.2 List the `renovate/*` branches; delete only one that has no open PR, no human commits and that Renovate does not need. Verify the result in the task's notes, with the reason for any branch kept without a PR.
-- [ ] 2.3 Record on the task any divergence from the policy and its reason, or that there is none.
+- [x] 2.1 Search `README.md`, `docs/manual.html` and `openspec/specs/` for Renovate schedules or limits; verify that none contradicts the new values.
+- [x] 2.2 List the `renovate/*` branches; delete only one that has no open PR, no human commits and that Renovate does not need. Verify the result in the task's notes, with the reason for any branch kept without a PR.
+- [x] 2.3 Record on the task any divergence from the policy and its reason, or that there is none.

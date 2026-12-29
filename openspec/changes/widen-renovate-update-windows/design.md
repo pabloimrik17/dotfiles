@@ -32,6 +32,7 @@ No human was asked; review these.
 - The "Routine limits are unchanged" scenario keeps its name, and now means that the security overrides do not alter the routine values.
 - No leftover branch exists to delete. The implementation checks again.
 - The validator stays pinned at `44.239.1`; bumping it is a Renovate update of its own.
+- The branch check and the divergence record (tasks 2.2 and 2.3) go in the Beads task notes.
 
 ## Risks / Trade-offs
 
