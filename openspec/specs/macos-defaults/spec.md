@@ -36,7 +36,7 @@ The script SHALL apply the 9 Finder defaults of the scenario "The Finder values"
 
 #### Scenario: The Finder values
 
-- **WHEN** the user has accepted the Finder settings and the script has run
+- **WHEN** the script has run
 - **THEN** these Finder preferences are set:
     - `AppleShowAllFiles` = `true` (show hidden files)
     - `ShowPathbar` = `true`
