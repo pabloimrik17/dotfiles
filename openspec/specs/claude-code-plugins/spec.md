@@ -684,9 +684,10 @@ The Claude Code settings dotfile (`dot_claude/modify_settings.json.tmpl`) SHALL 
 - **THEN** no additional marketplace entry is needed for PostHog
 - **AND** plugin updates are picked up through that marketplace entry's `autoUpdate: true`
 
-### Requirement: Enabling the PostHog plugin activates its whole surface
+#### Scenario: What the enabled plugin brings
 
-Enabling the PostHog plugin SHALL activate the MCP server it bundles plus the rest of its surface: the PostHog product skills, the `error-analyzer` agent, the `/posthog:llma-cc-*` commands, and its hooks (the SessionEnd LLMA hook stays a no-op unless `POSTHOG_LLMA_CC_ENABLED` and `POSTHOG_API_KEY` are set).
+- **WHEN** the PostHog plugin is installed and enabled
+- **THEN** Claude Code activates the MCP server it bundles plus the rest of its surface: the PostHog product skills, the `error-analyzer` agent, the `/posthog:llma-cc-*` commands, and its hooks (the SessionEnd LLMA hook stays a no-op unless `POSTHOG_LLMA_CC_ENABLED` and `POSTHOG_API_KEY` are set)
 
 #### Scenario: Plugin not installed
 

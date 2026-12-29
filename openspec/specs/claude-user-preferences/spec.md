@@ -70,9 +70,12 @@ The managed key set SHALL include `"defaultMode": "auto"` inside the `permission
 - **WHEN** a Claude Code session starts on a supported model and API with no explicit `--permission-mode` override
 - **THEN** the session SHALL begin in auto mode, executing rule-unmatched actions via the classifier without per-action prompts
 
-### Requirement: Auto mode evaluates the permission rules first
+#### Scenario: Permission rules come before the classifier
 
-In auto mode, permission rules SHALL be evaluated first, in the order deny → ask → allow. A matching `ask` rule forces a prompt even in auto mode, and even when a broader `allow` rule would otherwise match. Only actions that match no rule are routed to Claude Code's safety classifier, which runs without prompting the user.
+- **WHEN** a session in auto mode attempts a tool call
+- **THEN** Claude Code still evaluates the permission rules first, in the order deny → ask → allow
+- **AND** a matching `ask` rule forces a prompt even in auto mode, and even when a broader `allow` rule would otherwise match
+- **AND** only actions that match no rule are routed to Claude Code's safety classifier, which runs without prompting the user
 
 #### Scenario: Ask rule forces a prompt in auto mode
 

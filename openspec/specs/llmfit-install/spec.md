@@ -33,13 +33,18 @@ Two coordinated entries are required under the `{{ if eq .chezmoi.os "darwin" }}
 
 ### Requirement: The qualified llmfit name is normative
 
-The qualified name SHALL be normative, not stylistic, for two independent reasons. First, `brew install llmfit` resolves to the `homebrew/core` formula, which declares `rust` as a build dependency and publishes no `x86_64` macOS bottle, so on an Intel host it compiles from source on install and on every upgrade. Second, Homebrew 6 refuses to resolve a *bare* name into a non-official tap at all (`Refusing to load formula … from untrusted tap`); only the fully-qualified reference is exempt.
+The install script SHALL use the qualified name: normative, not stylistic, for two independent reasons. First, `brew install llmfit` resolves to the `homebrew/core` formula, which declares `rust` as a build dependency and publishes no `x86_64` macOS bottle, so on an Intel host it compiles from source on install and on every upgrade. Second, Homebrew 6 refuses to resolve a *bare* name into a non-official tap at all; only the fully-qualified reference is exempt.
 
 #### Scenario: Package listed under its fully-qualified name
 
 - **WHEN** the install script is loaded on a macOS host
 - **THEN** the `BREW_PACKAGES` array contains `AlexsJones/llmfit/llmfit`
 - **AND** it does NOT contain the bare entry `llmfit`
+
+#### Scenario: The bare name meets a non-official tap
+
+- **WHEN** Homebrew 6 is asked to resolve a bare formula name into a non-official tap
+- **THEN** it refuses with `Refusing to load formula … from untrusted tap`
 
 ### Requirement: pkg_bin maps the qualified formula to the llmfit binary
 

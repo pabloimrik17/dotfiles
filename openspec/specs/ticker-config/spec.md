@@ -22,7 +22,7 @@ A chezmoi-managed encrypted file `encrypted_private_dot_ticker.yaml.age` SHALL l
 
 ### Requirement: ticker finds its config without arguments
 
-The plaintext path `~/.ticker.yaml` SHALL be the first candidate in the `ticker` binary's config-lookup precedence (verified against upstream `internal/cli/cli.go`), so the file is picked up automatically when `ticker` is launched without arguments.
+The config SHALL live at `~/.ticker.yaml`, the first candidate in the `ticker` binary's config-lookup precedence (verified against upstream `internal/cli/cli.go`), so the file is picked up automatically when `ticker` is launched without arguments.
 
 #### Scenario: ticker is launched without arguments
 
@@ -57,14 +57,11 @@ The decrypted `~/.ticker.yaml` SHALL set the following top-level keys exactly:
 - **WHEN** the contents of `~/.ticker.yaml` are read after `chezmoi apply`
 - **THEN** the seven top-level keys (`show-summary`, `show-positions`, `show-fundamentals`, `show-tags`, `show-separator`, `sort`, `interval`) appear with the values from the table above
 
-### Requirement: The display values shape the ticker table
-
-The display values SHALL control how `ticker` renders the table at launch (summary row, positions visible, fundamentals column, tags column, row separators, rows sorted by position value, 15-second refresh).
-
 #### Scenario: ticker launches with the curated display
 
 - **WHEN** the user runs `ticker` after `chezmoi apply`
 - **THEN** the table opens with the summary row, positions, fundamentals, tags, separators visible; rows are sorted by value; the data refreshes every 15 seconds
+- **AND** the values above are what control how `ticker` renders the table at launch (summary row, positions visible, fundamentals column, tags column, row separators, rows sorted by position value, 15-second refresh)
 
 ### Requirement: Watchlist, lots, and sector groups are present in the decrypted config
 
