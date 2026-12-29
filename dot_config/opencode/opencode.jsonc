@@ -382,11 +382,6 @@
         },
         {
             "action": "shell",
-            "resource": "bunx openspec *",
-            "effect": "allow",
-        },
-        {
-            "action": "shell",
             "resource": "wt list *",
             "effect": "allow",
         },
