@@ -144,6 +144,10 @@ _Avoid_: audit, vulnerability scan
 An advisory the CVE gate ignores until a review date, recorded with a reason and an owner.
 _Avoid_: whitelist, suppression, exception
 
+**Release-age exclusion**:
+One exact package version allowed to install before it reaches the minimum release age, because it fixes an actively exploited critical vulnerability.
+_Avoid_: age exclusion (alone), which reads as the encryption tool; exception, bypass
+
 **Secret scan**:
 The check that fails a change when the change, or the history it builds on, adds text matching a credential pattern.
 _Avoid_: leak check, gitleaks
