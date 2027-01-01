@@ -850,6 +850,10 @@ async function agentSkillsPath(
     return bin;
 }
 
+function renderedInstaller(edit: (script: string) => string = (script) => script): string {
+    return edit(render("darwin"));
+}
+
 // Runs the macOS Group 9 with skills.sh stubbed (tests/fixtures/skills-npx-stub.sh)
 // against a temporary HOME, and on to the end of the script. `claudeLinks` seeds
 // ~/.claude/skills links. `lock` is the skills.sh lock, null for none; with
@@ -870,6 +874,7 @@ async function runAgentSkills(options: {
     danglingClaudeLink?: boolean;
     failListsFrom?: number;
     confirmed?: boolean;
+    edit?: (script: string) => string;
 }) {
     const { root, bin } = await scratch("install-script-skills-");
     const home = path.join(root, "home");
@@ -899,7 +904,7 @@ async function runAgentSkills(options: {
     const log = path.join(root, "npx.log");
     await writeFile(state, JSON.stringify(options.skills, null, 2));
     const script = path.join(root, "agent-skills.sh");
-    const rendered = render("darwin");
+    const rendered = renderedInstaller(options.edit);
     expect(rendered).toContain("# Group 9: Agent skills");
     await writeFile(
         script,
@@ -1853,4 +1858,16 @@ test("without jq a long skills list still warns that the old autofix stays", asy
     }));
     const result = await runAgentSkills({ skills: [oldAutofix, ...filler], hideJq: true });
     expect(result.output).toContain("jq is not available to check the source of autofix");
+});
+
+test("a renamed line is added with --rename under its installed name", async () => {
+    const line = 'install_skill "vercel-labs/skills" "find-skills"';
+    const renamed = 'install_skill "some/skills" "original" "opencode" "renamed"';
+    const result = await runAgentSkills({
+        skills: [],
+        edit: (script) => script.replace(line, `${line}\n${renamed}`),
+    });
+    expect(result.calls.filter((call) => call.includes("some/skills"))).toEqual([
+        "-y skills add some/skills --skill original --rename renamed -g -y --agent opencode",
+    ]);
 });
