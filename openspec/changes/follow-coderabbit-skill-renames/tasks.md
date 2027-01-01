@@ -18,8 +18,8 @@ No task runs the installer or `skills add` against the real HOME.
 
 ## 3. Docs
 
-- [ ] 3.1 Update the `/coderabbit-review` and `/autofix` rows of `docs/manual.html` with the `update-manual` skill: the first is no longer described as renamed, the second becomes `/coderabbit-autofix`. Verify the manual has no `/autofix` entry left
-- [ ] 3.2 Update the Purpose of `openspec/specs/coderabbit-skills/spec.md`, which a delta cannot change, to name `coderabbit-review` and `coderabbit-autofix`. Verify it mentions no rename
+- [x] 3.1 Update the `/coderabbit-review` and `/autofix` rows of `docs/manual.html` with the `update-manual` skill: the first is no longer described as renamed, the second becomes `/coderabbit-autofix`. Verify the manual has no `/autofix` entry left
+- [x] 3.2 Update the Purpose of `openspec/specs/coderabbit-skills/spec.md`, which a delta cannot change, to name `coderabbit-review` and `coderabbit-autofix`. Verify it mentions no rename
 
 ## 4. Integration
 
