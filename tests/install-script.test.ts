@@ -863,6 +863,8 @@ async function runAgentSkills(options: {
     failAdds?: string[];
     missingUpstream?: string[];
     failRemoves?: string[];
+    quietFailRemoves?: string[];
+    linkFailRemoves?: string[];
     exitCode?: number;
     claudeLinks?: string[];
     danglingClaudeLink?: boolean;
@@ -916,6 +918,8 @@ async function runAgentSkills(options: {
         FAIL_ADDS: words(options.failAdds),
         MISSING_UPSTREAM: words(options.missingUpstream),
         FAIL_REMOVES: words(options.failRemoves),
+        QUIET_FAIL_REMOVES: words(options.quietFailRemoves),
+        LINK_FAIL_REMOVES: words(options.linkFailRemoves),
         FAIL_LISTS_FROM: String(options.failListsFrom ?? ""),
         CONFIRMED: options.confirmed === false ? "0" : "1",
     });
@@ -1257,6 +1261,34 @@ test("a failed removal is a counted error even when it prints the missing-skill 
     expect(result.stderr).toContain("SKILLS_NO_MATCHING_SKILLS");
     expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
     expect(result.output).not.toContain(missingSummary);
+});
+
+test.each([
+    ["keeps the folder and the list entry", { quietFailRemoves: ["autofix"] }],
+    ["leaves only the Claude Code link", { linkFailRemoves: ["autofix"] }],
+])(
+    "a failed removal of autofix that exits 0 and %s is a counted error",
+    async (_label, failure) => {
+        const result = await runAgentSkills({
+            skills: [codeRabbitReview, codeRabbitAutofix, oldAutofix],
+            claudeLinks: ["autofix"],
+            ...failure,
+            exitCode: 1,
+        });
+        expect(result.calls).toContain(autofixRemove);
+        expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+    },
+);
+
+test("a failed removal that exits 1 and leaves the files is counted once", async () => {
+    const result = await runAgentSkills({
+        skills: [codeRabbitReview, codeRabbitAutofix, oldAutofix],
+        claudeLinks: ["autofix"],
+        failRemoves: ["autofix"],
+        exitCode: 1,
+    });
+    expect(result.calls).toContain(autofixRemove);
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
 });
 
 test("with no skill missing upstream the final summary says nothing about it", async () => {

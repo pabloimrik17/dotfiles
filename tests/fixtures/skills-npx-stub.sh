@@ -3,7 +3,8 @@
 # lives in $SKILLS_STATE; installed names listed in $FAIL_ADDS fail to install,
 # upstream names listed in $MISSING_UPSTREAM are not in their source, names
 # listed in $FAIL_REMOVES fail to be removed, and list calls from number
-# $FAIL_LISTS_FROM on fail.
+# $FAIL_LISTS_FROM on fail. Removing a name in $QUIET_FAIL_REMOVES leaves its
+# folder, and one in $LINK_FAIL_REMOVES its Claude Code link; both exit 0.
 # Like skills.sh, a skill gets one folder under ~/.agents/skills and a Claude
 # Code link under ~/.claude/skills when Claude Code is among its agents.
 # `update` links the names in $SKILLS_LEAK whatever their agents, then exits
@@ -89,6 +90,25 @@ case "$command" in
         fi
         ;;
     remove)
+        # As skills.sh 1.13.1: a removal that fails still exits 0.
+        case " $QUIET_FAIL_REMOVES " in
+            *" $1 "*)
+                rm -f "$HOME/.claude/skills/$1"
+                echo "Failed to remove 1 skill"
+                echo "  ✗ $1: EACCES: permission denied, rmdir '$HOME/.agents/skills/$1'"
+                exit 0
+                ;;
+        esac
+        case " $LINK_FAIL_REMOVES " in
+            *" $1 "*)
+                update --arg n "$1" '[.[] | select(.name != $n)]'
+                update_lock --arg n "$1" 'del(.skills[$n])'
+                rm -rf "$HOME/.agents/skills/$1"
+                echo "Could not remove skill from Claude Code: EACCES: permission denied, unlink '$HOME/.claude/skills/$1'"
+                echo "Removed 1 skill"
+                exit 0
+                ;;
+        esac
         case " $FAIL_REMOVES " in
             *" $1 "*)
                 echo "[SKILLS_NO_MATCHING_SKILLS] No matching skills found for: $1"
