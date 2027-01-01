@@ -1335,6 +1335,13 @@ test("a renamed CodeRabbit skill holding code-review is never removed", async ()
     expect(result.skills).toContainEqual(renamed);
 });
 
+test("a renamed autofix from coderabbitai/skills is removed too", async () => {
+    const renamed: Skill = { ...oldAutofix, renamedFrom: "coderabbit-autofix" };
+    const result = await runAgentSkills({ skills: [renamed, codeRabbitAutofix] });
+    expect(result.calls).toContain(autofixRemove);
+    expect(result.skills.map((skill) => skill.name)).not.toContain("autofix");
+});
+
 test("a fresh machine removes nothing and installs both review skills", async () => {
     const result = await runAgentSkills({ skills: [] });
     expect(result.calls).toContain(reviewAdd);
