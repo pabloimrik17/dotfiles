@@ -1213,6 +1213,17 @@ test("a failed re-read of the skills list keeps the earlier list", async () => {
     expect(result.calls.some((call) => call.includes("--skill slidev"))).toBe(false);
 });
 
+test("a failed re-read of the skills list leaves the old autofix beside its replacement", async () => {
+    const result = await runAgentSkills({ skills: [oldAutofix], failListsFrom: 2 });
+    expect(result.calls).toContain(autofixAdd);
+    expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
+    expect(result.skills).toContainEqual(oldAutofix);
+    expect(result.skills.map((skill) => skill.name)).toContain("coderabbit-autofix");
+    expect(result.output).toContain(
+        "WARN: Could not re-read the installed global skills — keeping the earlier list",
+    );
+});
+
 const missingSummary = "WARN: Skills that no longer exist upstream: ";
 const lastAdd =
     "-y skills add typesafe-ai/skills --skill typesafe-ai -g -y --agent opencode junie codex";
