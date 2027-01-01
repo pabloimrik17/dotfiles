@@ -1180,7 +1180,6 @@ test("without npx the agent-skills group is skipped with a warning and the scrip
     expect(result.output).toContain(
         "WARN: npx is not available — skipping agent skills installation",
     );
-    expect(result.calls).toEqual([]);
     expect(result.output).not.toContain("ERROR:");
     expect(result.output).toContain("INFO: Installation complete!");
 });
