@@ -4,9 +4,9 @@ No task runs the installer or `skills add` against the real HOME.
 
 ## 1. A missing skill is a warning
 
-- [ ] 1.1 Extend `tests/fixtures/skills-npx-stub.sh` with a list of names missing upstream (prints `SKILLS_NO_MATCHING_SKILLS`, exits 1) and another error code for the names in `FAIL_ADDS`, and make the Group 9 harness use the script's real step helpers (design.md, decision 7). Verify `bun test tests/install-script.test.ts tests/skills-claude-unlink.test.ts` still passes
-- [ ] 1.2 Add failing tests for the scenarios of "A skill missing upstream does not fail the script", with the end of the script included: exit 0 with the summary, two missing skills, a missing skill beside a counted error, a generic failure, a failed removal that prints the same code, and no missing skill. Verify they fail for the missing behaviour
-- [ ] 1.3 Split `run_claude_step`, classify the failure in `install_skill` and print the final summary (decisions 1 and 2). Verify the tests of 1.2 pass and a failed plugin step is still a counted error
+- [x] 1.1 Extend `tests/fixtures/skills-npx-stub.sh` with a list of names missing upstream (prints `SKILLS_NO_MATCHING_SKILLS`, exits 1) and another error code for the names in `FAIL_ADDS`, and make the Group 9 harness use the script's real step helpers (design.md, decision 7). Verify `bun test tests/install-script.test.ts tests/skills-claude-unlink.test.ts` still passes
+- [x] 1.2 Add failing tests for the scenarios of "A skill missing upstream does not fail the script", with the end of the script included: exit 0 with the summary, two missing skills, a missing skill beside a counted error, a generic failure, a failed removal that prints the same code, and no missing skill. Verify they fail for the missing behaviour
+- [x] 1.3 Split `run_claude_step`, classify the failure in `install_skill` and print the final summary (decisions 1 and 2). Verify the tests of 1.2 pass and a failed plugin step is still a counted error
 
 ## 2. CodeRabbit's new names
 

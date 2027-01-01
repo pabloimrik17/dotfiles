@@ -27,9 +27,11 @@ import {
     repositoryRoot,
     run,
     type Sandbox,
+    scriptHelpers,
     sectionRunner,
     temporaryDirectories,
     toolchainSandbox,
+    withoutHostState,
 } from "./support/toolchain-sandbox";
 import { renderedMcpServers } from "./support/rendered-mcp-servers";
 
@@ -753,7 +755,6 @@ info() { printf 'INFO: %s\\n' "$*"; }
 warn() { printf 'WARN: %s\\n' "$*"; }
 error() { printf 'ERROR: %s\\n' "$*"; ERRORS=$((ERRORS + 1)); }
 confirm() { printf 'CONFIRM: %s\\n' "$1"; [ "$CONFIRMED" = 1 ]; }
-run_claude_step() { shift; "$@" || error "step failed: $*"; }
 `;
 
 async function scratch(prefix: string) {
@@ -800,11 +801,17 @@ const migratedCodeRabbit: Skill = {
 const leftoverLink =
     "/.claude/skills/code-review is still there; Matt Pocock's would revive it and shadow the built-in /code-review";
 
+const words = (names: string[] = []) => names.join(" ");
+
 // Runs the macOS Group 9 with skills.sh stubbed (tests/fixtures/skills-npx-stub.sh)
-// against a temporary HOME. `claudeLinks` seeds ~/.claude/skills links.
+// against a temporary HOME, and on to the end of the script. `claudeLinks` seeds
+// ~/.claude/skills links.
 async function runAgentSkills(options: {
     skills: Skill[];
     failAdds?: string[];
+    missingUpstream?: string[];
+    failRemoves?: string[];
+    exitCode?: number;
     claudeLinks?: string[];
     danglingClaudeLink?: boolean;
     failListsFrom?: number;
@@ -812,6 +819,8 @@ async function runAgentSkills(options: {
 }) {
     const { root, bin } = await scratch("install-script-skills-");
     const home = path.join(root, "home");
+    const temporary = path.join(root, "tmp");
+    await mkdir(temporary);
     await mkdir(path.join(home, ".claude", "skills"), { recursive: true });
     await mkdir(path.join(home, ".agents", "skills"), { recursive: true });
     for (const name of options.claudeLinks ?? []) {
@@ -834,23 +843,31 @@ async function runAgentSkills(options: {
     const log = path.join(root, "npx.log");
     await writeFile(state, JSON.stringify(options.skills, null, 2));
     const script = path.join(root, "agent-skills.sh");
+    const rendered = render("darwin");
+    expect(rendered).toContain("# Group 9: Agent skills");
     await writeFile(
         script,
-        shellHelpers +
-            section(render("darwin"), "# Group 9: Agent skills", "# Manual install instructions"),
+        scriptHelpers() +
+            shellHelpers +
+            rendered.slice(rendered.indexOf("# Group 9: Agent skills")),
     );
-    const result = run(["/bin/bash", script], {
+    const result = run(withoutHostState(["/bin/bash", script]), {
         PATH: `${bin}:/usr/bin:/bin`,
         HOME: home,
+        TMPDIR: temporary,
         NPX_LOG: log,
         SKILLS_STATE: state,
-        FAIL_ADDS: (options.failAdds ?? []).join(" "),
-        FAIL_LISTS_FROM: options.failListsFrom === undefined ? "" : String(options.failListsFrom),
+        FAIL_ADDS: words(options.failAdds),
+        MISSING_UPSTREAM: words(options.missingUpstream),
+        FAIL_REMOVES: words(options.failRemoves),
+        FAIL_LISTS_FROM: String(options.failListsFrom ?? ""),
         CONFIRMED: options.confirmed === false ? "0" : "1",
     });
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, result.stdout + result.stderr).toBe(options.exitCode ?? 0);
+    expect(await readdir(temporary)).toEqual([]);
     return {
         output: result.stdout,
+        stderr: result.stderr,
         calls: (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean),
         skills: JSON.parse(await readFile(state, "utf8")) as Skill[],
         claudeLink: await lstat(path.join(home, ".claude", "skills", "code-review")).then(
@@ -901,6 +918,7 @@ test("a failed rename keeps the old copy and holds back Matt Pocock's code-revie
     const result = await runAgentSkills({
         skills: [oldCodeRabbit],
         failAdds: ["coderabbit-review"],
+        exitCode: 1,
         claudeLinks: ["code-review"],
     });
     expect(result.calls).toContain(renameAdd);
@@ -925,6 +943,7 @@ test("a coderabbit-review that stays missing keeps the old copy", async () => {
     const result = await runAgentSkills({
         skills: [oldCodeRabbit, missing],
         failAdds: ["coderabbit-review"],
+        exitCode: 1,
     });
     expect(result.calls).toContain(renameAdd);
     expect(result.calls).not.toContain(oldRemove);
@@ -957,6 +976,68 @@ test("a failed re-read of the skills list keeps the earlier list", async () => {
         "WARN: Could not re-read the installed global skills — keeping the earlier list",
     );
     expect(result.calls.some((call) => call.includes("--skill autofix"))).toBe(false);
+});
+
+const missingSummary = "WARN: Skills that no longer exist upstream: ";
+const lastAdd =
+    "-y skills add typesafe-ai/skills --skill typesafe-ai -g -y --agent opencode junie codex";
+
+test("a skill missing upstream is a warning repeated at the end and the script exits 0", async () => {
+    const result = await runAgentSkills({ skills: [], missingUpstream: ["slidev"] });
+    expect(result.output).toContain("WARN:   slidev — no longer exists in slidevjs/slidev");
+    expect(result.output).toContain(`${missingSummary}slidevjs/slidev → slidev.`);
+    expect(result.output.indexOf(missingSummary)).toBeGreaterThan(
+        result.output.indexOf("=== Manual Installation Required ==="),
+    );
+    expect(result.output).not.toContain("ERROR:");
+    expect(result.output).toContain("INFO: Installation complete!");
+    expect(result.calls).toContain(lastAdd);
+});
+
+test("two skills missing upstream are both in the final summary", async () => {
+    // greploop goes through the --agent form of the command, slidev does not.
+    const result = await runAgentSkills({ skills: [], missingUpstream: ["slidev", "greploop"] });
+    expect(result.output).toContain(
+        `${missingSummary}slidevjs/slidev → slidev, greptileai/skills → greploop.`,
+    );
+});
+
+test("a skill missing upstream stays out of the error count and is still named on exit 1", async () => {
+    const result = await runAgentSkills({
+        skills: [],
+        missingUpstream: ["slidev"],
+        failAdds: ["pdf"],
+        exitCode: 1,
+    });
+    expect(result.output).toContain(`${missingSummary}slidevjs/slidev → slidev.`);
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+});
+
+test("any other failed skill install is a counted error that shows its output", async () => {
+    const result = await runAgentSkills({ skills: [], failAdds: ["pdf"], exitCode: 1 });
+    expect(result.output).toContain("ERROR: Claude step failed: skill pdf (npx -y skills add");
+    expect(result.stderr).toContain("SKILLS_GIT_CLONE_FAILED");
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+    expect(result.output).not.toContain(missingSummary);
+    expect(result.calls).toContain(lastAdd);
+});
+
+test("a failed removal is a counted error even when it prints the missing-skill code", async () => {
+    const result = await runAgentSkills({
+        skills: [oldCodeRabbit],
+        failRemoves: ["code-review"],
+        exitCode: 1,
+    });
+    expect(result.calls).toContain(oldRemove);
+    expect(result.stderr).toContain("SKILLS_NO_MATCHING_SKILLS");
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+    expect(result.output).not.toContain(missingSummary);
+});
+
+test("with no skill missing upstream the final summary says nothing about it", async () => {
+    const result = await runAgentSkills({ skills: [] });
+    expect(result.output).toContain("INFO: Installation complete!");
+    expect(result.output).not.toContain(missingSummary);
 });
 
 test("a code-review from another source is never removed", async () => {
@@ -1041,7 +1122,11 @@ test("the official code-review plugin is listed as removed and no longer install
 
 // Runs the macOS Group 8 with `claude` stubbed: every marketplace and managed
 // plugin installed, plus `extraPlugins`.
-async function runPluginGroup(options: { extraPlugins: string[]; confirmed: boolean }) {
+async function runPluginGroup(options: {
+    extraPlugins: string[];
+    confirmed: boolean;
+    failUninstall?: boolean;
+}) {
     const rendered = render("darwin");
     const { root, bin } = await scratch("install-script-plugins-");
     const state = path.join(root, "plugins.txt");
@@ -1058,26 +1143,29 @@ case "$1 $2" in
     "plugin marketplace") cat "$MARKETPLACES" ;;
     "plugin list") sed 's/.*/"&"/' "$PLUGIN_STATE" ;;
     "plugin install") echo "$3" >> "$PLUGIN_STATE" ;;
-    "plugin uninstall") grep -vxF "$3" "$PLUGIN_STATE" > "$PLUGIN_STATE.next"; mv "$PLUGIN_STATE.next" "$PLUGIN_STATE" ;;
+    "plugin uninstall") [ "$FAIL_UNINSTALL" = 1 ] && { echo SKILLS_NO_MATCHING_SKILLS; exit 1; }; grep -vxF "$3" "$PLUGIN_STATE" > "$PLUGIN_STATE.next"; mv "$PLUGIN_STATE.next" "$PLUGIN_STATE" ;;
 esac
 `,
     );
     const script = path.join(root, "plugins.sh");
     await writeFile(
         script,
-        shellHelpers +
-            section(rendered, "# Group 8: Claude Code plugin dependencies", "# Group 8.5:"),
+        `${scriptHelpers()}${shellHelpers}${section(rendered, "# Group 8: Claude Code plugin dependencies", "# Group 8.5:")}
+printf 'ERROR_COUNT=%s\\n' "$ERRORS"
+`,
     );
     const result = run(["/bin/bash", script], {
         PATH: `${bin}:/usr/bin:/bin`,
         CLAUDE_LOG: log,
         PLUGIN_STATE: state,
         MARKETPLACES: marketplaces,
+        FAIL_UNINSTALL: options.failUninstall ? "1" : "0",
         CONFIRMED: options.confirmed ? "1" : "0",
     });
     expect(result.exitCode, result.stderr).toBe(0);
     return {
         output: result.stdout,
+        stderr: result.stderr,
         log: await readFile(log, "utf8"),
         plugins: (await readFile(state, "utf8")).split("\n").filter(Boolean),
         total: installed.length - options.extraPlugins.length,
@@ -1089,6 +1177,17 @@ test("an installed official code-review plugin is uninstalled once the group is 
     expect(result.output).toContain("0 marketplaces + 0 plugins pending, 1 to retire)?");
     expect(result.log).toContain(`plugin uninstall ${officialCodeReview}`);
     expect(result.plugins).not.toContain(officialCodeReview);
+});
+
+test("a failed plugin step is a counted error even when it prints skills.sh's missing-skill code", async () => {
+    const result = await runPluginGroup({
+        extraPlugins: [officialCodeReview],
+        confirmed: true,
+        failUninstall: true,
+    });
+    expect(result.output).toContain("ERROR: Claude step failed: ");
+    expect(result.output).toContain("ERROR_COUNT=1");
+    expect(result.stderr).toContain("SKILLS_NO_MATCHING_SKILLS");
 });
 
 test("a declined plugin group keeps the official code-review plugin", async () => {

@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { installerTemplate, renderTemplate } from "./support/render-template";
-import { render, run } from "./support/toolchain-sandbox";
+import { render, run, scriptHelpers, withoutHostState } from "./support/toolchain-sandbox";
 
 const repositoryRoot = path.resolve(import.meta.dir, "..");
 const helperPath = path.join("dot_local", "bin", "executable_skills-claude-unlink.tmpl");
@@ -415,16 +415,17 @@ function installedWithoutClaude(): string[] {
     const script = path.join(root, "agent-skills.sh");
     writeFileSync(
         script,
-        `info() { :; }
+        `${scriptHelpers()}
+info() { :; }
 warn() { :; }
+error() { exit 1; }
 confirm() { :; }
-run_claude_step() { shift; "$@" || exit 1; }
 ${rendered.slice(from, to)}`,
     );
     const state = path.join(root, "skills.json");
     const log = path.join(root, "npx.log");
     writeFileSync(state, "[]");
-    const result = run(["/bin/bash", script], {
+    const result = run(withoutHostState(["/bin/bash", script]), {
         PATH: `${bin}:/usr/bin:/bin`,
         HOME: home,
         NPX_LOG: log,

@@ -1,7 +1,9 @@
 #!/bin/bash
 # Stands in for `npx -y skills` in tests. The global skills list
 # lives in $SKILLS_STATE; installed names listed in $FAIL_ADDS fail to install,
-# and list calls from number $FAIL_LISTS_FROM on fail.
+# upstream names listed in $MISSING_UPSTREAM are not in their source, names
+# listed in $FAIL_REMOVES fail to be removed, and list calls from number
+# $FAIL_LISTS_FROM on fail.
 # Like skills.sh, a skill gets one folder under ~/.agents/skills and a Claude
 # Code link under ~/.claude/skills when Claude Code is among its agents.
 # `update` links the names in $SKILLS_LEAK whatever their agents, then exits
@@ -46,8 +48,17 @@ case "$command" in
             esac
         done
         installed="${installed:-$name}"
+        case " $MISSING_UPSTREAM " in
+            *" $name "*)
+                echo "[SKILLS_NO_MATCHING_SKILLS] No matching skills found for: $name"
+                exit 1
+                ;;
+        esac
         case " $FAIL_ADDS " in
-            *" $installed "*) exit 1 ;;
+            *" $installed "*)
+                echo "[SKILLS_GIT_CLONE_FAILED] Failed to clone $repo"
+                exit 1
+                ;;
         esac
         update --arg n "$installed" --arg o "$name" --arg s "$repo" --argjson a "$agents" \
             '[.[] | select(.name != $n)] + [{name: $n, source: $s, renamedFrom: (if $n == $o then null else $o end), agents: $a}]'
@@ -57,6 +68,12 @@ case "$command" in
         fi
         ;;
     remove)
+        case " $FAIL_REMOVES " in
+            *" $1 "*)
+                echo "[SKILLS_NO_MATCHING_SKILLS] No matching skills found for: $1"
+                exit 1
+                ;;
+        esac
         update --arg n "$1" '[.[] | select(.name != $n)]'
         rm -rf "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"
         ;;
