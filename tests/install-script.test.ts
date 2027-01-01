@@ -950,8 +950,11 @@ test("both renders install the CodeRabbit skills by their upstream names only", 
         render(os)
             .split("\n")
             .map((line) => line.trim())
-            .filter((line) => /^install_skill "coderabbitai|skills add coderabbitai/.test(line));
+            .filter((line) =>
+                /^(install|add)_skill "coderabbitai|skills add coderabbitai/.test(line),
+            );
     expect(installs("darwin")).toEqual([
+        'add_skill "coderabbitai/skills" "coderabbit-review"',
         'install_skill "coderabbitai/skills" "coderabbit-review"',
         'install_skill "coderabbitai/skills" "coderabbit-autofix"',
     ]);
