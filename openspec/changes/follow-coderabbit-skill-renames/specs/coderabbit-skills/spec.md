@@ -52,13 +52,13 @@ The install script SHALL install the `coderabbit-autofix` skill from `coderabbit
 
 After the `coderabbit-review` step, the installer SHALL run `npx -y skills remove code-review -g -y` when the installed skills list holds a `code-review` entry whose source is `coderabbitai/skills` and that is not renamed. It SHALL leave a `code-review` from any other source alone. It SHALL keep the old copy unless the list holds `coderabbit-review` from `coderabbitai/skills` with a status other than `missing`.
 
-#### Scenario: Old copy after a successful rename
+#### Scenario: Old copy after the replacement is installed
 
 - **WHEN** `coderabbit-review` is installed from `coderabbitai/skills` and the skills list holds `code-review` from `coderabbitai/skills` with no `renamedFrom`
 - **THEN** the installer removes `code-review` from every agent
 - **AND** `~/.claude/skills/code-review` no longer exists
 
-#### Scenario: Rename install failed
+#### Scenario: Replacement install failed
 
 - **WHEN** `coderabbit-review` is not installed, installing it fails, and the old `code-review` from `coderabbitai/skills` is installed
 - **THEN** the old `code-review` stays installed

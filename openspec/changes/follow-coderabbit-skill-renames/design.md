@@ -96,6 +96,10 @@ Made during the implementation:
 8. A lock entry from another source without a `skillPath` gets the "cannot check" warning. It fits two rows of the table in decision 3, and neither reinstalls.
 9. When the first `skills list` fails, `coderabbit-review` goes through the normal install, like every other skill.
 
+Made during the verification:
+
+10. Two scenario titles of the old `code-review` removal still named a rename that the installer no longer does. They are corrected in the delta and also directly in the main spec, because a MODIFIED block must keep the scenarios of the current spec, so the delta alone cannot retitle them.
+
 ## Risks / Trade-offs
 
 - [skills.sh renames its error code] → a missing skill counts as an error again, as today: loud, not silent.
