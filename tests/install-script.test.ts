@@ -1249,6 +1249,7 @@ test("a fresh machine removes nothing and installs both review skills", async ()
     expect(result.calls).toContain(mattAdd);
     expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
     expect(result.claudeLink).toBe(false);
+    expect(result.output).not.toContain(unknownOrigin);
 });
 
 test("a machine already migrated changes nothing for the review skills", async () => {
