@@ -829,8 +829,17 @@ async function seedLock(home: string, lock: string | null, stateHome?: string) {
 const toolsWithoutJq = "bash cat dirname grep ln mkdir mktemp mv rm script sed wc".split(" ");
 
 // Returns the PATH of the script.
-async function agentSkillsPath(bin: string, jq: string, hideJq = false): Promise<string> {
-    if (!hideJq) {
+async function agentSkillsPath(
+    bin: string,
+    jq: string,
+    hideJq = false,
+    hideNpx = false,
+): Promise<string> {
+    if (!hideNpx) {
+        await copyFile(npxStub, path.join(bin, "npx"));
+        await chmod(path.join(bin, "npx"), 0o755);
+    }
+    if (!hideJq && !hideNpx) {
         await symlink(jq, path.join(bin, "jq"));
         return `${bin}:/usr/bin:/bin`;
     }
@@ -850,6 +859,7 @@ async function runAgentSkills(options: {
     lock?: string | null;
     stateLock?: string;
     hideJq?: boolean;
+    hideNpx?: boolean;
     failAdds?: string[];
     missingUpstream?: string[];
     failRemoves?: string[];
@@ -876,11 +886,9 @@ async function runAgentSkills(options: {
             path.join(home, ".claude", "skills", "code-review"),
         );
     }
-    await copyFile(npxStub, path.join(bin, "npx"));
-    await chmod(path.join(bin, "npx"), 0o755);
     const jq = Bun.which("jq");
     expect(jq, "jq on PATH").toBeTruthy();
-    const searchPath = await agentSkillsPath(bin, jq!, options.hideJq);
+    const searchPath = await agentSkillsPath(bin, jq!, options.hideJq, options.hideNpx);
     const { lock = skillsLock(options.skills), stateLock } = options;
     let lockFile = await seedLock(home, lock);
     const stateHome = path.join(root, "state");
@@ -1130,6 +1138,38 @@ test.each([
     const result = await runAgentSkills({ skills: [codeRabbitReview, autofix, replacement] });
     expect(result.calls).not.toContain(autofixRemove);
     expect(result.skills).toContainEqual(autofix);
+});
+
+const globalSkills = [
+    ["vercel-labs/skills", "find-skills"],
+    ["vercel-labs/agent-skills", "vercel-react-best-practices"],
+    ["vercel-labs/agent-skills", "web-design-guidelines"],
+    ["vercel-labs/agent-skills", "vercel-composition-patterns"],
+    ["anthropics/skills", "frontend-design"],
+    ["anthropics/skills", "skill-creator"],
+    ["anthropics/skills", "pdf"],
+    ["anthropics/skills", "pptx"],
+    ["anthropics/skills", "docx"],
+    ["anthropics/skills", "xlsx"],
+];
+
+test("a fresh machine installs each global skill with its own skills add", async () => {
+    const result = await runAgentSkills({ skills: [] });
+    expect(result.calls).toEqual(
+        expect.arrayContaining(
+            globalSkills.map(([repo, name]) => `-y skills add ${repo} --skill ${name} -g -y`),
+        ),
+    );
+});
+
+test("without npx the agent-skills group is skipped with a warning and the script goes on", async () => {
+    const result = await runAgentSkills({ skills: [], hideNpx: true });
+    expect(result.output).toContain(
+        "WARN: npx is not available — skipping agent skills installation",
+    );
+    expect(result.calls).toEqual([]);
+    expect(result.output).not.toContain("ERROR:");
+    expect(result.output).toContain("INFO: Installation complete!");
 });
 
 test("without jq the old CodeRabbit copies are kept with a warning each", async () => {
