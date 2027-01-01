@@ -10,7 +10,7 @@ No task runs the installer or `skills add` against the real HOME.
 
 ## 2. CodeRabbit's new names
 
-- [ ] 2.1 Give the stub a lock file with `source` and `skillPath` per skill, written by `add` and `remove`, and seeded by the harness. Verify the existing tests still pass
+- [ ] 2.1 Give the stub a lock file with `source` and `skillPath` per skill, written by `add` and `remove`, and seeded by the harness. Let the harness hide `jq` from the script while the stub keeps an absolute path to it: the PATH of the tests includes `/usr/bin`, which has a `jq` on macOS. Verify the existing tests still pass and that a run with `jq` hidden prints the existing "jq is not available" warning
 - [ ] 2.2 Update the existing CodeRabbit tests to the new names and add failing ones for each scenario of the `coderabbit-skills` delta: clean Mac, MCP path, old path, second run, failed replacement, other sources, each unreadable-lock case, a lock under `XDG_STATE_HOME`, `autofix` removed, kept after a failed or missing replacement, and kept from another source. Verify they fail for the missing behaviour
 - [ ] 2.3 Install both skills by their upstream names and add the replacement and the two cleanups, in the order of decision 4. Verify the tests of 2.2 pass, and that Matt Pocock's `code-review` is still installed in the same run that removes the old one
 - [ ] 2.4 Change the two non-macOS instruction lines. Verify with a test that the Linux render has both new commands and no CodeRabbit line with `--rename`, `code-review` or `autofix` as the skill name

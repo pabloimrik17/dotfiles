@@ -44,7 +44,7 @@ Before the `coderabbit-review` step, when the list has that skill with a status 
 | another source                                                         | skip, as installed                              |
 | no file, invalid JSON, no entry, no `skillPath`, or no `jq`            | warn and skip                                   |
 
-A skill that is not listed, or is `missing`, goes through the normal install. The reinstall does not remove first, so a failure leaves the old copy. Reinstalling when the lock is unreadable was rejected: it could repeat on every run.
+A skill that is not listed, or is `missing`, goes through the normal install. `install_skill` skips any listed skill, so the replacement bypasses that skip check, and only that: it runs the same `skills add` with the same failure handling (decision 1). It does not remove first, so a failure leaves the old copy. Reinstalling when the lock is unreadable was rejected: it could repeat on every run.
 
 ### 4. Order of the CodeRabbit steps
 
