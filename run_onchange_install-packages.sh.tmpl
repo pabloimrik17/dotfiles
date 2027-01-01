@@ -2679,6 +2679,8 @@ if confirm "Install global agent skills via skills.sh?"; then
         }
 
         # install_skill <repo> <name> [agents] [installed name]
+        # No line passes an installed name today; the argument stays because
+        # skills-claude-unlink reads renamed lines from this script.
         install_skill() {
             local installed="${4:-$2}"
             if skill_installed "$installed" "$3"; then
