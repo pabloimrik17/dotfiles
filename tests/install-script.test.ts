@@ -1232,6 +1232,11 @@ test("two skills missing upstream are both in the final summary", async () => {
     );
 });
 
+test("the warning about a missing skill keeps the output of skills.sh", async () => {
+    const result = await runAgentSkills({ skills: [], missingUpstream: ["pdf"] });
+    expect(result.output + result.stderr).toContain("No matching skills found for: pdf");
+});
+
 test("a skill missing upstream stays out of the error count and is still named on exit 1", async () => {
     const result = await runAgentSkills({
         skills: [],

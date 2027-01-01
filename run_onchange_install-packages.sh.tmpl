@@ -46,15 +46,21 @@ run_in_pty() {
     fi
 }
 
+# show_step_output <output file>
+# Shows nothing when the output holds Bun runtime noise.
+show_step_output() {
+    local output_file="$1"
+    if [ -s "$output_file" ] && ! grep -q 'process\.std.*\.fd\|process\.std.*\.isTTY\|EINVAL.*kqueue' "$output_file"; then
+        sed 's/^/        /' "$output_file" >&2
+    fi
+}
+
 # report_failed_step <label> <output file> <command...>
 report_failed_step() {
     local label="$1" output_file="$2"
     shift 2
     error "Claude step failed: $label ($*)"
-    # Show output on failure, filtering Bun runtime noise
-    if [ -s "$output_file" ] && ! grep -q 'process\.std.*\.fd\|process\.std.*\.isTTY\|EINVAL.*kqueue' "$output_file"; then
-        sed 's/^/        /' "$output_file" >&2
-    fi
+    show_step_output "$output_file"
 }
 
 run_claude_step() {
@@ -2663,6 +2669,7 @@ if confirm "Install global agent skills via skills.sh?"; then
             if ! run_in_pty "$output_file" "${command[@]}"; then
                 if grep -q SKILLS_NO_MATCHING_SKILLS "$output_file"; then
                     warn "  $name — no longer exists in $repo"
+                    show_step_output "$output_file"
                     MISSING_SKILLS+=("$repo → $name")
                 else
                     report_failed_step "skill $installed" "$output_file" "${command[@]}"
