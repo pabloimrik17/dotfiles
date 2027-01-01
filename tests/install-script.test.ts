@@ -826,7 +826,7 @@ async function seedLock(home: string, lock: string | null, stateHome?: string) {
 
 // What Group 9 and the npx stub run, without jq. Dropping it from `bin` is not
 // enough: macOS has one in /usr/bin. `script` is absent from some Linux hosts.
-const toolsWithoutJq = "bash cat dirname grep ln mkdir mktemp mv rm script sed wc".split(" ");
+const toolsWithoutJq = "bash cat dirname grep ln mkdir mv rm script sed wc".split(" ");
 
 // Returns the PATH of the script.
 async function agentSkillsPath(
@@ -835,6 +835,11 @@ async function agentSkillsPath(
     hideJq = false,
     hideNpx = false,
 ): Promise<string> {
+    // macOS mktemp ignores TMPDIR; without this a file the script leaves behind goes unseen.
+    await writeExecutable(
+        path.join(bin, "mktemp"),
+        '#!/bin/bash\nexec /usr/bin/mktemp "$TMPDIR/XXXXXX"\n',
+    );
     if (!hideNpx) {
         await copyFile(npxStub, path.join(bin, "npx"));
         await chmod(path.join(bin, "npx"), 0o755);
