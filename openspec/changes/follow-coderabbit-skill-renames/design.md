@@ -90,6 +90,12 @@ Made without a human (the task is AFK):
 5. The old `code-review` may go when the `coderabbit-review` in place is still the MCP version, as it does today.
 6. The unused rename argument stays (decision 5).
 
+Made during the implementation:
+
+7. Without `jq`, a listed `coderabbit-review` counts as installed even when its status is `missing`, because the script cannot read the status: it warns and keeps it.
+8. A lock entry from another source without a `skillPath` gets the "cannot check" warning. It fits two rows of the table in decision 3, and neither reinstalls.
+9. When the first `skills list` fails, `coderabbit-review` goes through the normal install, like every other skill.
+
 ## Risks / Trade-offs
 
 - [skills.sh renames its error code] → a missing skill counts as an error again, as today: loud, not silent.

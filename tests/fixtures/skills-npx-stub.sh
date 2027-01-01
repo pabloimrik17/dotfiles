@@ -8,14 +8,31 @@
 # Code link under ~/.claude/skills when Claude Code is among its agents.
 # `update` links the names in $SKILLS_LEAK whatever their agents, then exits
 # with status ${FAIL_UPDATE:-0}.
+# As in skills.sh, only the lock file has a skill's upstream path; `list` does not.
+# $STUB_JQ is for tests that hide jq from the script.
 printf '%s\n' "$*" >>"$NPX_LOG"
 [ "$1" = "-y" ] && shift
 [ "$1" = "skills" ] && shift
 command="$1"
 shift
 
+lock="$HOME/.agents/.skill-lock.json"
+[ -z "$XDG_STATE_HOME" ] || lock="$XDG_STATE_HOME/skills/.skill-lock.json"
+
+update_file() {
+    local file="$1"
+    shift
+    "${STUB_JQ:-jq}" "$@" "$file" >"$file.next" && mv "$file.next" "$file"
+}
+
 update() {
-    jq "$@" "$SKILLS_STATE" >"$SKILLS_STATE.next" && mv "$SKILLS_STATE.next" "$SKILLS_STATE"
+    update_file "$SKILLS_STATE" "$@"
+}
+
+update_lock() {
+    mkdir -p "$(dirname "$lock")"
+    [ -s "$lock" ] || echo '{"version":3,"skills":{}}' >"$lock"
+    update_file "$lock" "$@"
 }
 
 case "$command" in
@@ -62,6 +79,10 @@ case "$command" in
         esac
         update --arg n "$installed" --arg o "$name" --arg s "$repo" --argjson a "$agents" \
             '[.[] | select(.name != $n)] + [{name: $n, source: $s, renamedFrom: (if $n == $o then null else $o end), agents: $a}]'
+        skill_path="skills/$name/SKILL.md"
+        [ "$repo $name" != "coderabbitai/skills code-review" ] || skill_path="packaging/mcp/$skill_path"
+        update_lock --arg n "$installed" --arg s "$repo" --arg p "$skill_path" \
+            '.skills[$n] = {source: $s, skillPath: $p}'
         mkdir -p "$HOME/.agents/skills/$installed"
         if echo "$agents" | grep -q 'Claude Code'; then
             ln -sfn "$HOME/.agents/skills/$installed" "$HOME/.claude/skills/$installed"
@@ -75,6 +96,7 @@ case "$command" in
                 ;;
         esac
         update --arg n "$1" '[.[] | select(.name != $n)]'
+        update_lock --arg n "$1" 'del(.skills[$n])'
         rm -rf "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"
         ;;
     update)
