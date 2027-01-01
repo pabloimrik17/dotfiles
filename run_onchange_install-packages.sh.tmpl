@@ -2627,7 +2627,7 @@ if confirm "Install global agent skills via skills.sh?"; then
                     return 1
                 fi
                 # No agents requested: a name-only match is the whole check.
-                echo "$INSTALLED_SKILLS" | grep -q "\"name\": \"$name\""
+                grep -q "\"name\": \"$name\"" <<<"$INSTALLED_SKILLS"
                 return
             fi
 
@@ -2726,7 +2726,7 @@ if confirm "Install global agent skills via skills.sh?"; then
         remove_old_coderabbit() {
             local old="$1" replacement="$2" condition="${3:-}"
             if ! command -v jq &>/dev/null; then
-                if echo "$INSTALLED_SKILLS" | grep -q "\"name\": \"$old\""; then
+                if grep -q "\"name\": \"$old\"" <<<"$INSTALLED_SKILLS"; then
                     warn "jq is not available to check the source of $old — skipping removal of the old CodeRabbit copy"
                 fi
             elif skills_query "any(.[]; .name == \"$replacement\" and .source == \"coderabbitai/skills\" and .status != \"missing\")" \

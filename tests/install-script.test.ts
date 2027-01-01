@@ -903,7 +903,8 @@ async function runAgentSkills(options: {
     expect(rendered).toContain("# Group 9: Agent skills");
     await writeFile(
         script,
-        scriptHelpers() +
+        "set -o pipefail\n" +
+            scriptHelpers() +
             shellHelpers +
             rendered.slice(rendered.indexOf("# Group 9: Agent skills")),
     );
@@ -1825,4 +1826,26 @@ test.each([
         "approves",
     ])
         expect(line).toContain(text);
+});
+
+test("without jq an installed skill is found in a long skills list", async () => {
+    const filler = Array.from({ length: 600 }, (_, i): Skill => ({
+        ...codeRabbitReview,
+        name: `filler-${i}`,
+        source: "someone/skills",
+    }));
+    const slidev: Skill = { ...codeRabbitReview, name: "slidev", source: "slidevjs/slidev" };
+    const skills = [oldAutofix, slidev, ...filler];
+    const result = await runAgentSkills({ skills, hideJq: true });
+    expect(result.calls.filter((call) => call.includes("--skill slidev"))).toEqual([]);
+});
+
+test("without jq a long skills list still warns that the old autofix stays", async () => {
+    const filler = Array.from({ length: 600 }, (_, i): Skill => ({
+        ...codeRabbitReview,
+        name: `filler-${i}`,
+        source: "someone/skills",
+    }));
+    const result = await runAgentSkills({ skills: [oldAutofix, ...filler], hideJq: true });
+    expect(result.output).toContain("jq is not available to check the source of autofix");
 });
