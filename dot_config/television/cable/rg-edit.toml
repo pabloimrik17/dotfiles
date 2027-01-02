@@ -4,11 +4,14 @@ description = "Ripgrep search and open in editor at exact line"
 requirements = ["rg", "bat"]
 
 [source]
-command = "rg --line-number --no-heading --color=never '.*'"
+# A colon in a path makes `file:line:text` ambiguous, so those paths are not searched.
+# With empty stdout, tv lists its own notice and rg's stderr; a blank line is dropped.
+command = "rg --line-number --no-heading --color=never --glob '!*:*' '.*' || echo"
 output = "{0}"
 
 [preview]
-command = "bat -n --color=always --highlight-line '{split:\\::1}' '{split:\\::0}'"
+# tv pastes fields into the shell command unescaped, so a quote in a file name could run code; `replace` escapes it.
+command = "bat -n --color=always --highlight-line '{split:\\::1|replace:s/'/'\\''/g}' -- '{split:\\::0|replace:s/'/'\\''/g}'"
 
 [ui]
 preview_panel = { size = 60 }
@@ -18,5 +21,19 @@ enter = "actions:open"
 
 [actions.open]
 description = "Open file at line in editor"
-command = "$EDITOR -g '{split:\\::0}:{split:\\::1}'"
+# Over SSH, WebStorm would open on the remote Mac's screen.
+# A colon in a file name puts name text in n, and vim runs `+<text>` as an Ex command.
+# `pwd -P` because git prints the physical worktree root; a logical path under a symlink would fall outside that project.
+# An inherited GIT_DIR or GIT_WORK_TREE overrides `git -C`.
+command = '''
+f='{split:\::0|replace:s/'/'\''/g}'; n='{split:\::1|replace:s/'/'\''/g}'
+case $n in ''|*[!0123456789]*) echo 'rg-edit: no line number; file names with a colon are not supported' >&2; exit 1 ;; esac
+case $f in /*) ;; *) f="$(pwd -P)/$f" ;; esac
+if command -v webstorm >/dev/null 2>&1 && [ -z "$SSH_CONNECTION" ]; then
+  r=$(unset GIT_DIR GIT_WORK_TREE; git -C "$(dirname "$f")" rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$r" ]; then webstorm "$r" --line "$n" "$f"; else webstorm --line "$n" "$f"; fi
+else
+  vim "+$n" "$f"
+fi
+'''
 mode = "execute"
