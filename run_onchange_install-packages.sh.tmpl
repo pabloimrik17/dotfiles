@@ -17,6 +17,7 @@ set -o pipefail
 exec > /dev/tty 2>&1
 
 ERRORS=0
+MISSING_SKILLS=()
 
 info() {
     echo "[dotfiles] $*"
@@ -31,27 +32,43 @@ error() {
     ERRORS=$((ERRORS + 1))
 }
 
-run_claude_step() {
-    local label="$1"
+# run_in_pty <output file> <command...>
+run_in_pty() {
+    local output_file="$1"
     shift
     # Claude Code runs on Bun, which crashes with EINVAL kqueue errors
     # when tty.WriteStream gets a non-TTY fd (oven-sh/bun#24158).
     # Wrap with `script` to provide a pseudo-TTY on macOS.
-    local output_file
-    output_file="$(mktemp)"
     if [[ "$OSTYPE" == darwin* ]]; then
         script -q "$output_file" "$@" >/dev/null 2>&1
     else
         "$@" >"$output_file" 2>&1
     fi
-    local rc=$?
-    if [ "$rc" -ne 0 ]; then
-        error "Claude step failed: $label ($*)"
-        # Show output on failure, filtering Bun runtime noise
-        if [ -s "$output_file" ] && ! grep -q 'process\.std.*\.fd\|process\.std.*\.isTTY\|EINVAL.*kqueue' "$output_file"; then
-            sed 's/^/        /' "$output_file" >&2
-        fi
+}
+
+# show_step_output <output file>
+# Shows nothing when the output holds Bun runtime noise.
+show_step_output() {
+    local output_file="$1"
+    if [ -s "$output_file" ] && ! grep -q 'process\.std.*\.fd\|process\.std.*\.isTTY\|EINVAL.*kqueue' "$output_file"; then
+        sed 's/^/        /' "$output_file" >&2
     fi
+}
+
+# report_failed_step <label> <output file> <command...>
+report_failed_step() {
+    local label="$1" output_file="$2"
+    shift 2
+    error "Claude step failed: $label ($*)"
+    show_step_output "$output_file"
+}
+
+run_claude_step() {
+    local label="$1"
+    shift
+    local output_file
+    output_file="$(mktemp)"
+    run_in_pty "$output_file" "$@" || report_failed_step "$label" "$output_file" "$@"
     rm -f "$output_file"
     return 0  # always continue script
 }
@@ -2616,7 +2633,7 @@ if confirm "Install global agent skills via skills.sh?"; then
                     return 1
                 fi
                 # No agents requested: a name-only match is the whole check.
-                echo "$INSTALLED_SKILLS" | grep -q "\"name\": \"$name\""
+                grep -q "\"name\": \"$name\"" <<<"$INSTALLED_SKILLS"
                 return
             fi
 
@@ -2635,22 +2652,41 @@ if confirm "Install global agent skills via skills.sh?"; then
             done
         }
 
-        # install_skill <repo> <name> [agents] [installed name]
-        install_skill() {
+        # add_skill <repo> <name> [agents] [installed name]
+        add_skill() {
             local repo="$1"
             local name="$2"
             local agents="$3"
             local installed="${4:-$2}"
-            local rename=()
-            [ "$installed" = "$name" ] || rename=(--rename "$installed")
-            if skill_installed "$installed" "$agents"; then
+            local output_file
+            local command=(npx -y skills add "$repo" --skill "$name")
+            [ "$installed" = "$name" ] || command+=(--rename "$installed")
+            command+=(-g -y)
+            # Intentional word splitting: $agents is a space-separated
+            # list for the variadic --agent flag.
+            [ -z "$agents" ] || command+=(--agent $agents)
+            output_file="$(mktemp)"
+            if ! run_in_pty "$output_file" "${command[@]}"; then
+                if grep -q SKILLS_NO_MATCHING_SKILLS "$output_file"; then
+                    warn "  $name — no longer exists in $repo"
+                    show_step_output "$output_file"
+                    MISSING_SKILLS+=("$repo → $name")
+                else
+                    report_failed_step "skill $installed" "$output_file" "${command[@]}"
+                fi
+            fi
+            rm -f "$output_file"
+        }
+
+        # install_skill <repo> <name> [agents] [installed name]
+        # No line passes an installed name today; the argument stays because
+        # skills-claude-unlink reads renamed lines from this script.
+        install_skill() {
+            local installed="${4:-$2}"
+            if skill_installed "$installed" "$3"; then
                 info "  $installed — already installed, skipping"
-            elif [ -n "$agents" ]; then
-                # Intentional word splitting: $agents is a space-separated
-                # list for the variadic --agent flag.
-                run_claude_step "skill $installed" npx -y skills add "$repo" --skill "$name" "${rename[@]}" -g -y --agent $agents
             else
-                run_claude_step "skill $installed" npx -y skills add "$repo" --skill "$name" "${rename[@]}" -g -y
+                add_skill "$@"
             fi
         }
 
@@ -2669,6 +2705,51 @@ if confirm "Install global agent skills via skills.sh?"; then
             [ -n "$INSTALLED_SKILLS" ] && echo "$INSTALLED_SKILLS" | jq -e "$1" >/dev/null 2>&1
         }
 
+        # True when the lock has coderabbit-review from another path of
+        # coderabbitai/skills. Only the lock records the path; `skills list` does not.
+        coderabbit_review_misplaced() {
+            local lock="$HOME/.agents/.skill-lock.json" origin
+            [ -z "${XDG_STATE_HOME:-}" ] || lock="$XDG_STATE_HOME/skills/.skill-lock.json"
+            if ! origin="$(jq -er '.skills["coderabbit-review"]
+                | select((.source | type) == "string" and (.skillPath | type) == "string")
+                | "\(.source) \(.skillPath)"' "$lock" 2>/dev/null)"; then
+                # Not reinstalled: with an unreadable lock that would repeat on every run.
+                warn "  coderabbit-review — cannot check which upstream path it came from, keeping the installed copy"
+                return 1
+            fi
+            [[ "$origin" == "coderabbitai/skills "* && "$origin" != "coderabbitai/skills skills/coderabbit-review/SKILL.md" ]]
+        }
+
+        # report_leftover_skill <name>
+        report_leftover_skill() {
+            local location leftover=""
+            for location in "$HOME/.agents/skills/$1" "$HOME/.claude/skills/$1"; do
+                if [ -e "$location" ] || [ -L "$location" ]; then
+                    leftover="$leftover $location"
+                fi
+            done
+            [ -z "$leftover" ] || error "$1 was not fully removed — delete by hand:$leftover"
+        }
+
+        # remove_old_coderabbit <old name> <replacement> [extra jq condition on the old one]
+        remove_old_coderabbit() {
+            local old="$1" replacement="$2" condition="${3:-}"
+            if ! command -v jq &>/dev/null; then
+                if grep -q "\"name\": \"$old\"" <<<"$INSTALLED_SKILLS"; then
+                    warn "jq is not available to check the source of $old — skipping removal of the old CodeRabbit copy"
+                fi
+            elif skills_query "any(.[]; .name == \"$replacement\" and .source == \"coderabbitai/skills\" and .status != \"missing\")" \
+                && skills_query "any(.[]; .name == \"$old\" and .source == \"coderabbitai/skills\" $condition)"; then
+                info "  $old — removing the old CodeRabbit copy, now $replacement"
+                local errors_before="$ERRORS"
+                run_claude_step "remove old $old" npx -y skills remove "$old" -g -y
+                # skills.sh can exit 0 when it cannot delete the files, and its list
+                # does not show a Claude Code link left behind.
+                [ "$ERRORS" -ne "$errors_before" ] || report_leftover_skill "$old"
+                OLD_CODERABBIT_REMOVED=1
+            fi
+        }
+
         install_skill "vercel-labs/skills" "find-skills"
         install_skill "vercel-labs/agent-skills" "vercel-react-best-practices"
         install_skill "vercel-labs/agent-skills" "web-design-guidelines"
@@ -2679,24 +2760,21 @@ if confirm "Install global agent skills via skills.sh?"; then
         install_skill "anthropics/skills" "pptx"
         install_skill "anthropics/skills" "docx"
         install_skill "anthropics/skills" "xlsx"
-        # Renamed: a skill with the flat name `code-review` shadows Claude
-        # Code's built-in /code-review (coderabbitai/skills#18).
-        install_skill "coderabbitai/skills" "code-review" "" "coderabbit-review"
-
-        # Drop the old unrenamed copy, only once its replacement is in.
-        refresh_installed_skills
-        if ! command -v jq &>/dev/null; then
-            if echo "$INSTALLED_SKILLS" | grep -q '"name": "code-review"'; then
-                warn "jq is not available to check the source of code-review — skipping removal of the old CodeRabbit copy"
-            fi
-        elif skills_query 'any(.[]; .name == "coderabbit-review" and .source == "coderabbitai/skills" and .renamedFrom == "code-review" and .status != "missing")' \
-            && skills_query 'any(.[]; .name == "code-review" and .source == "coderabbitai/skills" and .renamedFrom == null)'; then
-            info "  code-review — removing the old CodeRabbit copy, now coderabbit-review"
-            run_claude_step "remove old code-review" npx -y skills remove code-review -g -y
-            refresh_installed_skills
+        if skill_installed "coderabbit-review" && coderabbit_review_misplaced; then
+            info "  coderabbit-review — reinstalling: it came from another path of coderabbitai/skills"
+            add_skill "coderabbitai/skills" "coderabbit-review"
+        else
+            install_skill "coderabbitai/skills" "coderabbit-review"
         fi
+        install_skill "coderabbitai/skills" "coderabbit-autofix"
 
-        install_skill "coderabbitai/skills" "autofix"
+        refresh_installed_skills
+        OLD_CODERABBIT_REMOVED=0
+        # A renamed code-review is the user's own.
+        remove_old_coderabbit "code-review" "coderabbit-review" "and .renamedFrom == null"
+        remove_old_coderabbit "autofix" "coderabbit-autofix"
+        [ "$OLD_CODERABBIT_REMOVED" -eq 0 ] || refresh_installed_skills
+
         install_skill "slidevjs/slidev" "slidev"
         install_skill "gluestack/agent-skills" "gluestack-ui-v5" "claude-code opencode junie codex"
         install_skill "agavra/tuicr" "tuicr" "claude-code opencode junie codex"
@@ -2867,8 +2945,8 @@ info "    npx -y skills add anthropics/skills --skill pdf -g -y"
 info "    npx -y skills add anthropics/skills --skill pptx -g -y"
 info "    npx -y skills add anthropics/skills --skill docx -g -y"
 info "    npx -y skills add anthropics/skills --skill xlsx -g -y"
-info "    npx -y skills add coderabbitai/skills --skill code-review --rename coderabbit-review -g -y"
-info "    npx -y skills add coderabbitai/skills --skill autofix -g -y"
+info "    npx -y skills add coderabbitai/skills --skill coderabbit-review -g -y"
+info "    npx -y skills add coderabbitai/skills --skill coderabbit-autofix -g -y"
 info "    npx -y skills add slidevjs/slidev --skill slidev -g -y"
 info "    npx -y skills add gluestack/agent-skills --skill gluestack-ui-v5 -g -y --agent claude-code opencode junie codex"
 info "    npx -y skills add agavra/tuicr --skill tuicr -g -y --agent claude-code opencode junie codex"
@@ -2881,6 +2959,11 @@ info "    npx -y skills add typesafe-ai/skills --skill typesafe-ai -g -y --agent
 info ""
 
 {{ end -}}
+
+if [ "${#MISSING_SKILLS[@]}" -gt 0 ]; then
+    missing_skills="$(printf '%s, ' "${MISSING_SKILLS[@]}")"
+    warn "Skills that no longer exist upstream: ${missing_skills%, }. Rename or remove them in run_onchange_install-packages.sh.tmpl"
+fi
 
 if [ "$ERRORS" -gt 0 ]; then
     warn "$ERRORS error(s) occurred during installation. Some packages may not be available."

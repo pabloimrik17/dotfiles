@@ -59,6 +59,24 @@ export function darwinSection(from: string, to: string): string {
     return rendered.slice(start, end);
 }
 
+// The script's own helpers, from its error count to its first group. They include the
+// real confirm, which reads /dev/tty: define stand-ins after them.
+export const scriptHelpers = () => darwinSection("ERRORS=0", "AGENT_DEVICE_SPEC=");
+
+// Runs a command without the variables that point agent tools at state outside HOME.
+export const withoutHostState = (command: string[]) => [
+    "/usr/bin/env",
+    ...[
+        "XDG_STATE_HOME",
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME",
+        "XDG_CACHE_HOME",
+        "CLAUDE_CONFIG_DIR",
+        "CODEX_HOME",
+    ].flatMap((name) => ["-u", name]),
+    ...command,
+];
+
 export type Sandbox = {
     root: string;
     home: string;

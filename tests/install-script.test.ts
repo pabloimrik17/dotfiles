@@ -27,9 +27,11 @@ import {
     repositoryRoot,
     run,
     type Sandbox,
+    scriptHelpers,
     sectionRunner,
     temporaryDirectories,
     toolchainSandbox,
+    withoutHostState,
 } from "./support/toolchain-sandbox";
 import { renderedMcpServers } from "./support/rendered-mcp-servers";
 
@@ -753,7 +755,6 @@ info() { printf 'INFO: %s\\n' "$*"; }
 warn() { printf 'WARN: %s\\n' "$*"; }
 error() { printf 'ERROR: %s\\n' "$*"; ERRORS=$((ERRORS + 1)); }
 confirm() { printf 'CONFIRM: %s\\n' "$1"; [ "$CONFIRMED" = 1 ]; }
-run_claude_step() { shift; "$@" || error "step failed: $*"; }
 `;
 
 async function scratch(prefix: string) {
@@ -778,9 +779,11 @@ type Skill = {
 };
 
 const npxStub = path.join(repositoryRoot, "tests", "fixtures", "skills-npx-stub.sh");
-const renameAdd =
-    "-y skills add coderabbitai/skills --skill code-review --rename coderabbit-review -g -y";
+const reviewAdd = "-y skills add coderabbitai/skills --skill coderabbit-review -g -y";
+const autofixAdd = "-y skills add coderabbitai/skills --skill coderabbit-autofix -g -y";
+const listSkills = "-y skills list -g --json";
 const oldRemove = "-y skills remove code-review -g -y";
+const autofixRemove = "-y skills remove autofix -g -y";
 const mattAdd = "-y skills add mattpocock/skills --skill code-review -g -y --agent opencode junie";
 const shadowWarning =
     "/.claude/skills/code-review exists and shadows Claude Code's built-in /code-review";
@@ -792,26 +795,96 @@ const oldCodeRabbit: Skill = {
     renamedFrom: null,
     agents: ["Claude Code", "OpenCode", "Junie"],
 };
-const migratedCodeRabbit: Skill = {
-    ...oldCodeRabbit,
-    name: "coderabbit-review",
-    renamedFrom: "code-review",
-};
+const codeRabbitReview: Skill = { ...oldCodeRabbit, name: "coderabbit-review" };
+const codeRabbitAutofix: Skill = { ...oldCodeRabbit, name: "coderabbit-autofix" };
+const oldAutofix: Skill = { ...oldCodeRabbit, name: "autofix" };
+const standalonePath = "skills/coderabbit-review/SKILL.md";
+const mcpPath = "packaging/mcp/skills/code-review/SKILL.md";
 const leftoverLink =
     "/.claude/skills/code-review is still there; Matt Pocock's would revive it and shadow the built-in /code-review";
 
+const words = (names: string[] = []) => names.join(" ");
+
+// A skills.sh lock that records each skill at its standalone path, or at the one in `paths`.
+function skillsLock(skills: Skill[], paths: Record<string, string> = {}): string {
+    const entries = skills.map(({ name, source }) => [
+        name,
+        { source, skillPath: paths[name] ?? `skills/${name}/SKILL.md` },
+    ]);
+    return JSON.stringify({ version: 3, skills: Object.fromEntries(entries) }, null, 2);
+}
+
+// Writes the lock, or none when it is null, where skills.sh looks for it.
+async function seedLock(home: string, lock: string | null, stateHome?: string) {
+    const file = stateHome
+        ? path.join(stateHome, "skills", ".skill-lock.json")
+        : path.join(home, ".agents", ".skill-lock.json");
+    await mkdir(path.dirname(file), { recursive: true });
+    if (lock !== null) await writeFile(file, lock);
+    return file;
+}
+
+// What Group 9 and the npx stub run, without jq. Dropping it from `bin` is not
+// enough: macOS has one in /usr/bin. `script` is absent from some Linux hosts.
+const toolsWithoutJq = "bash cat dirname grep ln mkdir mv rm script sed wc".split(" ");
+
+// Returns the PATH of the script.
+async function agentSkillsPath(
+    bin: string,
+    jq: string,
+    hideJq = false,
+    hideNpx = false,
+): Promise<string> {
+    // macOS mktemp ignores TMPDIR; without this a file the script leaves behind goes unseen.
+    await writeExecutable(
+        path.join(bin, "mktemp"),
+        '#!/bin/bash\nexec /usr/bin/mktemp "$TMPDIR/XXXXXX"\n',
+    );
+    if (!hideNpx) {
+        await copyFile(npxStub, path.join(bin, "npx"));
+        await chmod(path.join(bin, "npx"), 0o755);
+    }
+    if (!hideJq && !hideNpx) {
+        await symlink(jq, path.join(bin, "jq"));
+        return `${bin}:/usr/bin:/bin`;
+    }
+    for (const tool of toolsWithoutJq) {
+        const found = Bun.which(tool, { PATH: "/usr/bin:/bin" });
+        if (found) await symlink(found, path.join(bin, tool));
+    }
+    return bin;
+}
+
+function renderedInstaller(edit: (script: string) => string = (script) => script): string {
+    return edit(render("darwin"));
+}
+
 // Runs the macOS Group 9 with skills.sh stubbed (tests/fixtures/skills-npx-stub.sh)
-// against a temporary HOME. `claudeLinks` seeds ~/.claude/skills links.
+// against a temporary HOME, and on to the end of the script. `claudeLinks` seeds
+// ~/.claude/skills links. `lock` is the skills.sh lock, null for none; with
+// `stateLock`, XDG_STATE_HOME is set and holds that one too.
 async function runAgentSkills(options: {
     skills: Skill[];
+    lock?: string | null;
+    stateLock?: string;
+    hideJq?: boolean;
+    hideNpx?: boolean;
     failAdds?: string[];
+    missingUpstream?: string[];
+    failRemoves?: string[];
+    quietFailRemoves?: string[];
+    linkFailRemoves?: string[];
+    exitCode?: number;
     claudeLinks?: string[];
     danglingClaudeLink?: boolean;
     failListsFrom?: number;
     confirmed?: boolean;
+    edit?: (script: string) => string;
 }) {
     const { root, bin } = await scratch("install-script-skills-");
     const home = path.join(root, "home");
+    const temporary = path.join(root, "tmp");
+    await mkdir(temporary);
     await mkdir(path.join(home, ".claude", "skills"), { recursive: true });
     await mkdir(path.join(home, ".agents", "skills"), { recursive: true });
     for (const name of options.claudeLinks ?? []) {
@@ -825,34 +898,51 @@ async function runAgentSkills(options: {
             path.join(home, ".claude", "skills", "code-review"),
         );
     }
-    await copyFile(npxStub, path.join(bin, "npx"));
-    await chmod(path.join(bin, "npx"), 0o755);
     const jq = Bun.which("jq");
     expect(jq, "jq on PATH").toBeTruthy();
-    await symlink(jq!, path.join(bin, "jq"));
+    const searchPath = await agentSkillsPath(bin, jq!, options.hideJq, options.hideNpx);
+    const { lock = skillsLock(options.skills), stateLock } = options;
+    let lockFile = await seedLock(home, lock);
+    const stateHome = path.join(root, "state");
+    if (stateLock !== undefined) lockFile = await seedLock(home, stateLock, stateHome);
     const state = path.join(root, "skills.json");
     const log = path.join(root, "npx.log");
     await writeFile(state, JSON.stringify(options.skills, null, 2));
     const script = path.join(root, "agent-skills.sh");
+    const rendered = renderedInstaller(options.edit);
+    expect(rendered).toContain("# Group 9: Agent skills");
     await writeFile(
         script,
-        shellHelpers +
-            section(render("darwin"), "# Group 9: Agent skills", "# Manual install instructions"),
+        "set -o pipefail\n" +
+            scriptHelpers() +
+            shellHelpers +
+            rendered.slice(rendered.indexOf("# Group 9: Agent skills")),
     );
-    const result = run(["/bin/bash", script], {
-        PATH: `${bin}:/usr/bin:/bin`,
+    const stateVariable = stateLock === undefined ? [] : [`XDG_STATE_HOME=${stateHome}`];
+    const result = run(withoutHostState([...stateVariable, "/bin/bash", script]), {
+        PATH: searchPath,
+        STUB_JQ: jq!,
         HOME: home,
+        TMPDIR: temporary,
         NPX_LOG: log,
         SKILLS_STATE: state,
-        FAIL_ADDS: (options.failAdds ?? []).join(" "),
-        FAIL_LISTS_FROM: options.failListsFrom === undefined ? "" : String(options.failListsFrom),
+        FAIL_ADDS: words(options.failAdds),
+        MISSING_UPSTREAM: words(options.missingUpstream),
+        FAIL_REMOVES: words(options.failRemoves),
+        QUIET_FAIL_REMOVES: words(options.quietFailRemoves),
+        LINK_FAIL_REMOVES: words(options.linkFailRemoves),
+        FAIL_LISTS_FROM: String(options.failListsFrom ?? ""),
         CONFIRMED: options.confirmed === false ? "0" : "1",
     });
-    expect(result.exitCode, result.stderr).toBe(0);
+    expect(result.exitCode, result.stdout + result.stderr).toBe(options.exitCode ?? 0);
+    expect(await readdir(temporary)).toEqual([]);
     return {
         output: result.stdout,
+        stderr: result.stderr,
         calls: (await readFile(log, "utf8").catch(() => "")).split("\n").filter(Boolean),
         skills: JSON.parse(await readFile(state, "utf8")) as Skill[],
+        lock: await readFile(lockFile, "utf8").catch(() => null),
+        claudeSkills: await readdir(path.join(home, ".claude", "skills")),
         claudeLink: await lstat(path.join(home, ".claude", "skills", "code-review")).then(
             () => true,
             () => false,
@@ -860,35 +950,35 @@ async function runAgentSkills(options: {
     };
 }
 
-test("both renders install CodeRabbit's code-review only as coderabbit-review", () => {
-    expect(render("darwin")).toContain(
-        'install_skill "coderabbitai/skills" "code-review" "" "coderabbit-review"',
-    );
-    expect(render("linux").split("\n")).toContain(`info "    npx ${renameAdd}"`);
-    for (const os of ["darwin", "linux"]) {
-        const installs = render(os)
+test("both renders install the CodeRabbit skills by their upstream names only", () => {
+    const installs = (os: string) =>
+        render(os)
             .split("\n")
-            .filter(
-                (line) =>
-                    /install_skill|skills add/.test(line) &&
-                    line.includes("coderabbitai/skills") &&
-                    line.includes("code-review"),
+            .map((line) => line.trim())
+            .filter((line) =>
+                /^(install|add)_skill "coderabbitai|skills add coderabbitai/.test(line),
             );
-        expect(installs.length, os).toBeGreaterThan(0);
-        for (const line of installs) expect(line).toContain("coderabbit-review");
-    }
+    expect(installs("darwin")).toEqual([
+        'add_skill "coderabbitai/skills" "coderabbit-review"',
+        'install_skill "coderabbitai/skills" "coderabbit-review"',
+        'install_skill "coderabbitai/skills" "coderabbit-autofix"',
+    ]);
+    expect(installs("linux")).toEqual([
+        `info "    npx ${reviewAdd}"`,
+        `info "    npx ${autofixAdd}"`,
+    ]);
 });
 
-test("an old CodeRabbit code-review is removed after the rename and Matt Pocock's follows in the same run", async () => {
+test("an old CodeRabbit code-review is removed once its replacement is in and Matt Pocock's follows in the same run", async () => {
     const result = await runAgentSkills({ skills: [oldCodeRabbit], claudeLinks: ["code-review"] });
-    const order = [renameAdd, oldRemove, mattAdd].map((call) => result.calls.indexOf(call));
+    const order = [reviewAdd, oldRemove, mattAdd].map((call) => result.calls.indexOf(call));
     expect(
         order.every((index) => index > -1),
         result.calls.join("\n"),
     ).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(result.skills.find((skill) => skill.name === "coderabbit-review")?.renamedFrom).toBe(
-        "code-review",
+        null,
     );
     const codeReview = result.skills.find((skill) => skill.name === "code-review");
     expect(codeReview?.source).toBe("mattpocock/skills");
@@ -897,13 +987,14 @@ test("an old CodeRabbit code-review is removed after the rename and Matt Pocock'
     expect(result.output).not.toContain(shadowWarning);
 });
 
-test("a failed rename keeps the old copy and holds back Matt Pocock's code-review", async () => {
+test("a failed install of coderabbit-review keeps the old copy and holds back Matt Pocock's code-review", async () => {
     const result = await runAgentSkills({
         skills: [oldCodeRabbit],
         failAdds: ["coderabbit-review"],
+        exitCode: 1,
         claudeLinks: ["code-review"],
     });
-    expect(result.calls).toContain(renameAdd);
+    expect(result.calls).toContain(reviewAdd);
     expect(result.calls).not.toContain(oldRemove);
     expect(result.calls).not.toContain(mattAdd);
     expect(result.output).toContain(`WARN:   ${heldBack}`);
@@ -913,30 +1004,200 @@ test("a failed rename keeps the old copy and holds back Matt Pocock's code-revie
 });
 
 test("a coderabbit-review whose files are missing is reinstalled before the old copy goes", async () => {
-    const missing: Skill = { ...migratedCodeRabbit, status: "missing" };
+    const missing: Skill = { ...codeRabbitReview, status: "missing" };
     const result = await runAgentSkills({ skills: [oldCodeRabbit, missing] });
-    const order = [renameAdd, oldRemove].map((call) => result.calls.indexOf(call));
+    const order = [reviewAdd, oldRemove].map((call) => result.calls.indexOf(call));
     expect(order[0]).toBeGreaterThan(-1);
     expect(order[1]).toBeGreaterThan(order[0]!);
 });
 
 test("a coderabbit-review that stays missing keeps the old copy", async () => {
-    const missing: Skill = { ...migratedCodeRabbit, status: "missing" };
+    const missing: Skill = { ...codeRabbitReview, status: "missing" };
     const result = await runAgentSkills({
         skills: [oldCodeRabbit, missing],
         failAdds: ["coderabbit-review"],
+        exitCode: 1,
     });
-    expect(result.calls).toContain(renameAdd);
+    expect(result.calls).toContain(reviewAdd);
     expect(result.calls).not.toContain(oldRemove);
     expect(result.skills).toContainEqual(oldCodeRabbit);
 });
 
 test("a coderabbit-review from another source keeps the old copy", async () => {
-    const foreign: Skill = { ...migratedCodeRabbit, source: "someone/skills", renamedFrom: null };
+    const foreign: Skill = { ...codeRabbitReview, source: "someone/skills" };
     const result = await runAgentSkills({ skills: [oldCodeRabbit, foreign] });
-    expect(result.calls).not.toContain(renameAdd);
+    expect(result.calls).not.toContain(reviewAdd);
     expect(result.calls).not.toContain(oldRemove);
     expect(result.skills).toContainEqual(oldCodeRabbit);
+});
+
+const reviewPath = (lock: string | null) =>
+    JSON.parse(lock!).skills["coderabbit-review"]?.skillPath as string | undefined;
+const lockAt = (skillPath: string, skills = [codeRabbitReview]) =>
+    skillsLock(skills, { "coderabbit-review": skillPath });
+
+// A renamed install and one made from the MCP package by name look different in the list.
+test.each([
+    ["the MCP package, renamed", mcpPath, "code-review"],
+    ["the MCP package, not renamed", mcpPath, null],
+    ["the path before the upstream rename", "skills/code-review/SKILL.md", "code-review"],
+])("a coderabbit-review from %s is replaced once", async (_label, skillPath, renamedFrom) => {
+    const installed: Skill = { ...codeRabbitReview, renamedFrom };
+    const first = await runAgentSkills({ skills: [installed], lock: lockAt(skillPath) });
+    expect(first.calls).toContain(reviewAdd);
+    expect(first.calls.some((call) => call.includes("skills remove"))).toBe(false);
+    expect(reviewPath(first.lock)).toBe(standalonePath);
+
+    const second = await runAgentSkills({ skills: first.skills, lock: first.lock });
+    expect(second.calls.filter((call) => call.includes("coderabbitai/skills"))).toEqual([]);
+    expect(second.output).toContain("INFO:   coderabbit-review — already installed, skipping");
+});
+
+test("every older CodeRabbit install is moved over in one run, before Matt Pocock's code-review", async () => {
+    const skills = [oldCodeRabbit, codeRabbitReview, oldAutofix];
+    const result = await runAgentSkills({
+        skills,
+        lock: lockAt(mcpPath, skills),
+        claudeLinks: ["code-review", "autofix"],
+    });
+    const start = result.calls.indexOf(reviewAdd);
+    expect(result.calls.slice(start, start + 6)).toEqual([
+        reviewAdd,
+        autofixAdd,
+        listSkills,
+        oldRemove,
+        autofixRemove,
+        listSkills,
+    ]);
+    expect(result.calls.indexOf(mattAdd)).toBeGreaterThan(start);
+    const names = result.skills.map((skill) => skill.name);
+    expect(names).toContain("coderabbit-autofix");
+    expect(names).not.toContain("autofix");
+    expect(result.claudeSkills).not.toContain("autofix");
+});
+
+test.each([
+    ["fails", { failAdds: ["coderabbit-review"], exitCode: 1 }, "ERROR: Claude step failed"],
+    ["is missing upstream", { missingUpstream: ["coderabbit-review"] }, "no longer exists in"],
+])(
+    "a replacement that %s keeps the installed coderabbit-review",
+    async (_label, failure, report) => {
+        const result = await runAgentSkills({
+            skills: [codeRabbitReview],
+            lock: lockAt(mcpPath),
+            ...failure,
+        });
+        expect(result.calls).toContain(reviewAdd);
+        expect(result.output).toContain(report);
+        expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
+        expect(result.skills).toContainEqual(codeRabbitReview);
+        expect(reviewPath(result.lock)).toBe(mcpPath);
+    },
+);
+
+test("a coderabbit-review that the lock records from another source is not reinstalled", async () => {
+    const foreign: Skill = { ...codeRabbitReview, source: "someone/skills" };
+    const result = await runAgentSkills({ skills: [foreign], lock: lockAt(mcpPath, [foreign]) });
+    expect(result.calls).not.toContain(reviewAdd);
+    expect(result.output).not.toContain(unknownOrigin);
+});
+
+const unknownOrigin = "WARN:   coderabbit-review — cannot check which upstream path it came from";
+
+test.each([
+    ["no lock file", { lock: null }],
+    ["an empty lock file", { lock: "" }],
+    ["an invalid lock file", { lock: "{" }],
+    ["no lock entry", { lock: skillsLock([]) }],
+    [
+        "a lock entry without a path",
+        { lock: '{"skills":{"coderabbit-review":{"source":"coderabbitai/skills"}}}' },
+    ],
+    ["no jq", { lock: lockAt(mcpPath), hideJq: true }],
+])("with %s a listed coderabbit-review is kept with a warning", async (_label, options) => {
+    const result = await runAgentSkills({ skills: [codeRabbitReview], ...options });
+    expect(result.output).toContain(unknownOrigin);
+    expect(result.calls).not.toContain(reviewAdd);
+    expect(result.skills).toContainEqual(codeRabbitReview);
+});
+
+test("the lock under XDG_STATE_HOME wins over the one in the home directory", async () => {
+    const result = await runAgentSkills({
+        skills: [codeRabbitReview],
+        lock: lockAt(standalonePath),
+        stateLock: lockAt(mcpPath),
+    });
+    expect(result.calls).toContain(reviewAdd);
+    expect(reviewPath(result.lock)).toBe(standalonePath);
+});
+
+test.each([
+    ["fails", { failAdds: ["coderabbit-autofix"], exitCode: 1 }],
+    ["is missing upstream", { missingUpstream: ["coderabbit-autofix"] }],
+])("an old autofix stays when coderabbit-autofix %s", async (_label, failure) => {
+    const result = await runAgentSkills({ skills: [oldAutofix], ...failure });
+    expect(result.calls).toContain(autofixAdd);
+    expect(result.calls).not.toContain(autofixRemove);
+    expect(result.skills).toContainEqual(oldAutofix);
+});
+
+test.each([
+    [
+        "an autofix from another source",
+        { ...oldAutofix, source: "someone/skills" },
+        codeRabbitAutofix,
+    ],
+    [
+        "an old autofix beside a coderabbit-autofix from another source",
+        oldAutofix,
+        { ...codeRabbitAutofix, source: "someone/skills" },
+    ],
+])("%s is never removed", async (_label, autofix, replacement) => {
+    const result = await runAgentSkills({ skills: [codeRabbitReview, autofix, replacement] });
+    expect(result.calls).not.toContain(autofixRemove);
+    expect(result.skills).toContainEqual(autofix);
+});
+
+const globalSkills = [
+    ["vercel-labs/skills", "find-skills"],
+    ["vercel-labs/agent-skills", "vercel-react-best-practices"],
+    ["vercel-labs/agent-skills", "web-design-guidelines"],
+    ["vercel-labs/agent-skills", "vercel-composition-patterns"],
+    ["anthropics/skills", "frontend-design"],
+    ["anthropics/skills", "skill-creator"],
+    ["anthropics/skills", "pdf"],
+    ["anthropics/skills", "pptx"],
+    ["anthropics/skills", "docx"],
+    ["anthropics/skills", "xlsx"],
+];
+
+test("a fresh machine installs each global skill with its own skills add", async () => {
+    const result = await runAgentSkills({ skills: [] });
+    expect(result.calls).toEqual(
+        expect.arrayContaining(
+            globalSkills.map(([repo, name]) => `-y skills add ${repo} --skill ${name} -g -y`),
+        ),
+    );
+});
+
+test("without npx the agent-skills group is skipped with a warning and the script goes on", async () => {
+    const result = await runAgentSkills({ skills: [], hideNpx: true });
+    expect(result.output).toContain(
+        "WARN: npx is not available — skipping agent skills installation",
+    );
+    expect(result.output).not.toContain("ERROR:");
+    expect(result.output).toContain("INFO: Installation complete!");
+});
+
+test("without jq the old CodeRabbit copies are kept with a warning each", async () => {
+    const skills = [codeRabbitReview, codeRabbitAutofix, oldCodeRabbit, oldAutofix];
+    const result = await runAgentSkills({ skills, hideJq: true });
+    for (const name of ["code-review", "autofix"]) {
+        expect(result.output).toContain(
+            `WARN: jq is not available to check the source of ${name} — skipping removal of the old CodeRabbit copy`,
+        );
+    }
+    expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
 });
 
 test("a leftover dangling Claude Code link holds back Matt Pocock's code-review", async () => {
@@ -948,15 +1209,121 @@ test("a leftover dangling Claude Code link holds back Matt Pocock's code-review"
 });
 
 test("a failed re-read of the skills list keeps the earlier list", async () => {
-    const autofix: Skill = { ...migratedCodeRabbit, name: "autofix" };
+    const slidev: Skill = { ...codeRabbitReview, name: "slidev", source: "slidevjs/slidev" };
     const result = await runAgentSkills({
-        skills: [migratedCodeRabbit, autofix],
+        skills: [codeRabbitReview, codeRabbitAutofix, slidev],
         failListsFrom: 2,
     });
     expect(result.output).toContain(
         "WARN: Could not re-read the installed global skills — keeping the earlier list",
     );
-    expect(result.calls.some((call) => call.includes("--skill autofix"))).toBe(false);
+    expect(result.calls.some((call) => call.includes("--skill slidev"))).toBe(false);
+});
+
+test("a failed re-read of the skills list leaves the old autofix beside its replacement", async () => {
+    const result = await runAgentSkills({ skills: [oldAutofix], failListsFrom: 2 });
+    expect(result.calls).toContain(autofixAdd);
+    expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
+    expect(result.skills).toContainEqual(oldAutofix);
+    expect(result.skills.map((skill) => skill.name)).toContain("coderabbit-autofix");
+    expect(result.output).toContain(
+        "WARN: Could not re-read the installed global skills — keeping the earlier list",
+    );
+});
+
+const missingSummary = "WARN: Skills that no longer exist upstream: ";
+const lastAdd =
+    "-y skills add typesafe-ai/skills --skill typesafe-ai -g -y --agent opencode junie codex";
+
+test("a skill missing upstream is a warning repeated at the end and the script exits 0", async () => {
+    const result = await runAgentSkills({ skills: [], missingUpstream: ["slidev"] });
+    expect(result.output).toContain("WARN:   slidev — no longer exists in slidevjs/slidev");
+    expect(result.output).toContain(`${missingSummary}slidevjs/slidev → slidev.`);
+    expect(result.output.indexOf(missingSummary)).toBeGreaterThan(
+        result.output.indexOf("=== Manual Installation Required ==="),
+    );
+    expect(result.output).not.toContain("ERROR:");
+    expect(result.output).toContain("INFO: Installation complete!");
+    expect(result.calls).toContain(lastAdd);
+});
+
+test("two skills missing upstream are both in the final summary", async () => {
+    // greploop goes through the --agent form of the command, slidev does not.
+    const result = await runAgentSkills({ skills: [], missingUpstream: ["slidev", "greploop"] });
+    expect(result.output).toContain(
+        `${missingSummary}slidevjs/slidev → slidev, greptileai/skills → greploop.`,
+    );
+});
+
+test("the warning about a missing skill keeps the output of skills.sh", async () => {
+    const result = await runAgentSkills({ skills: [], missingUpstream: ["pdf"] });
+    expect(result.output + result.stderr).toContain("No matching skills found for: pdf");
+});
+
+test("a skill missing upstream stays out of the error count and is still named on exit 1", async () => {
+    const result = await runAgentSkills({
+        skills: [],
+        missingUpstream: ["slidev"],
+        failAdds: ["pdf"],
+        exitCode: 1,
+    });
+    expect(result.output).toContain(`${missingSummary}slidevjs/slidev → slidev.`);
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+});
+
+test("any other failed skill install is a counted error that shows its output", async () => {
+    const result = await runAgentSkills({ skills: [], failAdds: ["pdf"], exitCode: 1 });
+    expect(result.output).toContain("ERROR: Claude step failed: skill pdf (npx -y skills add");
+    expect(result.stderr).toContain("SKILLS_GIT_CLONE_FAILED");
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+    expect(result.output).not.toContain(missingSummary);
+    expect(result.calls).toContain(lastAdd);
+});
+
+test("a failed removal is a counted error even when it prints the missing-skill code", async () => {
+    const result = await runAgentSkills({
+        skills: [oldCodeRabbit],
+        failRemoves: ["code-review"],
+        exitCode: 1,
+    });
+    expect(result.calls).toContain(oldRemove);
+    expect(result.stderr).toContain("SKILLS_NO_MATCHING_SKILLS");
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+    expect(result.output).not.toContain(missingSummary);
+});
+
+test.each([
+    ["keeps the folder and the list entry", { quietFailRemoves: ["autofix"] }],
+    ["leaves only the Claude Code link", { linkFailRemoves: ["autofix"] }],
+])(
+    "a failed removal of autofix that exits 0 and %s is a counted error",
+    async (_label, failure) => {
+        const result = await runAgentSkills({
+            skills: [codeRabbitReview, codeRabbitAutofix, oldAutofix],
+            claudeLinks: ["autofix"],
+            ...failure,
+            exitCode: 1,
+        });
+        expect(result.calls).toContain(autofixRemove);
+        expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+    },
+);
+
+test("a failed removal that exits 1 and leaves the files is counted once", async () => {
+    const result = await runAgentSkills({
+        skills: [codeRabbitReview, codeRabbitAutofix, oldAutofix],
+        claudeLinks: ["autofix"],
+        failRemoves: ["autofix"],
+        exitCode: 1,
+    });
+    expect(result.calls).toContain(autofixRemove);
+    expect(result.output).toContain("WARN: 1 error(s) occurred during installation.");
+});
+
+test("with no skill missing upstream the final summary says nothing about it", async () => {
+    const result = await runAgentSkills({ skills: [] });
+    expect(result.output).toContain("INFO: Installation complete!");
+    expect(result.output).not.toContain(missingSummary);
 });
 
 test("a code-review from another source is never removed", async () => {
@@ -975,23 +1342,29 @@ test("a renamed CodeRabbit skill holding code-review is never removed", async ()
     expect(result.skills).toContainEqual(renamed);
 });
 
+test("a renamed autofix from coderabbitai/skills is removed too", async () => {
+    const renamed: Skill = { ...oldAutofix, renamedFrom: "coderabbit-autofix" };
+    const result = await runAgentSkills({ skills: [renamed, codeRabbitAutofix] });
+    expect(result.calls).toContain(autofixRemove);
+    expect(result.skills.map((skill) => skill.name)).not.toContain("autofix");
+});
+
 test("a fresh machine removes nothing and installs both review skills", async () => {
     const result = await runAgentSkills({ skills: [] });
-    expect(result.calls).toContain(renameAdd);
+    expect(result.calls).toContain(reviewAdd);
+    expect(result.calls).toContain(autofixAdd);
+    expect(reviewPath(result.lock)).toBe(standalonePath);
     expect(result.calls).toContain(mattAdd);
     expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
     expect(result.claudeLink).toBe(false);
+    expect(result.output).not.toContain(unknownOrigin);
 });
 
 test("a machine already migrated changes nothing for the review skills", async () => {
     const result = await runAgentSkills({
         skills: [
-            {
-                name: "coderabbit-review",
-                source: "coderabbitai/skills",
-                renamedFrom: "code-review",
-                agents: ["Claude Code", "OpenCode", "Junie"],
-            },
+            codeRabbitReview,
+            codeRabbitAutofix,
             {
                 name: "code-review",
                 source: "mattpocock/skills",
@@ -1000,7 +1373,8 @@ test("a machine already migrated changes nothing for the review skills", async (
             },
         ],
     });
-    expect(result.calls).not.toContain(renameAdd);
+    expect(result.calls).not.toContain(reviewAdd);
+    expect(result.calls).not.toContain(autofixAdd);
     expect(result.calls).not.toContain(mattAdd);
     expect(result.calls.some((call) => call.includes("skills remove"))).toBe(false);
     expect(result.output).toContain("INFO:   coderabbit-review — already installed, skipping");
@@ -1041,7 +1415,11 @@ test("the official code-review plugin is listed as removed and no longer install
 
 // Runs the macOS Group 8 with `claude` stubbed: every marketplace and managed
 // plugin installed, plus `extraPlugins`.
-async function runPluginGroup(options: { extraPlugins: string[]; confirmed: boolean }) {
+async function runPluginGroup(options: {
+    extraPlugins: string[];
+    confirmed: boolean;
+    failUninstall?: boolean;
+}) {
     const rendered = render("darwin");
     const { root, bin } = await scratch("install-script-plugins-");
     const state = path.join(root, "plugins.txt");
@@ -1058,26 +1436,29 @@ case "$1 $2" in
     "plugin marketplace") cat "$MARKETPLACES" ;;
     "plugin list") sed 's/.*/"&"/' "$PLUGIN_STATE" ;;
     "plugin install") echo "$3" >> "$PLUGIN_STATE" ;;
-    "plugin uninstall") grep -vxF "$3" "$PLUGIN_STATE" > "$PLUGIN_STATE.next"; mv "$PLUGIN_STATE.next" "$PLUGIN_STATE" ;;
+    "plugin uninstall") [ "$FAIL_UNINSTALL" = 1 ] && { echo SKILLS_NO_MATCHING_SKILLS; exit 1; }; grep -vxF "$3" "$PLUGIN_STATE" > "$PLUGIN_STATE.next"; mv "$PLUGIN_STATE.next" "$PLUGIN_STATE" ;;
 esac
 `,
     );
     const script = path.join(root, "plugins.sh");
     await writeFile(
         script,
-        shellHelpers +
-            section(rendered, "# Group 8: Claude Code plugin dependencies", "# Group 8.5:"),
+        `${scriptHelpers()}${shellHelpers}${section(rendered, "# Group 8: Claude Code plugin dependencies", "# Group 8.5:")}
+printf 'ERROR_COUNT=%s\\n' "$ERRORS"
+`,
     );
     const result = run(["/bin/bash", script], {
         PATH: `${bin}:/usr/bin:/bin`,
         CLAUDE_LOG: log,
         PLUGIN_STATE: state,
         MARKETPLACES: marketplaces,
+        FAIL_UNINSTALL: options.failUninstall ? "1" : "0",
         CONFIRMED: options.confirmed ? "1" : "0",
     });
     expect(result.exitCode, result.stderr).toBe(0);
     return {
         output: result.stdout,
+        stderr: result.stderr,
         log: await readFile(log, "utf8"),
         plugins: (await readFile(state, "utf8")).split("\n").filter(Boolean),
         total: installed.length - options.extraPlugins.length,
@@ -1089,6 +1470,17 @@ test("an installed official code-review plugin is uninstalled once the group is 
     expect(result.output).toContain("0 marketplaces + 0 plugins pending, 1 to retire)?");
     expect(result.log).toContain(`plugin uninstall ${officialCodeReview}`);
     expect(result.plugins).not.toContain(officialCodeReview);
+});
+
+test("a failed plugin step is a counted error even when it prints skills.sh's missing-skill code", async () => {
+    const result = await runPluginGroup({
+        extraPlugins: [officialCodeReview],
+        confirmed: true,
+        failUninstall: true,
+    });
+    expect(result.output).toContain("ERROR: Claude step failed: ");
+    expect(result.output).toContain("ERROR_COUNT=1");
+    expect(result.stderr).toContain("SKILLS_NO_MATCHING_SKILLS");
 });
 
 test("a declined plugin group keeps the official code-review plugin", async () => {
@@ -1469,4 +1861,38 @@ test.each([
         "approves",
     ])
         expect(line).toContain(text);
+});
+
+test("without jq an installed skill is found in a long skills list", async () => {
+    const filler = Array.from({ length: 600 }, (_, i): Skill => ({
+        ...codeRabbitReview,
+        name: `filler-${i}`,
+        source: "someone/skills",
+    }));
+    const slidev: Skill = { ...codeRabbitReview, name: "slidev", source: "slidevjs/slidev" };
+    const skills = [oldAutofix, slidev, ...filler];
+    const result = await runAgentSkills({ skills, hideJq: true });
+    expect(result.calls.filter((call) => call.includes("--skill slidev"))).toEqual([]);
+});
+
+test("without jq a long skills list still warns that the old autofix stays", async () => {
+    const filler = Array.from({ length: 600 }, (_, i): Skill => ({
+        ...codeRabbitReview,
+        name: `filler-${i}`,
+        source: "someone/skills",
+    }));
+    const result = await runAgentSkills({ skills: [oldAutofix, ...filler], hideJq: true });
+    expect(result.output).toContain("jq is not available to check the source of autofix");
+});
+
+test("a renamed line is added with --rename under its installed name", async () => {
+    const line = 'install_skill "vercel-labs/skills" "find-skills"';
+    const renamed = 'install_skill "some/skills" "original" "opencode" "renamed"';
+    const result = await runAgentSkills({
+        skills: [],
+        edit: (script) => script.replace(line, `${line}\n${renamed}`),
+    });
+    expect(result.calls.filter((call) => call.includes("some/skills"))).toEqual([
+        "-y skills add some/skills --skill original --rename renamed -g -y --agent opencode",
+    ]);
 });
