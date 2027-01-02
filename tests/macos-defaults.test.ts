@@ -15,7 +15,7 @@ const groups = ["Finder", "Dock", "Trackpad", "Keyboard", "Hot corners", "Misc"]
 
 // Replies to terminal queries (OSC 11 background colour, cursor position) that an
 // earlier step left in the input buffer.
-const terminalReplies = "\x1b]11;rgb:1e1e/1e1e/2e2e\x1b\\\x1b[56;1R";
+const terminalReplies = "\x1b]11;rgb:1e1e/1e1e/2e2e\x1b\\\x1b]11;rgb:1e1e/1e1e/2e2e\x07\x1b[56;1R";
 
 const rendered = renderTemplate(
     path.join(repositoryRoot, "run_once_configure-macos-defaults.sh.tmpl"),
