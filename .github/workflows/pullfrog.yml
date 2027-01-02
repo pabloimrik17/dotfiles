@@ -41,7 +41,7 @@ jobs:
                   version: 2026.12.5
                   cache: false
             - name: Run agent
-              uses: pullfrog/pullfrog@4c869d474c6dbee54234b6d311124eedcec9729b # v0.1.167
+              uses: pullfrog/pullfrog@0edc85e4f2a15dc8a7ef5c09f52771821b6f9745 # v0.1.213
               with:
                   prompt: ${{ inputs.prompt }}
               env:
