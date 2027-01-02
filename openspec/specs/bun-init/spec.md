@@ -57,25 +57,6 @@ The `package.json` SHALL declare all tooling as `devDependencies`: `oxfmt`, `hus
 - **WHEN** `package.json` is inspected
 - **THEN** the `devDependencies` object contains `oxfmt`, `husky`, `lint-staged`, `@commitlint/cli`, `@commitlint/config-conventional`, `@commitlint/types`, and `@types/bun`
 
-### Requirement: Bun applies a repository release-age floor
-
-Repository-local `bunfig.toml` SHALL set `[install].minimumReleaseAge` to `86400` seconds. New dependency resolution SHALL use this floor for direct and transitive packages with publication timestamps. Existing locked versions SHALL remain unchanged by this policy. Routine Renovate major/minor and patch ages SHALL be at least the Bun floor. No standing age exclusion SHALL be added.
-
-#### Scenario: New version is too young
-
-- **WHEN** Bun resolves a version published less than 86400 seconds ago
-- **THEN** that version is rejected by the age policy
-
-#### Scenario: Locked installation remains reproducible
-
-- **WHEN** Bun 1.3.14 performs a clean frozen-lockfile installation
-- **THEN** existing locked versions install without a dependency upgrade or lockfile rewrite
-
-#### Scenario: Emergency exception is temporary
-
-- **WHEN** an actively exploited critical vulnerability requires an age exclusion
-- **THEN** the exception is explicitly reviewed and has a follow-up task to remove it
-
 ### Requirement: Dependency lifecycle trust is explicit
 
 `package.json` SHALL declare only dependencies whose installation lifecycle scripts are required for repository tooling in `trustedDependencies`, using an empty array when none are needed. When the list is empty, `bun.lock` SHALL record `"trustedDependencies": []` as well.
@@ -100,3 +81,42 @@ The project-level Husky prepare script SHALL remain enabled. Dependency trust SH
 - **WHEN** a clean frozen-lockfile installation runs with the pinned Bun version
 - **THEN** dependency lifecycle scripts remain blocked
 - **AND** the root `prepare` script remains enabled
+
+### Requirement: Bun enforces a release-age floor on project installs
+
+Repository-local `bunfig.toml` SHALL set `[install].minimumReleaseAge` to `"1d"`. Installs in this project SHALL apply this floor to new resolution of direct and transitive packages with publication timestamps, except versions listed as a Release-age exclusion. The floor does not cover `bunx`. Existing locked versions SHALL remain unchanged by this policy. Routine Renovate major/minor and patch ages SHALL be at least the Bun floor.
+
+#### Scenario: New version is too young
+
+- **WHEN** an install in this project resolves a version that was published less than one day ago and is not a Release-age exclusion
+- **THEN** that version is rejected by the age policy
+
+#### Scenario: Locked installation remains reproducible
+
+- **WHEN** the pinned Bun version performs a clean frozen-lockfile installation
+- **THEN** existing locked versions install without a dependency upgrade or lockfile rewrite
+
+### Requirement: Release-age exclusions are limited to exploited critical vulnerabilities
+
+A Release-age exclusion SHALL be an exact `name@version` in `[install].minimumReleaseAgeExcludes` of `bunfig.toml`, added only to install the fix for an actively exploited CRITICAL vulnerability. The pull request that adds it SHALL name the advisory, and the person SHALL approve it. The exclusion MAY stay. Whoever next changes dependencies MAY remove it once the version is a day old. No follow-up task is required.
+
+#### Scenario: A young fix is excluded
+
+- **WHEN** the fix for an actively exploited CRITICAL vulnerability is less than one day old
+- **THEN** a pull request may add its exact `name@version` as a Release-age exclusion
+- **AND** that pull request names the advisory and is approved by the person
+
+#### Scenario: The fix needs a young dependency
+
+- **WHEN** installing the fix also requires a dependency version that is less than one day old
+- **THEN** that exact `name@version` may be a Release-age exclusion under the same advisory
+
+#### Scenario: Another version of an excluded package
+
+- **WHEN** an install resolves a version less than one day old of a package whose Release-age exclusion names a different version
+- **THEN** that version is rejected by the age policy
+
+#### Scenario: The excluded version is a day old
+
+- **WHEN** an excluded version has become at least one day old
+- **THEN** its Release-age exclusion may stay in `bunfig.toml`, with no follow-up task to remove it
