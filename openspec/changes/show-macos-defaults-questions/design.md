@@ -19,7 +19,7 @@ See proposal.md - Why. `confirm()` in `run_onchange_install-packages.sh.tmpl` al
 
 - **Copy the installer's code instead of sharing it.** A `.chezmoitemplates` partial would remove the duplicate, but each later edit to it would change the rendered content of this `run_once` script and ask every Mac the six questions again.
 - **Copy only the default-yes path.** No group defaults to no, so the `[y/N]` branch would have no caller.
-- **Keep the sed expression identical to the installer's.** It is already exercised there against OSC, DCS and CSI replies.
+- **Keep the sed expression identical to the installer's.** It is already exercised there against OSC and CSI replies.
 - **Test the whole rendered script.** Testing `confirm()` alone would not show that each of the six groups asks. The test replaces `/dev/tty` with a file, or with a missing path for the run without a terminal, as `tests/brew-sync-frozen.test.ts` does.
 
 ## Assumptions
