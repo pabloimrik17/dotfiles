@@ -19,25 +19,27 @@
     },
     "prConcurrentLimit": 10,
     "prHourlyLimit": 2,
+    "branchConcurrentLimit": 20,
     "minimumReleaseAge": "14 days",
     "osvVulnerabilityAlerts": true,
     "rangeStrategy": "pin",
     "vulnerabilityAlerts": {
         "prHourlyLimit": 0,
-        "prConcurrentLimit": 0
+        "prConcurrentLimit": 0,
+        "branchConcurrentLimit": 0
     },
     "packageRules": [
         {
             "matchUpdateTypes": ["patch"],
-            "schedule": ["on the first day of the month"]
+            "schedule": ["* * 1-7 * *"]
         },
         {
             "matchUpdateTypes": ["minor"],
-            "schedule": ["on the first day of the month every 2 months"]
+            "schedule": ["* * 8-14 */2 *"]
         },
         {
             "matchUpdateTypes": ["major"],
-            "schedule": ["on the first day of the month every 3 months"]
+            "schedule": ["* * 15-21 */3 *"]
         },
         {
             "description": "security:minimumReleaseAgeNpm (via config:best-practices) sets npm to 3 days; restore 14 for majors and minors",
