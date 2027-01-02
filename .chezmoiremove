@@ -42,3 +42,6 @@ Library/Application Support/lazygit/config.yml
 # Obsolete: atuin 18.25 removed Atuin AI, the only reader of these files.
 .config/atuin/TERMINAL.md
 .config/atuin/permissions.ai.toml
+
+# Obsolete: replaced by the autonomous:review-team skill.
+.claude/commands/review-team.md
