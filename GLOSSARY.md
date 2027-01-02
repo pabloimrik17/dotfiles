@@ -145,7 +145,7 @@ An advisory the CVE gate ignores until a review date, recorded with a reason and
 _Avoid_: whitelist, suppression, exception
 
 **Release-age exclusion**:
-One exact package version allowed to install before it reaches the minimum release age, because it fixes an actively exploited critical vulnerability.
+One exact package version allowed to install before it reaches the minimum release age, because it fixes an actively exploited critical vulnerability or that fix needs it to install.
 _Avoid_: age exclusion (alone), which reads as the encryption tool; exception, bypass
 
 **Secret scan**:

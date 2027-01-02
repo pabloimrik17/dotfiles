@@ -24,4 +24,5 @@ None.
 
 - `openspec/specs/bun-init/spec.md`, through this change's delta.
 - `bunfig.toml`: one line. No exclusion is added.
+- `GLOSSARY.md`: the definition of Release-age exclusion also covers a dependency that the fix needs.
 - Not touched: `bun.lock`, `renovate.json`, the `renovate-config` spec, AGENTS.md and CLAUDE.md.

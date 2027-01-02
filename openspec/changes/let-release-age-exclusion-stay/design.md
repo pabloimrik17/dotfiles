@@ -28,7 +28,8 @@ See proposal.md for the motivation. The floor is set in `bunfig.toml`, and the p
 Made with no human while preparing this proposal:
 
 - "Only for an actively exploited CRITICAL vulnerability" includes a dependency that the fix needs and that is less than a day old. Without it the fix could not install. It needs its own exact `name@version`, under the same advisory.
-- The new requirement's name and scenarios are the proposal's own wording.
+- The `GLOSSARY.md` definition of Release-age exclusion is widened to match, so that it covers such a dependency.
+- The two new requirement names and the new scenarios are the proposal's own wording.
 
 ## Risks / Trade-offs
 
