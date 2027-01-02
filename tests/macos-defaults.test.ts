@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { renderTemplate } from "./support/render-template";
@@ -27,7 +27,7 @@ afterEach(cleanupTemporaryDirectories);
 // A null reply runs without a terminal. Every read reopens the file standing in for
 // the terminal, so all six groups get its first line, and that line needs a newline
 // or read fails at end of file, as it does without a terminal.
-async function runScript(reply: string | null) {
+async function prepareScript(reply: string | null) {
     const root = await mkdtemp(path.join(tmpdir(), "macos-defaults-test-"));
     temporaryDirectories.push(root);
     const bin = path.join(root, "bin");
@@ -62,7 +62,11 @@ async function runScript(reply: string | null) {
     expect(source).not.toContain("/dev/tty");
     const script = path.join(root, "configure.sh");
     await writeFile(script, source);
+    return { root, env, script, log, tty };
+}
 
+async function runScript(reply: string | null) {
+    const { root, env, script, log } = await prepareScript(reply);
     const result = Bun.spawnSync(["/bin/bash", script], {
         cwd: root,
         env,
@@ -93,6 +97,45 @@ describe("each group shows its question before waiting", () => {
             const question = stdout.indexOf(`Apply ${group} settings? [Y/n]`);
             expect(question, group).toBeGreaterThan(-1);
             expect(stdout.indexOf(outcome(group)), group).toBeGreaterThan(question);
+        }
+    });
+
+    test("no answer is written until its question is on stdout", async () => {
+        const { root, env, script, tty } = await prepareScript(null);
+        expect(Bun.spawnSync(["/usr/bin/mkfifo", tty]).exitCode).toBe(0);
+        // Held open for reading and writing, so no open blocks and no read sees end of file
+        // between one answer and the next.
+        const terminal = await open(tty, "r+");
+        const child = Bun.spawn(["/bin/bash", script], {
+            cwd: root,
+            env,
+            stdin: "ignore",
+            stdout: "pipe",
+            stderr: "pipe",
+            timeout: 4_000,
+            killSignal: "SIGKILL",
+        });
+        try {
+            const reader = child.stdout.getReader();
+            const decoder = new TextDecoder();
+            let stdout = "";
+            for (const group of groups) {
+                const question = `Apply ${group} settings? [Y/n]`;
+                while (!stdout.includes(question)) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    stdout += decoder.decode(value, { stream: true });
+                }
+                expect(stdout, group).toContain(question);
+                await terminal.write("n\n");
+            }
+            while (!(await reader.read()).done);
+            expect(await child.exited).toBe(0);
+            expect(await new Response(child.stderr).text()).not.toContain("No TTY available");
+        } finally {
+            child.kill("SIGKILL");
+            await child.exited;
+            await terminal.close();
         }
     });
 });
