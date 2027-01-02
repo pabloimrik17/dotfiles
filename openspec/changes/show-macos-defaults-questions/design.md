@@ -33,4 +33,5 @@ See proposal.md - Why. `confirm()` in `run_onchange_install-packages.sh.tmpl` al
 
 - [A test that runs the script could change the developer's real settings] → Stub `defaults`, `killall` and `chflags` first on `PATH` and set a temporary `HOME`.
 - [A file standing in for the terminal is reopened by every read, so all groups get its first line] → Use runs where all six answers are the same.
+- [Bash prints a `read -p` prompt only when the input is a terminal, so the test's stand-in file cannot reproduce the hidden question itself] → The test still fails on the old script and proves `printf` prints the question; check it once on a real terminal.
 - [Every Mac reruns all six groups once] → Accepted by the human; answering no to a group leaves it as it is.

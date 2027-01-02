@@ -20,10 +20,14 @@ error() {
 confirm() {
     local prompt="$1"
     local reply
-    if ! read -r -p "[dotfiles] $prompt [Y/n] " reply </dev/tty 2>/dev/null; then
+    printf "[dotfiles] %s [Y/n] " "$prompt"
+    if ! read -r reply </dev/tty 2>/dev/null; then
         warn "No TTY available for '$prompt' — defaulting to no"
         return 1
     fi
+    # An earlier step's terminal queries (background colour, cursor position) can leave
+    # their replies in the input buffer, where this read takes them ahead of the answer.
+    reply="$(printf '%s' "$reply" | LC_ALL=C sed -E $'s#\e[]P_^X][^\a\e]*(\a|\e\\\\)##g; s#\e\\[[0-9;?<=>]*[ -/]*[@-~]##g')"
     case "$reply" in
         [nN]*) return 1 ;;
         *) return 0 ;;
