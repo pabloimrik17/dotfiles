@@ -24,9 +24,8 @@ const rendered = renderTemplate(
 
 afterEach(cleanupTemporaryDirectories);
 
-// A null reply runs without a terminal. Every read reopens the file standing in for
-// the terminal, so all six groups get its first line, and that line needs a newline
-// or read fails at end of file, as it does without a terminal.
+// A null reply creates no stand-in file: there is no terminal unless the caller puts
+// one at `tty`.
 async function prepareScript(reply: string | null) {
     const root = await mkdtemp(path.join(tmpdir(), "macos-defaults-test-"));
     temporaryDirectories.push(root);
@@ -65,6 +64,9 @@ async function prepareScript(reply: string | null) {
     return { root, env, script, log, tty };
 }
 
+// A null reply leaves no terminal, so the reads fail. With a string, every read reopens
+// the stand-in file: all six groups get its first line, which needs a newline or read
+// fails at end of file.
 async function runScript(reply: string | null) {
     const { root, env, script, log } = await prepareScript(reply);
     const result = Bun.spawnSync(["/bin/bash", script], {
